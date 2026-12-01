@@ -32,9 +32,9 @@ import NdnrView from "./ndnr/NdnrView";
 import CheckMentorView from "./mentor-check/CheckMentorView";
 import { NAV_ICONS as icon, NAV_ITEMS as nav, NAV_GROUPS } from "./dashboard/navigation";
 import { avg, initials } from "./dashboard/utils";
-import { loadWorkspaceContext, loadWorkspaceShellContext, refreshWorkspacePerformance } from "../lib/data/workspace";
+import { loadWorkspaceShellContext, fetchWorkspaceScorecards } from "../lib/data/workspace";
 import { fetchCommandCenterSummary } from "../lib/data/commandCenter";
-import { fetchDriverHistory } from "../lib/data/driverMetrics";
+import { fetchDriverHistory, fetchAllDriverMetricRows } from "../lib/data/driverMetrics";
 import { mapScorecardRow } from "../lib/data/scorecards";
 import { persistWorkspaceImport } from "../lib/data/importWorkflow";
 import { autoReassessAiInterventions, refreshSlaEscalations, runAutomationEngine } from "../lib/data/automationV8";
@@ -86,6 +86,9 @@ export default function DashboardClient() {
   const [session, setSession] = useState(null);
   const [workspace, setWorkspace] = useState(null);
   const [dbDrivers, setDbDrivers] = useState([]);
+  const workspaceDataScopeRef = useRef(null);
+  const [performanceLoading, setPerformanceLoading] = useState({ scorecards: true, history: true });
+  const [performanceError, setPerformanceError] = useState("");
   const [analysis, setAnalysis] = useState(null);
   const [mobile, setMobile] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
@@ -186,6 +189,11 @@ export default function DashboardClient() {
       metricRows,
     } = context;
 
+    // New workspace = new data scope. Pending results from another scope are discarded.
+    workspaceDataScopeRef.current?.controller.abort();
+    workspaceDataScopeRef.current = { organizationId: resolved.organization.id, userId: user.id, revision: 0, summaries: new Map(), controller: new AbortController() };
+    setPerformanceLoading({ scorecards: true, history: true });
+    setPerformanceError("");
     setPlatformAdmin(adminFlag);
     setAccess(accessState);
     setPermissions(permissionState || {});
@@ -212,14 +220,21 @@ export default function DashboardClient() {
     setSiteRegistry([]);
   }
 
-  async function fetchWorkspaceContextForUser(user, preferredOrganizationId = null) {
-    const supabase = getSupabaseBrowserClient();
-    const context = await loadWorkspaceContext(supabase, user, preferredOrganizationId);
-    const { data: permissionState, error: permissionError } = await supabase.rpc("get_my_effective_permissions", {
-      p_organization_id: context.resolved.organization.id,
-    });
-    if (permissionError) throw permissionError;
-    return { context, permissionState };
+  function hydrateWorkspacePerformance(supabase, organizationId) {
+    const scope = workspaceDataScopeRef.current;
+    if (!scope || scope.organizationId !== organizationId) return;
+    const revision = scope.revision;
+    const isCurrent = () => workspaceDataScopeRef.current === scope && scope.revision === revision;
+    // Resolve current cards and history independently. Never hold current scores
+    // hostage to the full sequence of historical pages.
+    fetchWorkspaceScorecards(supabase, organizationId, { signal: scope.controller.signal })
+      .then(scorecards => { if (isCurrent()) setDbDrivers(scorecards.map(mapScorecardRow)); })
+      .catch(() => { if (isCurrent()) setPerformanceError("Current scorecards could not be loaded. Please refresh."); })
+      .finally(() => { if (isCurrent()) setPerformanceLoading(value => ({ ...value, scorecards: false })); });
+    fetchAllDriverMetricRows(supabase, organizationId, { signal: scope.controller.signal })
+      .then(metricRows => { if (isCurrent()) setMetricHistoryRows(metricRows || []); })
+      .catch(() => { if (isCurrent()) setPerformanceError("Historical data could not be loaded. Please refresh."); })
+      .finally(() => { if (isCurrent()) setPerformanceLoading(value => ({ ...value, history: false })); });
   }
 
   async function fetchWorkspaceShellForUser(user, preferredOrganizationId = null) {
@@ -240,8 +255,9 @@ export default function DashboardClient() {
       const supabase = getSupabaseBrowserClient();
       const { data: userData, error: userError } = await supabase.auth.getUser();
       if (userError || !userData.user) throw userError || new Error("Authentication required.");
-      const { context, permissionState } = await fetchWorkspaceContextForUser(userData.user, organizationId);
+      const { context, permissionState } = await fetchWorkspaceShellForUser(userData.user, organizationId);
       applyWorkspaceContext(context, userData.user, permissionState);
+      hydrateWorkspacePerformance(supabase, context.resolved.organization.id);
       localStorage.setItem("metrixiq.organizationId", context.resolved.organization.id);
       setActive("dashboard");
       window.history.replaceState({ metrixiqView: "dashboard" }, "", "/app");
@@ -339,15 +355,7 @@ export default function DashboardClient() {
         localStorage.setItem("metrixiq.organizationId", context.resolved.organization.id);
         setAuthLoading(false);
 
-        refreshWorkspacePerformance(supabase, context.resolved.organization.id)
-          .then(({ scorecards, metricRows }) => {
-            if (!alive) return;
-            setDbDrivers((scorecards || []).map(mapScorecardRow));
-            setMetricHistoryRows(metricRows || []);
-          })
-          .catch(() => {
-            // The shell remains usable; page-level views can still retry their own data.
-          });
+        hydrateWorkspacePerformance(supabase, context.resolved.organization.id);
       } catch (e) {
         if (alive) setLoadError(e?.message || "Could not load the workspace.");
       } finally {
@@ -355,8 +363,8 @@ export default function DashboardClient() {
       }
     }
     initialise();
-    const { data: authListener } = supabase.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") router.replace("/login"); });
-    return () => { alive = false; authListener.subscription.unsubscribe(); };
+    const { data: authListener } = supabase.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") { workspaceDataScopeRef.current?.controller.abort(); workspaceDataScopeRef.current = null; router.replace("/login"); } });
+    return () => { alive = false; workspaceDataScopeRef.current?.controller.abort(); workspaceDataScopeRef.current = null; authListener.subscription.unsubscribe(); };
   }, [router]);
 
 
@@ -530,13 +538,29 @@ export default function DashboardClient() {
   useEffect(() => {
     const organizationId = workspace?.organization?.id;
     if (!organizationId) return;
+    const scope = workspaceDataScopeRef.current;
+    if (!scope || scope.organizationId !== organizationId) return;
+    const key = siteFilter || "all";
+    const revision = scope.revision;
     let cancelled = false;
+    const isCurrent = () => !cancelled && workspaceDataScopeRef.current === scope && scope.revision === revision;
     setCommandCenterError("");
+    const cached = scope.summaries.get(key);
+    if (cached && Date.now() - cached.timestamp < 20000) {
+      setCommandCenter(cached.value);
+      return;
+    }
+    setCommandCenter(null);
     fetchCommandCenterSummary(getSupabaseBrowserClient(), organizationId, siteFilter)
-      .then((summary) => { if (!cancelled) { setCommandCenter(summary); setCommandCenterError(""); } })
-      .catch(() => { if (!cancelled) setCommandCenterError("Live operational summary could not be refreshed. Some dashboard values may be stale."); });
+      .then(summary => {
+        if (workspaceDataScopeRef.current === scope && scope.revision === revision) {
+          scope.summaries.set(key, { value: summary, timestamp: Date.now() });
+        }
+        if (isCurrent()) { setCommandCenter(summary); setCommandCenterError(""); }
+      })
+      .catch(() => { if (isCurrent()) setCommandCenterError("Live operational summary could not be refreshed. Some dashboard values may be stale."); });
     return () => { cancelled = true; };
-  }, [workspace?.organization?.id, siteFilter]);
+  }, [workspace?.organization?.id, session?.id, siteFilter, operationalRefreshKey]);
 
   const normalizedSiteFilter = validSiteCode(siteFilter);
   const drivers = useMemo(() => siteFilter === "all"
@@ -573,6 +597,7 @@ export default function DashboardClient() {
     const organizationId = workspace?.organization?.id;
     if (!organizationId) throw new Error("Workspace is not ready yet.");
 
+    const importScope = workspaceDataScopeRef.current;
     const { saved, scorecards, metricRows, commandCenter: nextCommandCenter } = await persistWorkspaceImport({
       supabase: getSupabaseBrowserClient(),
       organizationId,
@@ -581,11 +606,19 @@ export default function DashboardClient() {
       site: activitySite,
     });
 
-    setAnalysis(result);
-    setDbDrivers(scorecards.map(mapScorecardRow));
-    setMetricHistoryRows(metricRows);
-    setCommandCenter(nextCommandCenter);
-    setOperationalRefreshKey((value) => value + 1);
+    if (workspaceDataScopeRef.current === importScope && importScope?.organizationId === organizationId) {
+      // A completed import invalidates older requests and all summaries in this scope.
+      importScope.revision += 1;
+      importScope.controller.abort();
+      importScope.summaries.clear();
+      setAnalysis(result);
+      setDbDrivers(scorecards.map(mapScorecardRow));
+      setMetricHistoryRows(metricRows);
+      setCommandCenter(nextCommandCenter);
+      setPerformanceLoading({ scorecards: false, history: false });
+      setPerformanceError("");
+      setOperationalRefreshKey((value) => value + 1);
+    }
 
     if (platformAdmin || permissions?.manage_automations) {
       await Promise.allSettled([
@@ -631,7 +664,7 @@ export default function DashboardClient() {
 
   let view;
   switch (routedActive) {
-    case "dashboard": view = <HomeView organizationId={workspace?.organization?.id} session={session} drivers={drivers} kpis={kpis} history={visibleFleetHistory} metricRows={visibleMetricHistoryRows} siteFilter={siteFilter} sites={sites} commandCenter={commandCenter} dataWarning={commandCenterError} onNavigate={navigate} />; break;
+    case "dashboard": view = <HomeView organizationId={workspace?.organization?.id} session={session} drivers={drivers} kpis={kpis} history={visibleFleetHistory} metricRows={visibleMetricHistoryRows} siteFilter={siteFilter} sites={sites} commandCenter={commandCenter} dataWarning={performanceError || commandCenterError} onNavigate={navigate} />; break;
     case "manager-chat": view = <ManagerChat organizationId={workspace?.organization?.id} sites={sites} siteFilter={siteFilter} session={session} />; break;
     case "command-center": view = <><>{commandCenterError&&<div className="mgrv2-notice error">{commandCenterError}</div>}</><DashboardView organizationId={workspace?.organization?.id} commandCenter={commandCenter} drivers={drivers} kpis={kpis} history={visibleFleetHistory} siteFilter={siteFilter} onImport={() => navigate("imports")} onOpenDriver={openDriver} onDrivers={() => navigate("drivers")} onPerformance={() => navigate("performance")} onCoaching={() => navigate("coaching")} onConcessions={() => navigate("concessions")} onDataQuality={() => navigate("data-quality")} onNavigate={navigate} /></>; break;
     case "portfolio": view = <PortfolioDashboard organizationId={workspace?.organization?.id} workspaceOptions={workspaceOptions} canManage={platformAdmin || permissions?.manage_portfolio} onSwitchWorkspace={switchWorkspace} onOpenEnterpriseSettings={() => navigate("enterprise-settings")} />; break;
@@ -752,7 +785,7 @@ export default function DashboardClient() {
       </div>}
     </div>
   </div>
-</header><main className="app-main" style={["dls4-pod-yesterday", "dcr-yesterday"].includes(active) ? { maxWidth: "none", width: "100%", padding: 0, boxSizing: "border-box" } : undefined}>{view}</main>{platformAdmin && <PlatformRegistrationAlerts onOpen={() => navigate("admin")} />}</div>{siteManageOpen&&isSiteManager&&<div role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!siteManageBusy){setSiteManageOpen(false);setSitePendingDisable("");}}} style={{position:"fixed",inset:0,zIndex:1600,background:"rgba(5,18,31,.66)",display:"grid",placeItems:"center",padding:14}}>
+</header><main className="app-main" style={["dls4-pod-yesterday", "dcr-yesterday"].includes(active) ? { maxWidth: "none", width: "100%", padding: 0, boxSizing: "border-box" } : undefined}>{(performanceLoading.scorecards || performanceLoading.history) && active === "dashboard" && <div role="status" style={{fontSize:12,color:"#64748b",padding:"6px 12px"}}>{performanceLoading.scorecards ? "Loading current scores…" : "Loading historical trends…"}</div>}{view}</main>{platformAdmin && <PlatformRegistrationAlerts onOpen={() => navigate("admin")} />}</div>{siteManageOpen&&isSiteManager&&<div role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!siteManageBusy){setSiteManageOpen(false);setSitePendingDisable("");}}} style={{position:"fixed",inset:0,zIndex:1600,background:"rgba(5,18,31,.66)",display:"grid",placeItems:"center",padding:14}}>
   <section className="panel" role="dialog" aria-modal="true" aria-labelledby="manage-sites-title" style={{width:"min(620px,100%)",maxHeight:"min(88dvh,800px)",overflowY:"auto",padding:16}}>
     <div className="panel-head"><div><span className="page-kicker">SITE MANAGEMENT</span><h2 id="manage-sites-title">Manage sites</h2><p>Deactivate a site to hide it from the station selector. All drivers, scorecards and historical records are preserved.</p></div><button type="button" className="btn ghost compact" aria-label="Close site management" disabled={Boolean(siteManageBusy)} onClick={()=>{setSiteManageOpen(false);setSitePendingDisable("");}}>×</button></div>
     {siteManageError&&<div className="mgrv2-notice error" role="alert">{siteManageError}</div>}
