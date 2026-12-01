@@ -93,7 +93,13 @@ test("positive Shift Report trip rows do not inflate eMentor mapping or unmatche
   const view = fs.readFileSync(new URL("../components/operations/MentorView.jsx", import.meta.url), "utf8");
 
   assert.ok(panel.includes("isPositiveTripEvidenceOnly"));
-  assert.ok(panel.includes("!isPositiveTripEvidenceOnly(r)"));
+  assert.ok(panel.includes("if (isPositiveTripEvidenceOnly(r)) return false"));
+  const helper = panel.slice(panel.indexOf("function mentorEvidence("), panel.indexOf("export default function MentorMappingPanel"));
+  const isTripOnly = new Function(helper + ";return isPositiveTripEvidenceOnly;")();
+  assert.equal(isTripOnly({payload:{totalTrips:1}}), true);
+  assert.equal(isTripOnly({payload:{totalTrips:0}}), false);
+  assert.equal(isTripOnly({payload:{totalTrips:3,score:800}}), false);
+  assert.equal(isTripOnly({payload:{totalTrips:null}}), false);
   assert.ok(panel.includes('"Trip only"'));
 
   assert.ok(view.includes("isActionableMentorReconciliation"));
