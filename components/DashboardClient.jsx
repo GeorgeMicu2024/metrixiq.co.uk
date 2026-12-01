@@ -35,7 +35,8 @@ import { NAV_ICONS as icon, NAV_ITEMS as nav, NAV_GROUPS } from "./dashboard/nav
 import { avg, initials } from "./dashboard/utils";
 import { loadWorkspaceShellContext, fetchWorkspaceScorecards } from "../lib/data/workspace";
 import { fetchCommandCenterSummary } from "../lib/data/commandCenter";
-import { fetchDriverHistory, fetchAllDriverMetricRows } from "../lib/data/driverMetrics";
+import { fetchDriverHistory } from "../lib/data/driverMetrics";
+import { fetchDashboardHistory } from "../lib/data/dashboardHistory";
 import { mapScorecardRow } from "../lib/data/scorecards";
 import { persistWorkspaceImport } from "../lib/data/importWorkflow";
 import { autoReassessAiInterventions, refreshSlaEscalations, runAutomationEngine } from "../lib/data/automationV8";
@@ -100,6 +101,7 @@ export default function DashboardClient() {
   const [driverHistory, setDriverHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [metricHistoryRows, setMetricHistoryRows] = useState([]);
+  const [historySummary, setHistorySummary] = useState(null);
   const [globalSearch, setGlobalSearch] = useState("");
 
   const [favorites, setFavorites] = useState([]);
@@ -216,6 +218,7 @@ export default function DashboardClient() {
     });
     setDbDrivers(scorecards.map(mapScorecardRow));
     setMetricHistoryRows(metricRows);
+    setHistorySummary(null);
     setAnalysis(null);
     setSelectedDriver(null);
     setDriverHistory([]);
@@ -235,8 +238,8 @@ export default function DashboardClient() {
       .then(scorecards => { if (isCurrent()) { setDbDrivers(scorecards.map(mapScorecardRow)); recordAppTiming("scorecards_ready", "app", started); } })
       .catch(() => { if (isCurrent()) setPerformanceError("Current scorecards could not be loaded. Please refresh."); })
       .finally(() => { if (isCurrent()) setPerformanceLoading(value => ({ ...value, scorecards: false })); });
-    fetchAllDriverMetricRows(supabase, organizationId, { signal: scope.controller.signal, compact: true })
-      .then(metricRows => { if (isCurrent()) { setMetricHistoryRows(metricRows || []); recordAppTiming("history_ready", "app", started); } })
+    fetchDashboardHistory(supabase, organizationId, { signal: scope.controller.signal })
+      .then(({ metricRows, historySummary }) => { if (isCurrent()) { setMetricHistoryRows(metricRows || []); setHistorySummary(historySummary); recordAppTiming("history_ready", "app", started); } })
       .catch(() => { if (isCurrent()) setPerformanceError("Historical data could not be loaded. Please refresh."); })
       .finally(() => { if (isCurrent()) setPerformanceLoading(value => ({ ...value, history: false })); });
   }
@@ -445,7 +448,7 @@ export default function DashboardClient() {
     .flatMap((row) => [row.site, row.site_code, row.code, row.station_code])
     .map(validSiteCode)
     .filter(Boolean);
-  const evidenceSites = metricHistoryRows
+  const evidenceSites = historySummary?.evidenceSites || metricHistoryRows
     .flatMap((row) => [
       row?.site,
       row?.drivers?.site,
@@ -601,8 +604,8 @@ export default function DashboardClient() {
     [metricHistoryRows, siteFilter, normalizedSiteFilter]
   );
   const visibleFleetHistory = useMemo(
-    () => aggregateFleetHistory(visibleMetricHistoryRows),
-    [visibleMetricHistoryRows]
+    () => historySummary ? (historySummary.historyBySite[siteFilter === "all" ? "all" : normalizedSiteFilter] || []) : aggregateFleetHistory(visibleMetricHistoryRows),
+    [historySummary, siteFilter, normalizedSiteFilter, visibleMetricHistoryRows]
   );
   const liveKpis = dbDrivers.length ? {
     dcr: avg(drivers, "dcr"), pod: avg(drivers, "pod"), iadc: avg(drivers, "iadc"), cc: avg(drivers, "cc"),
@@ -617,7 +620,7 @@ export default function DashboardClient() {
 
     const importScope = workspaceDataScopeRef.current;
     const started = perfNow();
-    const { saved, scorecards, metricRows, commandCenter: nextCommandCenter } = await persistWorkspaceImport({
+    const { saved, scorecards, metricRows, historySummary: nextHistorySummary, commandCenter: nextCommandCenter } = await persistWorkspaceImport({
       supabase: getSupabaseBrowserClient(),
       organizationId,
       analysis: result,
@@ -633,6 +636,7 @@ export default function DashboardClient() {
       setAnalysis(result);
       setDbDrivers(scorecards.map(mapScorecardRow));
       setMetricHistoryRows(metricRows);
+      setHistorySummary(nextHistorySummary || null);
       setCommandCenter(nextCommandCenter);
       setPerformanceLoading({ scorecards: false, history: false });
       setPerformanceError("");
@@ -699,7 +703,7 @@ export default function DashboardClient() {
 
   let view;
   switch (routedActive) {
-    case "dashboard": view = <HomeView organizationId={workspace?.organization?.id} session={session} drivers={drivers} kpis={kpis} history={visibleFleetHistory} metricRows={visibleMetricHistoryRows} siteFilter={siteFilter} sites={sites} commandCenter={commandCenter} dataWarning={performanceError || commandCenterError} onNavigate={navigate} />; break;
+    case "dashboard": view = <HomeView organizationId={workspace?.organization?.id} session={session} drivers={drivers} kpis={kpis} history={visibleFleetHistory} metricRows={visibleMetricHistoryRows} refreshKey={operationalRefreshKey} siteFilter={siteFilter} sites={sites} commandCenter={commandCenter} dataWarning={performanceError || commandCenterError} onNavigate={navigate} />; break;
     case "manager-chat": view = <ManagerChat organizationId={workspace?.organization?.id} sites={sites} siteFilter={siteFilter} session={session} />; break;
     case "command-center": view = <><>{commandCenterError&&<div className="mgrv2-notice error">{commandCenterError}</div>}</><DashboardView organizationId={workspace?.organization?.id} commandCenter={commandCenter} drivers={drivers} kpis={kpis} history={visibleFleetHistory} siteFilter={siteFilter} onImport={() => navigate("imports")} onOpenDriver={openDriver} onDrivers={() => navigate("drivers")} onPerformance={() => navigate("performance")} onCoaching={() => navigate("coaching")} onConcessions={() => navigate("concessions")} onDataQuality={() => navigate("data-quality")} onNavigate={navigate} /></>; break;
     case "portfolio": view = <PortfolioDashboard organizationId={workspace?.organization?.id} workspaceOptions={workspaceOptions} canManage={platformAdmin || permissions?.manage_portfolio} onSwitchWorkspace={switchWorkspace} onOpenEnterpriseSettings={() => navigate("enterprise-settings")} />; break;

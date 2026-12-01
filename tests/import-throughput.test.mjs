@@ -44,5 +44,5 @@ test("Import preserves preview reuse, concurrent duplicate lookup and compact da
   }
   assert.match(ui,/const \[parsed,dup\]=await Promise\.all/);
   assert.match(ui,/reusePreview\?preview:await analyseFiles\(accepted\)/);
-  assert.match(flow,/refreshWorkspacePerformance\(supabase, organizationId, \{ compact: true \}\)/);
+  assert.match(flow,/refreshWorkspacePerformance\(supabase, organizationId, \{ compact: true, summary: true \}\)/);
 });

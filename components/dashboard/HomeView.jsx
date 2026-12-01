@@ -16,7 +16,7 @@ function historyMetric(rows,site,key){
  return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
 }
 
-export default function HomeView({organizationId,session,drivers=[],kpis={},history=[],metricRows=[],siteFilter="all",sites=[],commandCenter,dataWarning="",onNavigate}){
+export default function HomeView({organizationId,session,drivers=[],kpis={},history=[],metricRows=[],refreshKey=0,siteFilter="all",sites=[],commandCenter,dataWarning="",onNavigate}){
  const scope=siteFilter==="all"?"All Sites":siteFilter;
  const first=session?.name?.trim()?.split(/\s+/)?.[0]||"Manager";
  const mentorAvg=safe(kpis.ementor??kpis.fico);
@@ -45,7 +45,7 @@ export default function HomeView({organizationId,session,drivers=[],kpis={},hist
    .then((cards)=>{if(active)setSiteScorecards(cards||[]);})
    .catch(()=>{if(active)setSiteScorecards([]);});
   return ()=>{active=false};
- },[organizationId]);
+ },[organizationId,refreshKey]);
  const visibleSiteScorecards=useMemo(()=>{
   const activeSites=new Set(sites.map(site=>String(site||"").trim().toUpperCase()));
   return siteScorecards.filter(card=>activeSites.has(String(card?.site||"").trim().toUpperCase()));

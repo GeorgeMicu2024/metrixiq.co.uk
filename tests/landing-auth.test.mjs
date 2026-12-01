@@ -50,7 +50,7 @@ test("post-login handoff paints immediately and hydrates heavy performance data 
   const hydrate = initialise.indexOf("hydrateWorkspacePerformance(supabase, context.resolved.organization.id)");
   assert.ok(paint >= 0 && hydrate > paint, "The authenticated shell paints before performance hydration");
   assert.ok(dashboard.includes("fetchWorkspaceScorecards(supabase, organizationId,"));
-  assert.ok(dashboard.includes("fetchAllDriverMetricRows(supabase, organizationId,"));
+  assert.ok(dashboard.includes("fetchDashboardHistory(supabase, organizationId,"));
   assert.ok(dashboard.includes("Opening your workspace…"));
   assert.equal(dashboard.includes("if (authLoading) return null;"), false);
 });
