@@ -10,7 +10,7 @@ test("Resolved identity aliases batch up to 100 rows and preserve conflict order
   const batch=createResolvedAliasBatch(db);
   for(let i=0;i<105;i++)await saveResolvedMentorHash(db,"org","driver-"+i,{mentorHash:"hash-"+i},batch);
   await saveResolvedMentorHash(db,"org","second-driver",{mentorHash:"hash-104"},batch);
-  await persistResolvedNameAliases(db,{organizationId:"org",driverId:"driver-0",name:"Example Driver",confidence:0.9,source:"test"},batch);
+  await persistResolvedNameAliases(db,{organizationId:"org",driverId:"driver-0",name:"Alex Morgan",confidence:0.9,source:"test"},batch);
   await batch.flush();
   assert.deepEqual(writes.map(rows=>rows.length),[100,5,3]);
   assert.equal(writes[1].at(-1).driver_id,"driver-104");
