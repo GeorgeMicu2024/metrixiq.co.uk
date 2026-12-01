@@ -231,7 +231,7 @@ export default function DashboardClient() {
       .then(scorecards => { if (isCurrent()) setDbDrivers(scorecards.map(mapScorecardRow)); })
       .catch(() => { if (isCurrent()) setPerformanceError("Current scorecards could not be loaded. Please refresh."); })
       .finally(() => { if (isCurrent()) setPerformanceLoading(value => ({ ...value, scorecards: false })); });
-    fetchAllDriverMetricRows(supabase, organizationId, { signal: scope.controller.signal })
+    fetchAllDriverMetricRows(supabase, organizationId, { signal: scope.controller.signal, compact: true })
       .then(metricRows => { if (isCurrent()) setMetricHistoryRows(metricRows || []); })
       .catch(() => { if (isCurrent()) setPerformanceError("Historical data could not be loaded. Please refresh."); })
       .finally(() => { if (isCurrent()) setPerformanceLoading(value => ({ ...value, history: false })); });
