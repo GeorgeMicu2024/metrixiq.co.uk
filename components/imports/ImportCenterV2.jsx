@@ -92,6 +92,8 @@ export default function ImportCenterV2({
   const [tab,setTab]=useState("queue");
   const [files,setFiles]=useState([]);
   const [phase,setPhase]=useState("idle");
+  const [operationDetail,setOperationDetail]=useState("");
+  const [lastDuration,setLastDuration]=useState(null);
   const [message,setMessage]=useState("");
   const [dragActive,setDragActive]=useState(false);
   const [duplicateCount,setDuplicateCount]=useState(0);
@@ -132,6 +134,7 @@ export default function ImportCenterV2({
   useEffect(()=>{loadHistory();},[organizationId]);
 
   function addFiles(incoming){
+    if(busy)return;
     const prepared=prepareImportFiles(files,incoming);
     setFiles(prepared.files);setDuplicateCount(prepared.duplicates);setMessage("");setPreview(null);setDuplicates(new Map());setActions({});
     const inferred=prepared.files.map((file)=>dateFromFileName(file.name)).find(Boolean);
@@ -140,6 +143,7 @@ export default function ImportCenterV2({
   }
 
   function removeFile(file){
+    if(busy)return;
     const fp=fileFingerprint(file);
     setFiles((current)=>current.filter((item)=>fileFingerprint(item)!==fp));
     setPreview(null);setPhase("idle");
@@ -152,9 +156,16 @@ export default function ImportCenterV2({
 
   async function analyseQueue(){
     if(!importableFiles.length||busy)return;
-    setPhase("analysing");setMessage("");
+    setPhase("analysing");setMessage("");setLastDuration(null);
+    setOperationDetail("Reading reports and checking duplicates…");
+    const started=performance.now();
     try{
-      let result=await analyseFiles(importableFiles);
+      // Duplicate lookup needs only filenames; run it alongside local parsing.
+      const [parsed,dup]=await Promise.all([
+        analyseFiles(importableFiles),
+        findPotentialDuplicateImports(getSupabaseBrowserClient(),organizationId,importableFiles),
+      ]);
+      let result=parsed;
       if(!result.recognizedFiles)throw new Error("No supported report structure was detected in the selected files.");
       if(mentorCandidate)result=prepareMentorAnalysis(result,mentorMode,mentorDate,mentorWeek);
       const detectedSites=detectedSitesForAnalysis(result);
@@ -164,7 +175,6 @@ export default function ImportCenterV2({
       }else if(detectedSites.length>1&&missingSiteFiles.length===0){
         setActivitySite("");
       }
-      const dup=await findPotentialDuplicateImports(getSupabaseBrowserClient(),organizationId,importableFiles);
       const nextActions={};
       for(const file of importableFiles){
         const matches=duplicateMatchesForFile(dup,file);
@@ -185,6 +195,7 @@ export default function ImportCenterV2({
         routeText+fallbackText
       );
     }catch(e){setMessage(e?.message||"Import analysis failed.");setPhase("error");}
+    finally{setOperationDetail("");setLastDuration({label:"Analysis",ms:performance.now()-started});}
   }
 
   async function saveQueue(){
@@ -209,7 +220,9 @@ export default function ImportCenterV2({
     }
     const accepted=importableFiles.filter((file)=>actions[fileFingerprint(file)]!=="ignore");
     if(!accepted.length){setMessage("All files are set to Ignore.");return;}
-    setPhase("saving");setMessage("");
+    setPhase("saving");setMessage("");setLastDuration(null);
+    setOperationDetail("Validating approved files…");
+    const started=performance.now();
     try{
       const supabase=getSupabaseBrowserClient();
       const replaced=[];
@@ -227,11 +240,13 @@ export default function ImportCenterV2({
       }
 
       const reusePreview=accepted.length===importableFiles.length&&accepted.every((file,index)=>fileFingerprint(file)===fileFingerprint(importableFiles[index]));
+      setOperationDetail(reusePreview?"Preparing verified preview…":"Reanalysing approved files…");
       let result=reusePreview?preview:await analyseFiles(accepted);
       if(!reusePreview&&mentorCandidate&&accepted.some((file)=>MENTOR_FILE_HINT.test(file.name))){
         result=prepareMentorAnalysis(result,mentorMode,mentorDate,mentorWeek);
       }
       result={...result,importContext:{...(result.importContext||{}),activitySite:activitySite||null,fallbackSite:activitySite||null,detectedSites:detectedSitesForAnalysis(result)}};
+      setOperationDetail("Saving records, verifying integrity and refreshing dashboard…");
       const saved=await onImported(result,accepted,activitySite||null);
       setPreview(result);
       setPhase("done");
@@ -251,6 +266,7 @@ export default function ImportCenterV2({
       );
       await loadHistory();
     }catch(e){setMessage(e?.message||"Could not save import.");setPhase("error");}
+    finally{setOperationDetail("");setLastDuration({label:"Save",ms:performance.now()-started});}
   }
 
   async function rollback(item){
@@ -282,7 +298,9 @@ export default function ImportCenterV2({
     <input ref={input} type="file" multiple hidden accept={IMPORT_ACCEPT} onChange={(event)=>{addFiles(event.target.files||[]);event.target.value="";}}/>
 
     {tab==="queue"&&<>
-      <section className={"importv2-drop "+(dragActive?"active":"")} onDragEnter={(e)=>{e.preventDefault();setDragActive(true);}} onDragOver={(e)=>{e.preventDefault();setDragActive(true);}} onDragLeave={(e)=>{e.preventDefault();if(e.currentTarget===e.target)setDragActive(false);}} onDrop={(e)=>{e.preventDefault();setDragActive(false);addFiles(e.dataTransfer?.files||[]);}} onClick={()=>input.current?.click()}>
+      {busy&&<div role="status" className="importv2-notice"><span className="auth-spinner" aria-hidden="true"/> {operationDetail||phaseLabel(phase)}</div>}
+      {!busy&&lastDuration&&<div className="importv2-notice">{lastDuration.label} duration: {(lastDuration.ms/1000).toFixed(2)}s</div>}
+      <section aria-disabled={busy} className={"importv2-drop "+(dragActive?"active":"")} onDragEnter={(e)=>{e.preventDefault();setDragActive(true);}} onDragOver={(e)=>{e.preventDefault();setDragActive(true);}} onDragLeave={(e)=>{e.preventDefault();if(e.currentTarget===e.target)setDragActive(false);}} onDrop={(e)=>{e.preventDefault();setDragActive(false);addFiles(e.dataTransfer?.files||[]);}} onClick={()=>{if(!busy)input.current?.click();}}>
         <span>⇧</span><div><b>{dragActive?"Drop files here":"Drop operational reports here"}</b><p>Excel, CSV, HTML, PDF, JSON, XML and text · Multi-file · report detection · duplicate review</p></div><em>Browse</em>
       </section>
 
