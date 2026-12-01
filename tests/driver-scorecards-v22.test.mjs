@@ -249,7 +249,9 @@ test("DSP scorecard parser isolates the site summary page before reading site KP
 
   assert.ok(parser.includes("selectScorecardSummaryText"));
   assert.ok(parser.includes("const summaryText = selectScorecardSummaryText(extracted.pageTexts, extracted.text)"));
-  assert.ok(parser.includes("siteScorecard: scorecardSiteSummary(file.name, summaryText, period)"));
+  assert.ok(parser.includes("const summary = scorecardSiteSummary(file.name, summaryText, explicitPeriod)"));
+  assert.ok(parser.includes("siteScorecard: summary"));
+  assert.ok(parser.includes('inferPeriod("", summaryText)'));
   assert.ok(parser.includes("const SCORECARD_STANDING_PATTERN"));
   assert.equal(
     parser.includes("siteScorecard: scorecardSiteSummary(file.name, extracted.text, period)"),
@@ -467,7 +469,7 @@ test("Driver rank ties are deterministic and missing FICO ranks after known FICO
     "Alan", "Tibi", "Zed", "Missing Score",
   ]);
   const view = read("components/scorecards/DriverScorecardsV22.jsx");
-  assert.ok(view.includes('import { compareDriverScorecardRank }'));
+  assert.match(view, /import \{ compareDriverScorecardRank(?:,\s*\w+)* \} from/);
   assert.equal((view.match(/\\.sort\\(compareDriverScorecardRank\\)/g) || []).length, 2);
   assert.equal((view.match(/compareDriverScorecardRank/g) || []).length, 5);
 });

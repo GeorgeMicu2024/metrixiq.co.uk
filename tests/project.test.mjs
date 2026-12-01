@@ -782,8 +782,11 @@ test("team invite signup flow joins an existing workspace instead of asking for 
   assert.ok(login.includes("inviteMode ?"));
   assert.ok(login.includes("JOIN WORKSPACE"));
   assert.ok(login.includes("!inviteMode &&"));
-  const loadContext = workspace.slice(workspace.indexOf("export async function loadWorkspaceContext"));
-  assert.ok(loadContext.indexOf('redeem_my_pending_invites') < loadContext.indexOf('resolveWorkspace(supabase, user, preferredOrganizationId)'));
+  const loadContext = workspace.slice(workspace.indexOf("export async function loadWorkspaceShellContext"), workspace.indexOf("export async function loadWorkspaceContext"));
+  const redeem = loadContext.indexOf("redeem_my_pending_invites");
+  const resolve = loadContext.indexOf("resolveWorkspace(supabase, user, preferredOrganizationId)");
+  assert.ok(redeem >= 0 && resolve > redeem);
+  assert.match(loadContext, /if \(inviteError\) throw inviteError/);
 });
 
 

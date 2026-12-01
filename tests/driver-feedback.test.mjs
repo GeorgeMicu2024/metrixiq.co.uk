@@ -127,7 +127,8 @@ test("Driver Feedback retains its original messaging controls and loads recent w
   const view = readFileSync(new URL("../components/feedback/DriverFeedbackView.jsx", import.meta.url), "utf8");
   const css = readFileSync(new URL("../app/driver-feedback.css", import.meta.url), "utf8");
   assert.match(view, /Copy message/);
-  assert.match(view, /Share \/ WhatsApp/);
+  assert.match(view, /Open WhatsApp/);
+  assert.match(view, /https:\/\/wa\.me\/\?text=\$\{encodeURIComponent\(draft\)\}/);
   assert.match(view, /Export TXT/);
   assert.match(view, /Professional/);
   assert.match(view, /Detailed/);

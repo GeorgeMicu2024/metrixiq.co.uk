@@ -99,6 +99,8 @@ export default function DashboardClient() {
   const [commandCenterError, setCommandCenterError] = useState("");
   const [selectedDriver, setSelectedDriver] = useState(null);
   const [driverHistory, setDriverHistory] = useState([]);
+  const driverHistoryRequestRef = useRef(0);
+  const [driverHistoryError, setDriverHistoryError] = useState("");
   const [historyLoading, setHistoryLoading] = useState(false);
   const [metricHistoryRows, setMetricHistoryRows] = useState([]);
   const [historySummary, setHistorySummary] = useState(null);
@@ -220,8 +222,11 @@ export default function DashboardClient() {
     setMetricHistoryRows(metricRows);
     setHistorySummary(null);
     setAnalysis(null);
+    driverHistoryRequestRef.current += 1;
     setSelectedDriver(null);
     setDriverHistory([]);
+    setHistoryLoading(false);
+    setDriverHistoryError("");
     setSiteFilter("all");
     setSiteRegistry([]);
   }
@@ -656,26 +661,36 @@ export default function DashboardClient() {
   }
   async function logout() { try { await getSupabaseBrowserClient().auth.signOut(); } finally { localStorage.removeItem("metrixiq.analysis"); router.replace("/login"); } }
   async function openDriver(driver) {
+    const request = ++driverHistoryRequestRef.current;
+    const scope = workspaceDataScopeRef.current;
+    const isCurrent = () => driverHistoryRequestRef.current === request && workspaceDataScopeRef.current === scope;
     setPreviousActive(active === "driver-profile" ? "drivers" : active);
     setSelectedDriver(driver);
     setDriverHistory([]);
+    setHistoryLoading(false);
+    setDriverHistoryError("");
     navigate("driver-profile");
-    if (!driver.dbId || !workspace?.organization?.id) return;
+    if (!driver.dbId || !scope?.organizationId) return;
     setHistoryLoading(true);
     try {
       const history = await fetchDriverHistory(
         getSupabaseBrowserClient(),
-        workspace.organization.id,
+        scope.organizationId,
         driver.dbId
       );
-      setDriverHistory(history);
+      if (isCurrent()) setDriverHistory(history);
+    } catch {
+      if (isCurrent()) setDriverHistoryError("Driver history could not be loaded. Reopen the profile to retry.");
     } finally {
-      setHistoryLoading(false);
+      if (isCurrent()) setHistoryLoading(false);
     }
   }
   function backFromDriver() {
+    driverHistoryRequestRef.current += 1;
     setSelectedDriver(null);
     setDriverHistory([]);
+    setHistoryLoading(false);
+    setDriverHistoryError("");
     if (!navigate(previousActive || "drivers")) navigate("dashboard");
   }
 
@@ -758,7 +773,7 @@ export default function DashboardClient() {
     case "team": view = <TeamAccessHub organizationId={workspace?.organization?.id} workspaceRole={session?.role} platformAdmin={platformAdmin} />; break;
     case "settings": view = <AccountSettingsView platformAdmin={platformAdmin} />; break;
     case "admin": view = platformAdmin ? <PlatformAdminView /> : <AccountSettingsView platformAdmin={false} />; break;
-    case "driver-profile": view = selectedDriver ? <Driver360V2 organizationId={workspace?.organization?.id} driver={selectedDriver} history={driverHistory} historyLoading={historyLoading} canManage={platformAdmin || permissions?.manage_incidents || permissions?.manage_coaching} onBack={backFromDriver} onOpenCoaching={() => navigate("coaching")} onOpenSimulator={() => navigate("simulator")} onOpenEvidence={() => navigate("evidence")} /> : <DriverDirectoryView drivers={drivers} onOpen={openDriver} query="" />; break;
+    case "driver-profile": view = selectedDriver ? <>{driverHistoryError && <div role="alert" className="mgrv2-notice error">{driverHistoryError}</div>}<Driver360V2 organizationId={workspace?.organization?.id} driver={selectedDriver} history={driverHistory} historyLoading={historyLoading} canManage={platformAdmin || permissions?.manage_incidents || permissions?.manage_coaching} onBack={backFromDriver} onOpenCoaching={() => navigate("coaching")} onOpenSimulator={() => navigate("simulator")} onOpenEvidence={() => navigate("evidence")} /></> : <DriverDirectoryView drivers={drivers} onOpen={openDriver} query="" />; break;
     default: view = <DashboardView organizationId={workspace?.organization?.id} commandCenter={commandCenter} drivers={drivers} kpis={kpis} history={visibleFleetHistory} siteFilter={siteFilter} onImport={() => navigate("imports")} onOpenDriver={openDriver} onDrivers={() => navigate("drivers")} onPerformance={() => navigate("performance")} onCoaching={() => navigate("coaching")} onConcessions={() => navigate("concessions")} onDataQuality={() => navigate("data-quality")} onNavigate={navigate} />;
   }
 
