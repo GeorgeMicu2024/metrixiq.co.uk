@@ -15,9 +15,6 @@ import { canAccessNav } from "../lib/permissions/navigation";
 import { getSupabaseBrowserClient } from "../lib/supabase/client";
 import { aggregateFleetHistory } from "./HistoricalAnalytics";
 import CdfView from "./customer-feedback/CdfView";
-import DataQualityV2 from "./data-quality/DataQualityV2";
-import AuditCenter from "./governance/AuditCenter";
-import SavedViewsBulkActions from "./management/SavedViewsBulkActions";
 import { DriverScorecardsView, SiteScorecardsView } from "./scorecards/ScorecardViews";
 import DriverFeedbackView from "./feedback/DriverFeedbackView";
 import DriverDirectoryView from "./drivers/DriverDirectoryView";
@@ -43,31 +40,42 @@ import { persistWorkspaceImport } from "../lib/data/importWorkflow";
 import { autoReassessAiInterventions, refreshSlaEscalations, runAutomationEngine } from "../lib/data/automationV8";
 import { DashboardView } from "./dashboard/DashboardViews";
 import HomeView from "./dashboard/HomeView";
-import ReportBuilderV2 from "./reports/ReportBuilderV2";
-import ExecutiveAnalystV2 from "./intelligence/ExecutiveAnalystV2";
-import ImportCenterV2 from "./imports/ImportCenterV2";
 import NotificationsCenterV2 from "./notifications/NotificationsCenterV2";
 import ManagerChat from "./chat/ManagerChat";
 import ChatHeaderButton from "./chat/ChatHeaderButton";
 import NotificationsPageV2 from "./notifications/NotificationsPageV2";
 import ActionCenterV2 from "./automation/ActionCenterV2";
-import AutomationCenter from "./automation/AutomationCenter";
-import WhatIfSimulator from "./simulator/WhatIfSimulator";
 import Driver360V2 from "./drivers/Driver360V2";
-import EvidenceIncidentCenter from "./evidence/EvidenceIncidentCenter";
 import SiteOperationsCenter from "./sites/SiteOperationsCenter";
-import WavePlanView from "./sites/WavePlanView";
-import IntegrationHub from "./platform/IntegrationHub";
-import ReliabilityCenter from "./platform/ReliabilityCenter";
 import MobileManagerMode from "./mobile/MobileManagerMode";
-import PortfolioDashboard from "./enterprise/PortfolioDashboard";
-import EnterpriseSettings from "./enterprise/EnterpriseSettings";
 import AccountSettingsView from "./account/AccountSettingsView";
-import IntegrationDeliveryCenter from "./integrations/IntegrationDeliveryCenter";
 import { fetchOrganizationHierarchy, upsertOrganizationSiteProfile } from "../lib/data/enterpriseV7";
 import { activateWorkspaceMode, createBillingCheckout } from "../lib/data/billing";
 
+function ModuleLoading() { return <div className="panel" role="status" style={{ padding: 24 }}>Loading module…</div>; }
+
+const ReportBuilderV2 = dynamic(() => import("./reports/ReportBuilderV2"), { loading: ModuleLoading });
+const ExecutiveAnalystV2 = dynamic(() => import("./intelligence/ExecutiveAnalystV2"), { loading: ModuleLoading });
+const ImportCenterV2 = dynamic(() => import("./imports/ImportCenterV2"), { loading: ModuleLoading });
+const WavePlanView = dynamic(() => import("./sites/WavePlanView"), { loading: ModuleLoading });
+const EvidenceIncidentCenter = dynamic(() => import("./evidence/EvidenceIncidentCenter"), { loading: ModuleLoading });
+const PortfolioDashboard = dynamic(() => import("./enterprise/PortfolioDashboard"), { loading: ModuleLoading });
+const IntegrationDeliveryCenter = dynamic(() => import("./integrations/IntegrationDeliveryCenter"), { loading: ModuleLoading });
+const ReliabilityCenter = dynamic(() => import("./platform/ReliabilityCenter"), { loading: ModuleLoading });
+const AutomationCenter = dynamic(() => import("./automation/AutomationCenter"), { loading: ModuleLoading });
+const WhatIfSimulator = dynamic(() => import("./simulator/WhatIfSimulator"), { loading: ModuleLoading });
+const DataQualityV2 = dynamic(() => import("./data-quality/DataQualityV2"), { loading: ModuleLoading });
+const AuditCenter = dynamic(() => import("./governance/AuditCenter"), { loading: ModuleLoading });
+const SavedViewsBulkActions = dynamic(() => import("./management/SavedViewsBulkActions"), { loading: ModuleLoading });
+const EnterpriseSettings = dynamic(() => import("./enterprise/EnterpriseSettings"), { loading: ModuleLoading });
+const IntegrationHub = dynamic(() => import("./platform/IntegrationHub"), { loading: ModuleLoading });
+
 const AiLabView = dynamic(() => import("./ai-lab/AiLabView"), { loading: () => <div className="panel" style={{ padding: 24 }}>Opening AI Lab…</div> });
+
+function validSiteCode(value) {
+  const site = String(value || "").trim().toUpperCase();
+  return /^[A-Z]{2,5}\d{1,3}$/.test(site) ? site : "";
+}
 
 const SITE_SCOPED_VIEWS = new Set(["daily-dispatch","site-operations","iadc","pod","dls4-pod-yesterday","dcr-yesterday","dcr","cc","cdf","mentor","check-lor","ndnr","check-mentor","daily-concessions"]);
 
@@ -120,8 +128,20 @@ export default function DashboardClient() {
   }, []);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(timer);
+    // Only the date and ISO week are displayed. Updating once per second
+    // used to rerender every mounted module even while the date was unchanged.
+    const syncDate = () => setNow(previous => {
+      const next = new Date();
+      return previous.toDateString() === next.toDateString() ? previous : next;
+    });
+    const timer = window.setInterval(syncDate, 60000);
+    window.addEventListener("focus", syncDate);
+    document.addEventListener("visibilitychange", syncDate);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", syncDate);
+      document.removeEventListener("visibilitychange", syncDate);
+    };
   }, []);
 
 
@@ -391,10 +411,7 @@ export default function DashboardClient() {
     return () => { cancelled = true; };
   }, [workspace?.organization?.id]);
 
-  const validSiteCode = (value) => {
-    const site = String(value || "").trim().toUpperCase();
-    return /^[A-Z]{2,5}\d{1,3}$/.test(site) ? site : "";
-  };
+
   const legacySites = dbDrivers
     .map((d) => validSiteCode(d.site))
     .filter(Boolean);
@@ -522,9 +539,11 @@ export default function DashboardClient() {
   }, [workspace?.organization?.id, siteFilter]);
 
   const normalizedSiteFilter = validSiteCode(siteFilter);
-  const drivers = siteFilter === "all"
+  const drivers = useMemo(() => siteFilter === "all"
     ? dbDrivers
-    : dbDrivers.filter((d) => validSiteCode(d.site) === normalizedSiteFilter);
+    : dbDrivers.filter((d) => validSiteCode(d.site) === normalizedSiteFilter),
+    [dbDrivers, siteFilter, normalizedSiteFilter]
+  );
   const visibleMetricHistoryRows = useMemo(
     () => siteFilter === "all"
       ? metricHistoryRows
