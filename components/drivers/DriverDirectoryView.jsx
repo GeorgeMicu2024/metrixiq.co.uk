@@ -54,6 +54,7 @@ export default function DriverDirectoryView({ drivers = [], onOpen, query = "" }
   const [localQuery, setLocalQuery] = useState(query);
   const [risk, setRisk] = useState("all");
   const [coverage, setCoverage] = useState("all");
+  const [page, setPage] = useState(1);
 
   useEffect(() => setLocalQuery(query), [query]);
 
@@ -78,6 +79,12 @@ export default function DriverDirectoryView({ drivers = [], onOpen, query = "" }
       .sort((a, b) => (n(b.performance) ?? -1) - (n(a.performance) ?? -1));
   }, [drivers, localQuery, risk, coverage]);
 
+  const pageSize = 50;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const first = (currentPage - 1) * pageSize;
+  const visibleDrivers = filtered.slice(first, first + pageSize);
+  useEffect(() => setPage(1), [localQuery, risk, coverage]);
   const unresolved = drivers.filter((driver) => !isUsablePersonName(driver.name)).length;
   const coaching = drivers.filter((driver) => String(driver.risk || "").toLowerCase() !== "low").length;
   const measured = drivers.filter((driver) =>
@@ -138,7 +145,7 @@ export default function DriverDirectoryView({ drivers = [], onOpen, query = "" }
             <option value="complete">3+ core metrics</option>
             <option value="partial">Partial evidence</option>
           </select>
-          <span className="pro-filter-count">{filtered.length} shown</span>
+          <span className="pro-filter-count">{filtered.length} matching</span>
         </div>
 
         <div className="table-wrap">
@@ -158,7 +165,7 @@ export default function DriverDirectoryView({ drivers = [], onOpen, query = "" }
               </tr>
             </thead>
             <tbody>
-              {filtered.map((driver) => {
+              {visibleDrivers.map((driver) => {
                 const mentor = n(driver.mentor_score ?? driver.ementor ?? driver.fico);
                 const unresolvedName = !isUsablePersonName(driver.name);
 
@@ -236,6 +243,14 @@ export default function DriverDirectoryView({ drivers = [], onOpen, query = "" }
             </tbody>
           </table>
         </div>
+        <nav aria-label="Driver directory pages" style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",padding:"12px 16px"}}>
+          <span aria-live="polite">{filtered.length ? first + 1 : 0}–{Math.min(first + pageSize, filtered.length)} of {filtered.length}</span>
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <button type="button" className="btn" disabled={currentPage===1} onClick={()=>setPage(currentPage-1)}>Previous</button>
+            <span>{currentPage} / {pageCount}</span>
+            <button type="button" className="btn" disabled={currentPage===pageCount} onClick={()=>setPage(currentPage+1)}>Next</button>
+          </div>
+        </nav>
       </section>
     </>
   );
