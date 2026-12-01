@@ -63,7 +63,6 @@ test("public marketing routes no longer load private dashboard CSS bundles", () 
 
   for (const css of [
     "scorecard.css",
-    "scorecards-v22.css",
     "mentor.css",
     "governance-v2.css",
     "operations-intelligence-v4.css",
@@ -76,6 +75,14 @@ test("public marketing routes no longer load private dashboard CSS bundles", () 
   ]) {
     assert.equal(rootLayout.includes(css), false, css + " still loaded by public root");
     assert.ok(privateLayout.includes(css), css + " missing from private app layout");
+  }
+  for (const [css, view] of [
+    ["scorecards-v22.css", "components/scorecards/DriverScorecardsV22.jsx"],
+    ["driver-feedback.css", "components/feedback/DriverFeedbackView.jsx"],
+  ]) {
+    assert.equal(rootLayout.includes(css), false, css + " still loaded by public root");
+    assert.equal(privateLayout.includes(css), false, css + " still loaded by shared private layout");
+    assert.ok(read(view).includes('import "../../app/' + css + '"'), css + " missing from its private module");
   }
 });
 
