@@ -7,6 +7,8 @@ import Brand from "./Brand";
 import { BillingProView } from "./billing/BillingProView";
 import TeamAccessHub from "./team/TeamAccessHub";
 import { PlatformAdminView } from "./admin/PlatformAdminView";
+import { PlatformRegistrationAlerts } from "./admin/PlatformRegistrationAlerts";
+import { touchPlatformPresence } from "../lib/data/platformMonitor";
 import { PlanOnboardingView } from "./saas/PlanOnboardingView";
 import { SuspendedWorkspaceView } from "./saas/SuspendedWorkspaceView";
 import { canAccessNav } from "../lib/permissions/navigation";
@@ -277,7 +279,7 @@ export default function DashboardClient() {
           onboardingIntent = null;
         }
 
-        if (!context.platformAdmin && !context.access?.suspended && !context.access?.onboarding_completed && onboardingIntent?.mode !== "plan" && ["owner","admin"].includes(context.resolved.role)) {
+        if (!context.platformAdmin && !context.access?.suspended && !context.access?.onboarding_completed && onboardingIntent?.mode !== "plan" && (["owner","admin"].includes(context.resolved.role) || context.resolved.organization.created_by === user.id)) {
           localStorage.removeItem("metrixiq.onboardingIntent");
           try {
             const trialAccess = await activateWorkspaceMode(
@@ -337,6 +339,22 @@ export default function DashboardClient() {
     return () => { alive = false; authListener.subscription.unsubscribe(); };
   }, [router]);
 
+
+  // Presence is a session-scoped heartbeat. Hidden tabs are never counted as online.
+  useEffect(() => {
+    const userId = session?.user?.id || session?.id;
+    if (authLoading || !userId || !workspace?.organization?.id) return;
+    const supabase = getSupabaseBrowserClient();
+    let alive = true;
+    async function pulse() {
+      if (!alive || document.visibilityState !== "visible") return;
+      try { await touchPlatformPresence(supabase, workspace.organization.id); } catch {}
+    }
+    pulse();
+    const timer = setInterval(pulse, 45000);
+    document.addEventListener("visibilitychange", pulse);
+    return () => { alive = false; clearInterval(timer); document.removeEventListener("visibilitychange", pulse); };
+  }, [authLoading, session?.id, session?.user?.id, workspace?.organization?.id]);
 
   useEffect(() => {
     const organizationId = workspace?.organization?.id;
@@ -715,7 +733,7 @@ export default function DashboardClient() {
       </div>}
     </div>
   </div>
-</header><main className="app-main" style={["dls4-pod-yesterday", "dcr-yesterday"].includes(active) ? { maxWidth: "none", width: "100%", padding: 0, boxSizing: "border-box" } : undefined}>{view}</main></div>{siteManageOpen&&isSiteManager&&<div role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!siteManageBusy){setSiteManageOpen(false);setSitePendingDisable("");}}} style={{position:"fixed",inset:0,zIndex:1600,background:"rgba(5,18,31,.66)",display:"grid",placeItems:"center",padding:14}}>
+</header><main className="app-main" style={["dls4-pod-yesterday", "dcr-yesterday"].includes(active) ? { maxWidth: "none", width: "100%", padding: 0, boxSizing: "border-box" } : undefined}>{view}</main>{platformAdmin && <PlatformRegistrationAlerts onOpen={() => navigate("admin")} />}</div>{siteManageOpen&&isSiteManager&&<div role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!siteManageBusy){setSiteManageOpen(false);setSitePendingDisable("");}}} style={{position:"fixed",inset:0,zIndex:1600,background:"rgba(5,18,31,.66)",display:"grid",placeItems:"center",padding:14}}>
   <section className="panel" role="dialog" aria-modal="true" aria-labelledby="manage-sites-title" style={{width:"min(620px,100%)",maxHeight:"min(88dvh,800px)",overflowY:"auto",padding:16}}>
     <div className="panel-head"><div><span className="page-kicker">SITE MANAGEMENT</span><h2 id="manage-sites-title">Manage sites</h2><p>Deactivate a site to hide it from the station selector. All drivers, scorecards and historical records are preserved.</p></div><button type="button" className="btn ghost compact" aria-label="Close site management" disabled={Boolean(siteManageBusy)} onClick={()=>{setSiteManageOpen(false);setSitePendingDisable("");}}>×</button></div>
     {siteManageError&&<div className="mgrv2-notice error" role="alert">{siteManageError}</div>}
