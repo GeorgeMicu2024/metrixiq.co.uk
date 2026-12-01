@@ -15,22 +15,6 @@ import { SuspendedWorkspaceView } from "./saas/SuspendedWorkspaceView";
 import { canAccessNav } from "../lib/permissions/navigation";
 import { getSupabaseBrowserClient } from "../lib/supabase/client";
 import { aggregateFleetHistory } from "./HistoricalAnalytics";
-import CdfView from "./customer-feedback/CdfView";
-import { DriverScorecardsView, SiteScorecardsView } from "./scorecards/ScorecardViews";
-import DriverFeedbackView from "./feedback/DriverFeedbackView";
-import DriverDirectoryView from "./drivers/DriverDirectoryView";
-import DriverMasterView from "./drivers/DriverMasterView";
-import IadcView from "./operations/IadcView";
-import PodQualityView from "./operations/PodQualityView";
-import Dls4PodYesterday from "./operations/Dls4PodYesterday";
-import CustomerComplianceView from "./operations/CustomerComplianceView";
-import MentorView from "./operations/MentorView";
-import DailyConcessionsView from "./operations/DailyConcessionsView";
-import ConcessionsView from "./operations/ConcessionsView";
-import CoachingV3 from "./coaching/CoachingV3";
-import CheckLorView from "./lor/CheckLorView";
-import NdnrView from "./ndnr/NdnrView";
-import CheckMentorView from "./mentor-check/CheckMentorView";
 import { NAV_ICONS as icon, NAV_ITEMS as nav, NAV_GROUPS } from "./dashboard/navigation";
 import { avg, initials } from "./dashboard/utils";
 import { loadWorkspaceShellContext, fetchWorkspaceScorecards } from "../lib/data/workspace";
@@ -38,7 +22,6 @@ import { fetchCommandCenterSummary } from "../lib/data/commandCenter";
 import { fetchDriverHistory } from "../lib/data/driverMetrics";
 import { fetchDashboardHistory } from "../lib/data/dashboardHistory";
 import { mapScorecardRow } from "../lib/data/scorecards";
-import { persistWorkspaceImport } from "../lib/data/importWorkflow";
 import { autoReassessAiInterventions, refreshSlaEscalations, runAutomationEngine } from "../lib/data/automationV8";
 import { DashboardView } from "./dashboard/DashboardViews";
 import HomeView from "./dashboard/HomeView";
@@ -47,7 +30,6 @@ import ManagerChat from "./chat/ManagerChat";
 import ChatHeaderButton from "./chat/ChatHeaderButton";
 import NotificationsPageV2 from "./notifications/NotificationsPageV2";
 import ActionCenterV2 from "./automation/ActionCenterV2";
-import Driver360V2 from "./drivers/Driver360V2";
 import SiteOperationsCenter from "./sites/SiteOperationsCenter";
 import MobileManagerMode from "./mobile/MobileManagerMode";
 import AccountSettingsView from "./account/AccountSettingsView";
@@ -55,6 +37,25 @@ import { fetchOrganizationHierarchy, upsertOrganizationSiteProfile } from "../li
 import { activateWorkspaceMode, createBillingCheckout } from "../lib/data/billing";
 
 function ModuleLoading() { return <div className="panel" role="status" style={{ padding: 24 }}>Loading module…</div>; }
+
+const CdfView = dynamic(() => import("./customer-feedback/CdfView"), { loading: ModuleLoading });
+const DriverFeedbackView = dynamic(() => import("./feedback/DriverFeedbackView"), { loading: ModuleLoading });
+const DriverDirectoryView = dynamic(() => import("./drivers/DriverDirectoryView"), { loading: ModuleLoading });
+const DriverMasterView = dynamic(() => import("./drivers/DriverMasterView"), { loading: ModuleLoading });
+const IadcView = dynamic(() => import("./operations/IadcView"), { loading: ModuleLoading });
+const PodQualityView = dynamic(() => import("./operations/PodQualityView"), { loading: ModuleLoading });
+const Dls4PodYesterday = dynamic(() => import("./operations/Dls4PodYesterday"), { loading: ModuleLoading });
+const CustomerComplianceView = dynamic(() => import("./operations/CustomerComplianceView"), { loading: ModuleLoading });
+const MentorView = dynamic(() => import("./operations/MentorView"), { loading: ModuleLoading });
+const DailyConcessionsView = dynamic(() => import("./operations/DailyConcessionsView"), { loading: ModuleLoading });
+const ConcessionsView = dynamic(() => import("./operations/ConcessionsView"), { loading: ModuleLoading });
+const CoachingV3 = dynamic(() => import("./coaching/CoachingV3"), { loading: ModuleLoading });
+const CheckLorView = dynamic(() => import("./lor/CheckLorView"), { loading: ModuleLoading });
+const NdnrView = dynamic(() => import("./ndnr/NdnrView"), { loading: ModuleLoading });
+const CheckMentorView = dynamic(() => import("./mentor-check/CheckMentorView"), { loading: ModuleLoading });
+const Driver360V2 = dynamic(() => import("./drivers/Driver360V2"), { loading: ModuleLoading });
+const DriverScorecardsView = dynamic(() => import("./scorecards/DriverScorecardsV22"), { loading: ModuleLoading });
+const SiteScorecardsView = dynamic(() => import("./scorecards/ScorecardViews").then(module => module.SiteScorecardsView), { loading: ModuleLoading });
 
 const ReportBuilderV2 = dynamic(() => import("./reports/ReportBuilderV2"), { loading: ModuleLoading });
 const ExecutiveAnalystV2 = dynamic(() => import("./intelligence/ExecutiveAnalystV2"), { loading: ModuleLoading });
@@ -625,6 +626,7 @@ export default function DashboardClient() {
 
     const importScope = workspaceDataScopeRef.current;
     const started = perfNow();
+    const { persistWorkspaceImport } = await import("../lib/data/importWorkflow");
     const { saved, scorecards, metricRows, historySummary: nextHistorySummary, commandCenter: nextCommandCenter } = await persistWorkspaceImport({
       supabase: getSupabaseBrowserClient(),
       organizationId,
