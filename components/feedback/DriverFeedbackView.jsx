@@ -1,5 +1,7 @@
 "use client";
 
+import "../../app/driver-feedback.css";
+
 import { useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import { fetchDriverScorecardStartupData, fetchWeeklyScorecardRows } from "../../lib/data/scorecardData";
