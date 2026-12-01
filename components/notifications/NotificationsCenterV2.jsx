@@ -69,7 +69,11 @@ export default function NotificationsCenterV2({
   useEffect(()=>{
     if(!organizationId||!canManage)return;
     let cancelled=false;
+    let inFlight=false;
     const syncInBackground=async()=>{
+      // Keep expensive regeneration off hidden tabs; returning to the tab
+      // still triggers the existing refresh and preserves the five-minute TTL.
+      if(cancelled || inFlight || document.visibilityState !== "visible")return;
       // Avoid regenerating the same feed on every route change or browser tab.
       const syncKey="metrixiq.notificationFeedSync."+organizationId;
       try{
@@ -79,6 +83,7 @@ export default function NotificationsCenterV2({
       }catch{
         // Private browsing can disable storage; notifications still refresh.
       }
+      inFlight=true;
       try{
         const supabase=getSupabaseBrowserClient();
         await refreshNotificationsV2(supabase,organizationId);
@@ -87,7 +92,7 @@ export default function NotificationsCenterV2({
       }catch(syncError){
         console.warn("Notification background refresh failed:",syncError?.message);
         if(!cancelled)setError(syncError?.message||"Could not refresh notifications.");
-      }
+      }finally{inFlight=false;}
     };
     // Initial rows render immediately; regeneration never blocks opening the app.
     syncInBackground();
