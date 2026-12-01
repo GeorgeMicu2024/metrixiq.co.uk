@@ -6,6 +6,8 @@ import Dzm1DeliveryConcessions from "./Dzm1DeliveryConcessions";
 import {
   buildFourWeekConcessionMatrix,
   fetchConcessionSnapshots,
+  fetchLatestConcessionRoster,
+  fetchDzm1DeliveryConcessions,
   selectConcessionWeeks,
 } from "../../lib/data/concessions";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
@@ -141,16 +143,12 @@ export default function ConcessionsSimpleView({
       setDeliveryRows([]);
       return () => { active = false; };
     }
-    getSupabaseBrowserClient().from("dzm1_delivery_concessions_weekly")
-      .select("week_label,driver_trid,driver_name,concessions_count")
-      .eq("organization_id", organizationId)
-      .then(({ data, error }) => {
-        if (!active) return;
-        if (error) { console.error("DZM1 delivery reconciliation unavailable:", error.message); setDeliveryRows([]); }
-        else setDeliveryRows(data || []);
-      });
+    setDeliveryRows([]);
+    fetchDzm1DeliveryConcessions(getSupabaseBrowserClient(), organizationId)
+      .then(rows => { if (active) setDeliveryRows(rows); })
+      .catch(error => { if (active) { console.error("DZM1 delivery reconciliation unavailable:", error.message); setDeliveryRows([]); } });
     return () => { active = false; };
-  }, [organizationId, siteFilter, deliveryRefresh]);
+  }, [organizationId, siteFilter, deliveryRefresh, refreshKey]);
 
   // Reconcile at driver/week level using MAX, never SUM. Original snapshots
   // remain unchanged; the derived totals and trends share this same view.
@@ -197,47 +195,10 @@ export default function ConcessionsSimpleView({
 
   useEffect(() => {
     let cancelled = false;
-    async function loadLatestSiteRoster() {
-      if (!organizationId || !site) {
-        if (!cancelled) setLatestSiteRoster([]);
-        return;
-      }
-      const supabase = getSupabaseBrowserClient();
-      const { data: latestRows } = await supabase
-        .from("driver_metrics")
-        .select("period_start,period_end,week_label")
-        .eq("organization_id", organizationId)
-        .eq("site", site)
-        .like("week_label", "%:%")
-        .order("period_end", { ascending: false })
-        .order("period_start", { ascending: false })
-        .limit(1);
-
-      if (!latestRows?.length) {
-        if (!cancelled) setLatestSiteRoster([]);
-        return;
-      }
-
-      const latest = latestRows[0];
-      let query = supabase
-        .from("driver_metrics")
-        .select("driver_id,period_start,period_end,driver:drivers!driver_metrics_driver_id_fkey(id,trid,full_name,status)")
-        .eq("organization_id", organizationId)
-        .eq("site", site)
-        .eq("period_start", latest.period_start);
-      if (latest.period_end) query = query.eq("period_end", latest.period_end);
-
-      const { data: rosterRows } = await query;
-      const byTrid = new Map();
-      for (const row of rosterRows || []) {
-        const d = row?.driver;
-        const trid = String(d?.trid || "").trim().toUpperCase();
-        if (!trid) continue;
-        byTrid.set(trid, { id: trid, dbId: d?.id || row?.driver_id || null, name: d?.full_name || trid, site });
-      }
-      if (!cancelled) setLatestSiteRoster([...byTrid.values()]);
-    }
-    loadLatestSiteRoster().catch(() => !cancelled && setLatestSiteRoster([]));
+    setLatestSiteRoster([]);
+    fetchLatestConcessionRoster(getSupabaseBrowserClient(), organizationId, site)
+      .then(rows => { if (!cancelled) setLatestSiteRoster(rows); })
+      .catch(() => { if (!cancelled) setLatestSiteRoster([]); });
     return () => { cancelled = true; };
   }, [organizationId, site, refreshKey]);
 
@@ -265,7 +226,7 @@ export default function ConcessionsSimpleView({
     );
 
     // DZM1: keep every imported concession row, even when the latest
-    // driver_metrics roster has no matching TRID. Include roster-only drivers
+    // latest site roster has no matching TRID. Include roster-only drivers
     // with zero concessions as before.
     const mergedDrivers = site === "DZM1"
       ? [

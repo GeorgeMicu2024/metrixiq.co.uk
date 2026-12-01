@@ -20,20 +20,24 @@ export function PlatformMonitorDashboard({ refreshKey = 0 }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    let alive = true;
+    let alive = true, inFlight = false;
     async function poll() {
+      if (!alive || inFlight || document.visibilityState !== "visible") return;
+      inFlight = true;
       try {
         const data = await fetchPlatformMonitor(getSupabaseBrowserClient());
         if (alive) { setSnapshot(data); setError(""); }
       } catch (e) {
         if (alive) setError(e?.message || "Could not load Platform Monitor.");
       } finally {
+        inFlight = false;
         if (alive) setLoading(false);
       }
     }
     poll();
     const timer = setInterval(poll, 30000);
-    return () => { alive = false; clearInterval(timer); };
+    document.addEventListener("visibilitychange", poll);
+    return () => { alive = false; clearInterval(timer); document.removeEventListener("visibilitychange", poll); };
   }, [refreshKey]);
 
   const metrics = snapshot?.metrics || {};
