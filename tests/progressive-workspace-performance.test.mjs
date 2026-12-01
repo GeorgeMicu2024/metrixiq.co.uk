@@ -10,7 +10,7 @@ const sql=fs.readFileSync("supabase/migrations/20261202000100_driver_metrics_set
 test("Current scores and full history hydrate independently and remain workspace scoped",()=>{
   const hydrate=dashboard.slice(dashboard.indexOf("function hydrateWorkspacePerformance("),dashboard.indexOf("async function fetchWorkspaceShellForUser("));
   assert.match(hydrate,/fetchWorkspaceScorecards\(supabase, organizationId,/);
-  assert.match(hydrate,/fetchAllDriverMetricRows\(supabase, organizationId,/);
+  assert.match(hydrate,/fetchDashboardHistory\(supabase, organizationId,/);
   assert.match(hydrate,/workspaceDataScopeRef\.current === scope && scope\.revision === revision/);
   assert.match(hydrate,/if \(isCurrent\(\)\) \{ setDbDrivers/);
   assert.match(hydrate,/if \(isCurrent\(\)\) \{ setMetricHistoryRows/);
