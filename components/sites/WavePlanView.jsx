@@ -1189,11 +1189,10 @@ export default function WavePlanView({site="DLS2",drivers=[]}){
  const [dzmSavingImage,setDzmSavingImage]=useState(false);
  const saveDzmImage=async()=>{
    if(!sheetRef.current||dzmSavingImage)return;
-   // iOS often ignores programmatic downloads after an awaited PNG conversion.
-   // Prefer the native share sheet; on browsers without file sharing open a tab
-   // synchronously, before asynchronous rendering, to avoid popup blocking.
-   const nativeShare=typeof navigator!=="undefined"&&typeof navigator.share==="function"&&typeof navigator.canShare==="function";
-   const previewTab=!nativeShare?window.open("","_blank"):null;
+   // Preserve the native save/share flow on iOS; desktop browsers download directly.
+   const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+   const nativeShare=isIOS&&typeof navigator.share==="function"&&typeof navigator.canShare==="function";
+   const previewTab=isIOS&&!nativeShare?window.open("","_blank"):null;
    setDzmSavingImage(true);
    try{
      const {toBlob}=await import("html-to-image");
