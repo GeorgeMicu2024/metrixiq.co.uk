@@ -1,3 +1,4 @@
+import "./marketing-base.css";
 import Landing from "../components/Landing";
 import StructuredData from "../components/StructuredData";
 import { buildPageMetadata, SITE_URL } from "../lib/seo/site";
