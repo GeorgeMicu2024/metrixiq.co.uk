@@ -170,3 +170,18 @@ test("Global stylesheet contains only shared reset, brand and consent UI", () =>
   assert.ok(home.includes('import "./marketing-base.css"'));
   assert.equal(read("app/marketing-base.css").includes(".analytics-consent"), false);
 });
+
+
+test("Driver Scorecards and Feedback CSS follow their on-demand modules", () => {
+  const layout = read("app/app/layout.jsx");
+  const dashboard = read("components/DashboardClient.jsx");
+  for (const [view, css, lazy] of [
+    ["components/scorecards/DriverScorecardsV22.jsx", "scorecards-v22.css", "DriverScorecardsView"],
+    ["components/feedback/DriverFeedbackView.jsx", "driver-feedback.css", "DriverFeedbackView"],
+  ]) {
+    assert.equal(layout.includes('import "../' + css + '"'), false);
+    assert.ok(read(view).includes('import "../../app/' + css + '"'));
+    assert.ok(dashboard.includes("const " + lazy + " = dynamic("));
+    assert.ok(read("app/" + css).length > 1000);
+  }
+});
