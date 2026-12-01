@@ -12,8 +12,8 @@ test("Current scores and full history hydrate independently and remain workspace
   assert.match(hydrate,/fetchWorkspaceScorecards\(supabase, organizationId,/);
   assert.match(hydrate,/fetchAllDriverMetricRows\(supabase, organizationId,/);
   assert.match(hydrate,/workspaceDataScopeRef\.current === scope && scope\.revision === revision/);
-  assert.match(hydrate,/if \(isCurrent\(\)\) setDbDrivers/);
-  assert.match(hydrate,/if \(isCurrent\(\)\) setMetricHistoryRows/);
+  assert.match(hydrate,/if \(isCurrent\(\)\) \{ setDbDrivers/);
+  assert.match(hydrate,/if \(isCurrent\(\)\) \{ setMetricHistoryRows/);
   assert.match(workspace,/export async function fetchWorkspaceScorecards/);
 });
 
