@@ -48,6 +48,7 @@ export default function LandingSignInCard() {
     }
 
     setBusy(true);
+    const started = performance.now();
     try {
       const supabase = await loadSupabase();
       const { error } = await supabase.auth.signInWithPassword({
@@ -56,6 +57,7 @@ export default function LandingSignInCard() {
       });
       if (error) throw error;
 
+      try { sessionStorage.setItem("metrixiq.signinDuration", String(performance.now() - started)); } catch {}
       // Full navigation guarantees the authenticated shell receives the fresh session.
       window.location.replace("/app");
     } catch (error) {
