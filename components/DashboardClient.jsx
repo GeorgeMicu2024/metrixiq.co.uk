@@ -244,11 +244,7 @@ export default function DashboardClient() {
   async function fetchWorkspaceShellForUser(user, preferredOrganizationId = null) {
     const supabase = getSupabaseBrowserClient();
     const context = await loadWorkspaceShellContext(supabase, user, preferredOrganizationId);
-    const { data: permissionState, error: permissionError } = await supabase.rpc("get_my_effective_permissions", {
-      p_organization_id: context.resolved.organization.id,
-    });
-    if (permissionError) throw permissionError;
-    return { context, permissionState };
+    return { context, permissionState: context.permissionState };
   }
 
   async function switchWorkspace(organizationId) {
