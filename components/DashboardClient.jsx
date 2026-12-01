@@ -277,7 +277,7 @@ export default function DashboardClient() {
           onboardingIntent = null;
         }
 
-        if (!context.platformAdmin && onboardingIntent?.mode === "trial") {
+        if (!context.platformAdmin && !context.access?.suspended && !context.access?.onboarding_completed && onboardingIntent?.mode !== "plan" && ["owner","admin"].includes(context.resolved.role)) {
           localStorage.removeItem("metrixiq.onboardingIntent");
           try {
             const trialAccess = await activateWorkspaceMode(
