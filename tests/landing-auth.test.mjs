@@ -7,20 +7,18 @@ const read = (path) =>
 
 test("homepage sign-in authenticates directly instead of forwarding to a second login", () => {
   const landing = read("components/Landing.jsx");
-  const deferred = read("components/DeferredLandingSignInCard.jsx");
-  const card = read("components/LandingSignInCard.jsx");
+  const modal = read("components/LandingAuth.jsx");
 
-  assert.ok(landing.includes('import DeferredLandingSignInCard from "./DeferredLandingSignInCard"'));
-  assert.ok(landing.includes("<DeferredLandingSignInCard/>"));
-  assert.ok(deferred.includes('lazy(() => import("./LandingSignInCard"))'));
-  assert.equal(landing.includes("function SignInCard"), false);
-
-  assert.ok(card.includes("signInWithPassword"));
-  assert.ok(card.includes('window.location.replace("/app")'));
-  assert.ok(card.includes("signInWithOAuth"));
-  assert.ok(card.includes("resetPasswordForEmail"));
-  assert.equal(card.includes('className="mk-signin" href="/login"'), false);
-  assert.equal(card.includes('className="mk-google" href="/login"'), false);
+  assert.ok(landing.includes('import LandingAuthModal, { LandingAuthTrigger } from "./LandingAuth"'));
+  assert.ok(landing.includes("<LandingAuthModal/>"));
+  assert.ok(modal.includes("signInWithPassword"));
+  assert.ok(modal.includes('window.location.assign(destination())'));
+  assert.ok(modal.includes('return "/app"'));
+  assert.ok(modal.includes("signInWithOAuth"));
+  assert.ok(modal.includes("resetPasswordForEmail"));
+  assert.ok(modal.includes("event.preventDefault()"));
+  assert.ok(modal.includes('if (!open) return null'));
+  assert.ok(modal.includes('await import("../lib/supabase/client")'));
 });
 
 

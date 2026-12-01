@@ -60,15 +60,15 @@ test("mobile sign-in card can skip offscreen rendering before LCP", () => {
 });
 
 
-test("homepage sign-in hydration is deferred until the card nears the viewport", () => {
+test("homepage authentication defers SDK loading until an authentication action", () => {
   const landing = read("components/Landing.jsx");
-  const deferred = read("components/DeferredLandingSignInCard.jsx");
-
-  assert.ok(landing.includes('DeferredLandingSignInCard'));
+  const modal = read("components/LandingAuth.jsx");
+  assert.ok(landing.includes("<LandingAuthModal/>"));
+  assert.ok(modal.includes("if (!open) return null"));
+  assert.ok(modal.includes('await import("../lib/supabase/client")'));
+  assert.equal(modal.includes('from "../lib/supabase/client"'), false);
   assert.equal(landing.includes('import LandingSignInCard from "./LandingSignInCard"'), false);
-  assert.ok(deferred.includes('lazy(() => import("./LandingSignInCard"))'));
-  assert.ok(deferred.includes("IntersectionObserver"));
-  assert.ok(deferred.includes('rootMargin: "220px"'));
+  assert.ok(modal.includes("const supabase = await loadSupabase()"));
 });
 
 test("mobile hero removes decorative radial layers before LCP", () => {

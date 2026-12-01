@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getSupabaseBrowserClient } from "../lib/supabase/client";
+async function loadSupabase() {
+  const { getSupabaseBrowserClient } = await import("../lib/supabase/client");
+  return getSupabaseBrowserClient();
+}
 
 const AUTH_EVENT = "metrixiq:auth-open";
 const VALID_PLANS = new Set(["pro", "business", "full"]);
@@ -152,8 +155,9 @@ export default function LandingAuthModal() {
     }
 
     setBusy(true);
+    const started = performance.now();
     try {
-      const supabase = getSupabaseBrowserClient();
+      const supabase = await loadSupabase();
       persistIntent();
 
       if (mode === "register") {
@@ -184,6 +188,7 @@ export default function LandingAuthModal() {
 
       const { error } = await supabase.auth.signInWithPassword({ email: clean, password });
       if (error) throw error;
+      try { sessionStorage.setItem("metrixiq.signinDuration", String(performance.now() - started)); } catch {}
       window.location.assign(destination());
     } catch (error) {
       setIsError(true);
@@ -199,7 +204,7 @@ export default function LandingAuthModal() {
     setGoogleBusy(true);
     try {
       persistIntent();
-      const supabase = getSupabaseBrowserClient();
+      const supabase = await loadSupabase();
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: { redirectTo: `${window.location.origin}/app` },
@@ -223,7 +228,7 @@ export default function LandingAuthModal() {
     }
     setBusy(true);
     try {
-      const supabase = getSupabaseBrowserClient();
+      const supabase = await loadSupabase();
       const { error } = await supabase.auth.resetPasswordForEmail(clean, {
         redirectTo: `${window.location.origin}/auth/reset-password`,
       });
