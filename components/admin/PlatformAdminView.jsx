@@ -12,6 +12,23 @@ export function PlatformAdminView() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [busy, setBusy] = useState("");
+  const [registrationNotice, setRegistrationNotice] = useState([]);
+  useEffect(() => {
+    let alive = true;
+    let known = null;
+    async function poll() {
+      try {
+        const rows = await fetchAdminAccounts(getSupabaseBrowserClient());
+        if (!alive) return;
+        const unique = [...new Map(rows.map(row => [row.user_id, row])).values()];
+        if (known) { const added = unique.filter(row => !known.has(row.user_id)); if (added.length) setRegistrationNotice(old => [...old, ...added]); }
+        known = new Set(unique.map(row => row.user_id));
+        setAccounts(rows);
+      } catch (e) { if (alive) setError(e?.message || "Monitor refresh failed"); }
+    }
+    poll(); const timer = setInterval(poll, 30000);
+    return () => { alive = false; clearInterval(timer); };
+  }, []);
 
   async function load() {
     setLoading(true);
@@ -126,7 +143,7 @@ export function PlatformAdminView() {
       <div className="page-heading">
         <div>
           <span className="page-kicker">PLATFORM CONTROL</span>
-          <h1>Super Admin</h1>
+          <h1>Super Admin · Platform Monitor</h1>
           <p>Registered users, workspace access, trials and subscriptions across MetrixIQ.</p>
         </div>
         <div className="page-actions">
@@ -137,6 +154,7 @@ export function PlatformAdminView() {
         </div>
       </div>
 
+      {registrationNotice.length > 0 && <section className="panel" role="alert" style={{padding:16}}><h2>New registrations ({registrationNotice.length})</h2>{registrationNotice.map(row => <p key={row.user_id}>{row.email} · {dateTimeLabel(row.created_at)}</p>)}<button className="btn" onClick={() => setRegistrationNotice([])}>Dismiss</button></section>}
       <section className="saas-admin-summary">
         <article><span>REGISTERED USERS</span><strong>{summary.uniqueUsers}</strong><small>All accounts</small></article>
         <article><span>ACTIVE TRIALS</span><strong>{summary.trials}</strong><small>7-day premium access</small></article>
@@ -232,7 +250,7 @@ export function PlatformAdminView() {
                         : "—"}
                     </td>
 
-                    <td>{dateTimeLabel(account.last_login_at)}</td>
+                    <td>{dateTimeLabel(account.last_login_at)}<small className="saas-cell-small">{account.last_login_at && Date.now() - Date.parse(account.last_login_at) < 300000 ? "Recently opened workspace" : ""}</small></td>
                     <td>{dateLabel(account.created_at)}</td>
 
                     <td>
