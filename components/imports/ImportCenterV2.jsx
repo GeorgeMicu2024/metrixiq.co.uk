@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { analyseFiles } from "../../lib/analyzer";
+import { analyseFiles } from "../../lib/imports/workerAnalysis";
 import {
   IMPORT_ACCEPT,
   fileFingerprint,
