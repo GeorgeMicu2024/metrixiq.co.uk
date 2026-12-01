@@ -10,8 +10,10 @@ const readable = (value) => new Date(value).toLocaleString("en-GB", { dateStyle:
 export function PlatformRegistrationAlerts({ onOpen }) {
   const [unseen, setUnseen] = useState([]);
   useEffect(() => {
-    let alive = true;
+    let alive = true, inFlight = false;
     async function check() {
+      if (!alive || inFlight || document.visibilityState !== "visible") return;
+      inFlight = true;
       try {
         const snapshot = await fetchPlatformMonitor(getSupabaseBrowserClient());
         if (!alive) return;
@@ -21,11 +23,12 @@ export function PlatformRegistrationAlerts({ onOpen }) {
         setUnseen(entries);
       } catch {
         // Monitoring must never interrupt the operational dashboard.
-      }
+      } finally { inFlight = false; }
     }
     check();
     const timer = setInterval(check, 60000);
-    return () => { alive = false; clearInterval(timer); };
+    document.addEventListener("visibilitychange", check);
+    return () => { alive = false; clearInterval(timer); document.removeEventListener("visibilitychange", check); };
   }, []);
   if (!unseen.length) return null;
   function dismiss() {
