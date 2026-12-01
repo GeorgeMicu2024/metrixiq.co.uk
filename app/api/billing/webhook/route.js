@@ -36,10 +36,9 @@ async function syncSubscription(admin, subscription) {
   const priceId = item?.price?.id || "";
   const priceInfo = PRICE_TO_PLAN[priceId] || null;
 
-  const metadataPlan = String(subscription.metadata?.plan || "");
-  const plan = ["pro", "business", "full"].includes(metadataPlan)
-    ? metadataPlan
-    : priceInfo?.plan || "free";
+  // Stripe Portal changes the price, not the original checkout metadata.
+  // Never grant paid entitlements for an unknown price.
+  const plan = priceInfo?.plan || "free";
 
   const status = stripeStatusToDatabase(subscription.status);
 
@@ -58,7 +57,6 @@ async function syncSubscription(admin, subscription) {
 
   if (status === "active") {
     patch.plan = plan;
-    patch.trial_started_at = null;
     patch.trial_ends_at = null;
   } else if (status === "cancelled") {
     patch.plan = "free";
@@ -66,10 +64,12 @@ async function syncSubscription(admin, subscription) {
     patch.plan = plan;
   }
 
-  const { error } = await admin
-    .from("organizations")
-    .update(patch)
-    .eq("id", organizationId);
+  // Do not allow a delayed cancellation of an older subscription to replace a newer one.
+  let update = admin.from("organizations").update(patch).eq("id", organizationId);
+  if (status === "cancelled") {
+    update = update.or("stripe_subscription_id.is.null,stripe_subscription_id.eq." + subscription.id);
+  }
+  const { error } = await update;
 
   if (error) throw error;
 }
@@ -113,7 +113,9 @@ export async function POST(request) {
       event.type === "customer.subscription.updated" ||
       event.type === "customer.subscription.deleted"
     ) {
-      await syncSubscription(admin, event.data.object);
+      // Stripe webhook deliveries can arrive out of order; read the current state.
+      const subscription = await stripe.subscriptions.retrieve(event.data.object.id);
+      await syncSubscription(admin, subscription);
     }
 
     return Response.json({ received: true });
