@@ -9,6 +9,7 @@ import TeamAccessHub from "./team/TeamAccessHub";
 import { PlatformAdminView } from "./admin/PlatformAdminView";
 import { PlatformRegistrationAlerts } from "./admin/PlatformRegistrationAlerts";
 import { touchPlatformPresence } from "../lib/data/platformMonitor";
+import { perfNow, recordAppTiming, flushAppTimings, clearAppTimings } from "../lib/data/appPerformance";
 import { PlanOnboardingView } from "./saas/PlanOnboardingView";
 import { SuspendedWorkspaceView } from "./saas/SuspendedWorkspaceView";
 import { canAccessNav } from "../lib/permissions/navigation";
@@ -87,6 +88,7 @@ export default function DashboardClient() {
   const [workspace, setWorkspace] = useState(null);
   const [dbDrivers, setDbDrivers] = useState([]);
   const workspaceDataScopeRef = useRef(null);
+  const navigationTimingRef = useRef(null);
   const [performanceLoading, setPerformanceLoading] = useState({ scorecards: true, history: true });
   const [performanceError, setPerformanceError] = useState("");
   const [analysis, setAnalysis] = useState(null);
@@ -167,6 +169,7 @@ export default function DashboardClient() {
         const nextSite = remembered && sites.includes(remembered) ? remembered : sites[0];
         if (nextSite) setSiteFilter(nextSite);
       }
+      if (id !== active) navigationTimingRef.current = { id, started: perfNow() };
       setActive(id);
       const params = new URLSearchParams(window.location.search);
       if (id === "dashboard") params.delete("view"); else params.set("view", id);
@@ -224,15 +227,16 @@ export default function DashboardClient() {
     const scope = workspaceDataScopeRef.current;
     if (!scope || scope.organizationId !== organizationId) return;
     const revision = scope.revision;
+    const started = perfNow();
     const isCurrent = () => workspaceDataScopeRef.current === scope && scope.revision === revision;
     // Resolve current cards and history independently. Never hold current scores
     // hostage to the full sequence of historical pages.
     fetchWorkspaceScorecards(supabase, organizationId, { signal: scope.controller.signal })
-      .then(scorecards => { if (isCurrent()) setDbDrivers(scorecards.map(mapScorecardRow)); })
+      .then(scorecards => { if (isCurrent()) { setDbDrivers(scorecards.map(mapScorecardRow)); recordAppTiming("scorecards_ready", "app", started); } })
       .catch(() => { if (isCurrent()) setPerformanceError("Current scorecards could not be loaded. Please refresh."); })
       .finally(() => { if (isCurrent()) setPerformanceLoading(value => ({ ...value, scorecards: false })); });
     fetchAllDriverMetricRows(supabase, organizationId, { signal: scope.controller.signal, compact: true })
-      .then(metricRows => { if (isCurrent()) setMetricHistoryRows(metricRows || []); })
+      .then(metricRows => { if (isCurrent()) { setMetricHistoryRows(metricRows || []); recordAppTiming("history_ready", "app", started); } })
       .catch(() => { if (isCurrent()) setPerformanceError("Historical data could not be loaded. Please refresh."); })
       .finally(() => { if (isCurrent()) setPerformanceLoading(value => ({ ...value, history: false })); });
   }
@@ -249,6 +253,7 @@ export default function DashboardClient() {
 
   async function switchWorkspace(organizationId) {
     if (!organizationId || organizationId === workspace?.organization?.id || workspaceSwitching) return;
+    const started = perfNow();
     setWorkspaceSwitching(true);
     setLoadError("");
     try {
@@ -257,6 +262,7 @@ export default function DashboardClient() {
       if (userError || !userData.user) throw userError || new Error("Authentication required.");
       const { context, permissionState } = await fetchWorkspaceShellForUser(userData.user, organizationId);
       applyWorkspaceContext(context, userData.user, permissionState);
+      recordAppTiming("workspace_switch", "app", started);
       hydrateWorkspacePerformance(supabase, context.resolved.organization.id);
       localStorage.setItem("metrixiq.organizationId", context.resolved.organization.id);
       setActive("dashboard");
@@ -282,6 +288,7 @@ export default function DashboardClient() {
     let alive = true;
     const supabase = getSupabaseBrowserClient();
     async function initialise() {
+      const started = perfNow();
       try {
         const requestedView = new URLSearchParams(window.location.search).get("view");
         if (requestedView) setActive(requestedView);
@@ -354,6 +361,12 @@ export default function DashboardClient() {
         applyWorkspaceContext(context, user, permissionState);
         localStorage.setItem("metrixiq.organizationId", context.resolved.organization.id);
         setAuthLoading(false);
+        recordAppTiming("workspace_open", "app", started);
+        try {
+          const saved = Number(sessionStorage.getItem("metrixiq.signinDuration"));
+          sessionStorage.removeItem("metrixiq.signinDuration");
+          if (saved > 0 && saved < 300000) recordAppTiming("password_signin", "app", perfNow() - saved);
+        } catch {}
 
         hydrateWorkspacePerformance(supabase, context.resolved.organization.id);
       } catch (e) {
@@ -363,10 +376,19 @@ export default function DashboardClient() {
       }
     }
     initialise();
-    const { data: authListener } = supabase.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") { workspaceDataScopeRef.current?.controller.abort(); workspaceDataScopeRef.current = null; router.replace("/login"); } });
+    const { data: authListener } = supabase.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") { clearAppTimings(); navigationTimingRef.current = null; workspaceDataScopeRef.current?.controller.abort(); workspaceDataScopeRef.current = null; router.replace("/login"); } });
     return () => { alive = false; workspaceDataScopeRef.current?.controller.abort(); workspaceDataScopeRef.current = null; authListener.subscription.unsubscribe(); };
   }, [router]);
 
+
+  // One small best-effort batch per 30 seconds, with no requests for empty queues.
+  useEffect(() => {
+    if (authLoading || !session?.id) return;
+    const supabase = getSupabaseBrowserClient();
+    const flush = () => { if (document.visibilityState === "visible") void flushAppTimings(supabase); };
+    const timer = window.setInterval(flush, 30000);
+    return () => window.clearInterval(timer);
+  }, [authLoading, session?.id]);
 
   // Presence is a session-scoped heartbeat. Hidden tabs are never counted as online.
   useEffect(() => {
@@ -598,6 +620,7 @@ export default function DashboardClient() {
     if (!organizationId) throw new Error("Workspace is not ready yet.");
 
     const importScope = workspaceDataScopeRef.current;
+    const started = perfNow();
     const { saved, scorecards, metricRows, commandCenter: nextCommandCenter } = await persistWorkspaceImport({
       supabase: getSupabaseBrowserClient(),
       organizationId,
@@ -628,6 +651,7 @@ export default function DashboardClient() {
       ]);
     }
 
+    if (workspaceDataScopeRef.current === importScope) recordAppTiming("import_save", "imports", started);
     return saved;
   }
   async function logout() { try { await getSupabaseBrowserClient().auth.signOut(); } finally { localStorage.removeItem("metrixiq.analysis"); router.replace("/login"); } }
@@ -661,6 +685,21 @@ export default function DashboardClient() {
     canAccessNav(active, access, platformAdmin, session?.role, permissions)
       ? active
       : "dashboard";
+
+  // The first painted navigation shell is deliberately not labelled data-ready.
+  useEffect(() => {
+    const pending = navigationTimingRef.current;
+    if (!pending || pending.id !== routedActive || authLoading) return;
+    let frame2;
+    const frame1 = requestAnimationFrame(() => {
+      frame2 = requestAnimationFrame(() => {
+        if (navigationTimingRef.current !== pending) return;
+        navigationTimingRef.current = null;
+        recordAppTiming("navigation_shell", routedActive, pending.started);
+      });
+    });
+    return () => { cancelAnimationFrame(frame1); if (frame2 != null) cancelAnimationFrame(frame2); };
+  }, [routedActive, authLoading]);
 
   let view;
   switch (routedActive) {

@@ -6,6 +6,7 @@ import { dateLabel, dateTimeLabel, daysLeft, planLabel, SaasStyles } from "../sa
 import { deleteAdminAccount, fetchAdminAccounts, setAdminWorkspacePlan, setAdminWorkspaceSuspension } from "../../lib/data/admin";
 import { extendAdminWorkspaceTrial } from "../../lib/data/platformMonitor";
 import { PlatformMonitorDashboard } from "./PlatformMonitorDashboard";
+import { AppPerformanceMonitor } from "./AppPerformanceMonitor";
 
 export function PlatformAdminView() {
   const [accounts, setAccounts] = useState([]);
@@ -155,6 +156,7 @@ export function PlatformAdminView() {
       </div>
 
       <PlatformMonitorDashboard refreshKey={monitorRefreshKey} />
+      <AppPerformanceMonitor />
       <section className="saas-admin-summary">
         <article><span>REGISTERED USERS</span><strong>{summary.uniqueUsers}</strong><small>All accounts</small></article>
         <article><span>ACTIVE TRIALS</span><strong>{summary.trials}</strong><small>7-day premium access</small></article>
