@@ -9,7 +9,9 @@ test("public root no longer ships the full private application stylesheet", () =
   const root = read("app/layout.jsx");
   const marketing = read("app/marketing-base.css");
 
-  assert.ok(root.includes('import "./marketing-base.css"'));
+  assert.ok(root.includes('import "./shared-base.css"'));
+  assert.equal(root.includes('import "./marketing-base.css"'), false);
+  assert.ok(read("app/page.jsx").includes('import "./marketing-base.css"'));
   assert.equal(root.includes('import "./globals.css"'), false);
   assert.ok(marketing.length < 26000, "marketing CSS unexpectedly large");
   assert.ok(marketing.includes(".mk-network-strip"));
@@ -150,4 +152,36 @@ test("carrier strip uses compact brand marks instead of plain text pills", () =>
     assert.ok(marketing.includes("." + cls));
   }
   assert.ok(marketing.includes(".carrier-logo{height:36px"));
+});
+
+
+test("Global stylesheet contains only shared reset, brand and consent UI", () => {
+  const shared = read("app/shared-base.css");
+  const root = read("app/layout.jsx");
+  const home = read("app/page.jsx");
+  assert.ok(shared.length < 4000, "Shared CSS budget exceeded");
+  assert.ok(shared.includes(":root"));
+  assert.ok(shared.includes(".brand-word"));
+  assert.ok(shared.includes(".analytics-consent"));
+  assert.ok(shared.includes(".cookie-settings-button"));
+  assert.ok(shared.includes("@media(max-width:720px)"));
+  assert.equal(shared.includes(".mk-hero"), false);
+  assert.equal(root.includes('import "./marketing-base.css"'), false);
+  assert.ok(home.includes('import "./marketing-base.css"'));
+  assert.equal(read("app/marketing-base.css").includes(".analytics-consent"), false);
+});
+
+
+test("Driver Scorecards and Feedback CSS follow their on-demand modules", () => {
+  const layout = read("app/app/layout.jsx");
+  const dashboard = read("components/DashboardClient.jsx");
+  for (const [view, css, lazy] of [
+    ["components/scorecards/DriverScorecardsV22.jsx", "scorecards-v22.css", "DriverScorecardsView"],
+    ["components/feedback/DriverFeedbackView.jsx", "driver-feedback.css", "DriverFeedbackView"],
+  ]) {
+    assert.equal(layout.includes('import "../' + css + '"'), false);
+    assert.ok(read(view).includes('import "../../app/' + css + '"'));
+    assert.ok(dashboard.includes("const " + lazy + " = dynamic("));
+    assert.ok(read("app/" + css).length > 1000);
+  }
 });

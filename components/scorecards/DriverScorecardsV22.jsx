@@ -1,5 +1,7 @@
 "use client";
 
+import "../../app/scorecards-v22.css";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";

@@ -1,4 +1,4 @@
-import "./marketing-base.css";
+import "./shared-base.css";
 import StructuredData from "../components/StructuredData";
 import DeferredGoogleAnalytics from "../components/DeferredGoogleAnalytics";
 import {
