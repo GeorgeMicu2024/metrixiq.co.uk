@@ -10,7 +10,7 @@ const origin = "http://127.0.0.1:3000";
 assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL, staging, "Staging only");
 assert.equal(process.env.METRIXIQ_QA_SYNTHETIC_ONLY, "yes", "Explicit synthetic fixture confirmation required");
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-assert.ok(key?.startsWith("sb_publishable_") || (local && /^eyJ[\\w-]+\\.[\\w-]+\\.[\\w-]+$/.test(key || "")), "An isolated publishable or local anon key is required");
+assert.ok(key?.startsWith("sb_publishable_") || (local && /^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(key || "")), "An isolated publishable or local anon key is required");
 assert.ok(!process.env.STRIPE_SECRET_KEY, "Do not supply Stripe credentials to this suite");
 assert.ok(!process.env.SUPABASE_SERVICE_ROLE_KEY, "No service role in this suite");
 const required = name => {
