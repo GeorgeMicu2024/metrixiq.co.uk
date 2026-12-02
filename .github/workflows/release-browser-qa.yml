@@ -56,6 +56,23 @@ jobs:
           done
           node scripts/release-performance.mjs
           node scripts/release-public-qa.mjs
+      - name: Billing production-mode negative tests (local fake credentials)
+        env:
+          METRIXIQ_QA_SYNTHETIC_ONLY: "yes"
+          STRIPE_SECRET_KEY: sk_test_local_qa_placeholder
+          STRIPE_WEBHOOK_SECRET: whsec_local_qa_placeholder
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_SERVICE_ROLE_KEY:-}"
+          VERCEL_ENV=production npm run start -- --hostname 127.0.0.1 --port 3002 >qa-artifacts/billing-local-server.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3002/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:3002/ >/dev/null
+          node scripts/release-billing-negative-qa.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
