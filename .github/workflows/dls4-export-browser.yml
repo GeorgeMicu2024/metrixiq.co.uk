@@ -1,0 +1,73 @@
+name: DLS4 export browser validation
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  dls4-browser:
+    if: startsWith(github.head_ref, 'hotfix/dls4-wave-image-logo')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: DLS4 source regression tests
+        run: node --test tests/dls4-wave-image-hotfix.test.mjs
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Verify original logo and actual PNG downloads with synthetic data
+        run: |
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import fs from "node:fs/promises";
+          import { chromium } from "playwright";
+          import { createRequire } from "node:module";
+          import path from "node:path";
+          const require=createRequire(import.meta.url);
+          const source=await fs.readFile("components/sites/WavePlanView.jsx","utf8");
+          const logo=source.match(/const DCSL_LOGO_SRC="([^"]+)";/)[1];
+          const fn=source.slice(source.indexOf("const exportDls4Wave="),source.indexOf("const exportPng=")).replace('await import("html-to-image")','window.htmlToImage');
+          const browser=await chromium.launch();
+          try{
+            for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+              const page=await browser.newPage({viewport,acceptDownloads:true});
+              await page.route("**/*",route=>route.abort());
+              await page.setContent('<div id="parent"><div id="sheet" style="width:920px;background:white"><header style="display:none"><img id="main-logo"></header>'+[1,2].map(n=>'<section class="dls4-dispatch"><header style="background:#101d32;color:white"><img width="54" height="54" class="logo"> DLS4 WAVE '+n+'</header>'+Array.from({length:30},(_,i)=>'<div style="padding:8px;border-bottom:1px solid #ddd">CA_A'+(i+1)+' Synthetic Driver STG-A.'+(i+1)+'</div>').join('')+'</section>').join('')+'<footer style="display:none">DCSL</footer></div></div>');
+              await page.evaluate(logo=>{for(const img of document.querySelectorAll("img"))img.src=logo},logo);
+              await page.addScriptTag({path:path.resolve(path.dirname(require.resolve("html-to-image/package.json")),"dist/html-to-image.js")});
+              const images=await page.locator("img").evaluateAll(async imgs=>Promise.all(imgs.map(async img=>{await img.decode();return img.naturalWidth>0&&img.naturalHeight>0})));
+              assert.ok(images.every(Boolean),"Embedded original logo decodes");
+              for(const index of [0,1]){
+                const [download]=await Promise.all([
+                  page.waitForEvent("download",{timeout:30000}),
+                  page.evaluate(async ({fn,index})=>{const norm=s=>s;const site="DLS4",generated=true,routeSetMismatch=false,sheetRef={current:document.getElementById("sheet")};await eval(fn+"; exportDls4Wave("+index+")");},{fn,index})
+                ]);
+                const file=await fs.readFile(await download.path());
+                assert.equal(file.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
+                assert.ok(file.readUInt32BE(16)>=1840 && file.readUInt32BE(20)>1000,"PNG dimensions");
+                assert.match(download.suggestedFilename(),new RegExp("DLS4-Wave-"+(index+1)+"-"));
+                assert.equal(await page.locator("#parent > div").count(),1,"Export clone removed");
+                console.log("PASS DLS4 Wave "+(index+1)+" download at "+viewport.width+"px, "+file.length+" bytes");
+              }
+              // Exercise DZM1's unchanged production Save Image implementation too.
+              const dzmFn=source.slice(source.indexOf("const saveDzmImage="),source.indexOf("const exportDzmWhatsAppHd=")).replace('await import("html-to-image")','window.htmlToImage');
+              const [dzmDownload]=await Promise.all([
+                page.waitForEvent("download",{timeout:30000}),
+                page.evaluate(async fn=>{const sheetRef={current:document.getElementById("sheet")},dzmSavingImage=false,setDzmSavingImage=()=>{};await eval(fn+"; saveDzmImage()");},dzmFn)
+              ]);
+              const dzmFile=await fs.readFile(await dzmDownload.path());
+              assert.equal(dzmFile.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
+              assert.ok(dzmFile.readUInt32BE(16)>=1840 && dzmFile.readUInt32BE(20)>1000,"DZM1 PNG dimensions");
+              assert.match(dzmDownload.suggestedFilename(),/^DZM1-Wave-Plan-/);
+              console.log("PASS DZM1 Save Image at "+viewport.width+"px, "+dzmFile.length+" bytes");
+              await page.close();
+            }
+          }finally{await browser.close()}
+          JS
