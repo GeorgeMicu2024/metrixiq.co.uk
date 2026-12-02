@@ -8,8 +8,10 @@ test("Super Admin imports daysLeft and exposes guarded delete control", () => {
 
   assert.ok(adminView.includes("daysLeft"));
   assert.ok(adminView.includes("deleteAdminAccount"));
-  assert.ok(adminView.includes('window.prompt('));
-  assert.ok(adminView.includes('Type DELETE to continue'));
+  assert.ok(adminView.includes('deleteDialog.current?.showModal()'));
+  assert.ok(adminView.includes('Type DELETE to confirm'));
+  assert.ok(adminView.includes('confirmation !== "DELETE"'));
+  assert.ok(adminView.includes('disabled={confirmation!=="DELETE"||!pendingDelete||Boolean(busy)}'));
   assert.ok(adminData.includes('fetch("/api/admin/accounts/delete"'));
 });
 
