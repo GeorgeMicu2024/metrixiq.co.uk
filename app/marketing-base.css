@@ -42,7 +42,7 @@
 
 .mk-get{padding:14px 26px!important;background:linear-gradient(135deg,#83e9a6,#67d98d)!important;box-shadow:0 8px 24px rgba(105,227,154,.14)!important}
 .mk-hero{position:relative!important;overflow:hidden!important;background:#081725!important}
-.mk-hero-photo{position:absolute!important;inset:0!important;z-index:0!important;width:100%!important;height:100%!important;object-fit:cover!important;transform:scale(1.01)}
+.mk-hero-photo{position:absolute!important;inset:0!important;z-index:0!important;width:100%!important;height:100%!important;object-fit:cover;transform:scale(1.01)}
 .mk-hero-bg{z-index:0!important}
 
 .mk-hero-copy>p{color:#d6dee5!important}
@@ -210,7 +210,7 @@
 .mk-hero-amazon-sign b{letter-spacing:-.06em}
 .mk-hero-amazon-sign i{display:block;margin:-7px 0 0 7px;color:#ff9900;font-style:normal;transform:scaleX(1.5)}
 
-.mk-hero-product-preview:before{display:none!important}
+.mk-hero-product-preview:before{display:none}
 .mk-live-preview{width:100%;min-height:350px;display:grid;grid-template-columns:112px 1fr;overflow:hidden;border:1px solid rgba(72,160,255,.75);border-radius:16px;background:#f7f9fc;box-shadow:0 28px 70px rgba(0,0,0,.38),0 0 40px rgba(42,130,255,.20);transform-origin:center}
 .mk-live-preview>aside{padding:12px 9px;background:#071b30;color:#9fb0bf}
 .mk-live-brand{display:flex;align-items:center;gap:6px;margin-bottom:10px;color:#fff;font-size:8px}
@@ -510,7 +510,7 @@
 .mk-trial-benefits b{font-size:8px!important;white-space:nowrap!important}
 
 /* More of the photographic scene remains visible. */
-.mk-hero-photo{object-position:43% 53%!important;filter:saturate(1.02) brightness(.80) contrast(1.07)!important}
+.mk-hero-photo{object-position:43% 53%;filter:saturate(1.02) brightness(.80) contrast(1.07)}
 .mk-hero-bg{background:linear-gradient(90deg,rgba(3,15,27,.96) 0%,rgba(3,15,27,.86) 28%,rgba(3,15,27,.30) 50%,rgba(3,15,27,.28) 65%,rgba(3,15,27,.68) 100%),
     linear-gradient(180deg,rgba(2,13,22,.04),rgba(2,13,22,.28))!important}
 .mk-hero-bg:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 3% 2%,rgba(165,216,255,.58) 0 3px,rgba(72,159,255,.22) 4px 15px,transparent 38px),
