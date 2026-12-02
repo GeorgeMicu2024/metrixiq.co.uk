@@ -65,3 +65,11 @@
  .mx3-pagination button{min-height:38px}
 }
 @media(prefers-reduced-motion:reduce){.mx3-dialog::backdrop{backdrop-filter:none}}
+
+/* Existing site management dialogs keep their handlers and confirmations. */
+.mx2-shell [role="dialog"][aria-labelledby="manage-sites-title"],
+.mx2-shell [role="dialog"][aria-labelledby="create-site-title"]{border:1px solid #dce6ed;border-radius:16px;box-shadow:0 22px 80px #10243d44}
+.mx2-shell [role="dialog"][aria-labelledby="manage-sites-title"] .panel-head h2,
+.mx2-shell [role="dialog"][aria-labelledby="create-site-title"] .panel-head h2{font-size:21px;color:#10243d}
+.mx2-shell [role="dialog"][aria-labelledby="create-site-title"] input{min-width:0;max-width:100%;border:1px solid #d6e2eb;border-radius:8px;padding:9px}
+@media(max-width:600px){.mx2-shell [role="dialog"][aria-labelledby="create-site-title"] input{font-size:16px}}

@@ -3,6 +3,9 @@ import { getStripe, requireWorkspaceBillingUser, responseError } from "../../../
 export const runtime = "nodejs";
 
 export async function POST(request) {
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL === "https://hsbxqiuvciwalxogqceb.supabase.co") {
+    return Response.json({ error: "Stripe payment actions are disabled in isolated staging until a test integration is configured." }, { status: 503 });
+  }
   try {
     const body = await request.json();
     const organizationId = String(body?.organizationId || "");
