@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { gzipSync } from "node:zlib";
+import { writeFileSync } from "node:fs";
+
+const origins={baseline:"http://127.0.0.1:3001",candidate:"http://127.0.0.1:3000"};
+const browser=await chromium.launch({headless:true});
+const samples={baseline:[],candidate:[]};
+try{
+  for(let trial=0;trial<5;trial++){
+    for(const label of (trial%2===0?["baseline","candidate"]:["candidate","baseline"])){
+      const origin=origins[label];
+      const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
+      try{
+        await context.route("**/*",route=>route.request().url().startsWith(origin+"/")?route.continue():route.abort());
+        const page=await context.newPage();
+        const cdp=await context.newCDPSession(page);
+        await cdp.send("Network.enable");
+        await cdp.send("Network.setCacheDisabled",{cacheDisabled:true});
+        await cdp.send("Network.emulateNetworkConditions",{offline:false,latency:100,downloadThroughput:200000,uploadThroughput:75000});
+        await cdp.send("Emulation.setCPUThrottlingRate",{rate:4});
+        const responses=new Map();
+        page.on("response",response=>{
+          if(response.request().resourceType()==="stylesheet"&&response.ok())responses.set(response.url(),response);
+        });
+        await page.addInitScript(()=>{
+          window.__qaLcp=0;
+          new PerformanceObserver(list=>{
+            for(const e of list.getEntries())window.__qaLcp=e.startTime;
+          }).observe({type:"largest-contentful-paint",buffered:true});
+        });
+        await page.goto(origin+"/",{waitUntil:"networkidle",timeout:60000});
+        await page.locator(".mk-hero h1").waitFor();
+        await page.waitForFunction(()=>window.__qaLcp>0,{timeout:15000});
+        await page.waitForTimeout(1200);
+        const lcp=await page.evaluate(()=>window.__qaLcp);
+        const resources=await page.evaluate(()=>performance.getEntriesByType("resource").filter(e=>e.initiatorType==="link"||e.name.includes(".css")).map(e=>({url:e.name,encoded:e.encodedBodySize,decoded:e.decodedBodySize,transfer:e.transferSize})));
+        let cssDecoded=0,cssGzipEstimate=0,cssEncoded=0,cssTransfer=0;
+        for(const [url,response] of responses){
+          const body=await response.body();
+          cssDecoded+=body.length;cssGzipEstimate+=gzipSync(body).length;
+          const timing=resources.find(x=>x.url===url);
+          cssEncoded+=timing?.encoded||0;cssTransfer+=timing?.transfer||0;
+        }
+        assert.ok(responses.size>0&&cssDecoded>0&&Number.isFinite(lcp)&&lcp>0,"Required CSS/LCP measurement missing");
+        const result={trial:trial+1,lcpMs:Math.round(lcp),cssFiles:responses.size,cssDecoded,cssGzipEstimate,cssEncoded,cssTransfer};
+        samples[label].push(result);
+        console.log(label+" "+JSON.stringify(result));
+      }finally{await context.close();}
+    }
+  }
+  const median=values=>[...values].sort((a,b)=>a-b)[Math.floor(values.length/2)];
+  const summary=Object.fromEntries(Object.entries(samples).map(([label,rows])=>[label,Object.fromEntries(["lcpMs","cssFiles","cssDecoded","cssGzipEstimate","cssEncoded","cssTransfer"].map(metric=>[metric,median(rows.map(row=>row[metric]))]))]));
+  const report={method:"Five interleaved cold mobile runs per build, 4x CPU, 100ms latency, 200000 bytes/s down; external resources blocked. Local lab LCP, not real-user field data. gzip estimate is not transfer size.",samples,summary};
+  writeFileSync("qa-artifacts/release-performance.json",JSON.stringify(report,null,2));
+  console.log(JSON.stringify(summary,null,2));
+  // Evidence only; the existing source-size gate remains mandatory.
+}finally{await browser.close();}
