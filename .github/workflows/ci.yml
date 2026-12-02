@@ -9,6 +9,7 @@ on:
       - main
       - "feature/**"
       - "fix/**"
+      - staging/metrixiq-v2
   pull_request:
 
 permissions:
