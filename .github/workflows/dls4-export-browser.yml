@@ -7,7 +7,7 @@ permissions:
 jobs:
   dls4-browser:
     if: startsWith(github.head_ref, 'hotfix/dls4-wave-image-logo')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -56,6 +56,17 @@ jobs:
                 assert.equal(await page.locator("#parent > div").count(),1,"Export clone removed");
                 console.log("PASS DLS4 Wave "+(index+1)+" download at "+viewport.width+"px, "+file.length+" bytes");
               }
+              // Exercise DZM1's unchanged production Save Image implementation too.
+              const dzmFn=source.slice(source.indexOf("const saveDzmImage="),source.indexOf("const exportDzmWhatsAppHd=")).replace('await import("html-to-image")','window.htmlToImage');
+              const [dzmDownload]=await Promise.all([
+                page.waitForEvent("download",{timeout:30000}),
+                page.evaluate(async fn=>{const sheetRef={current:document.getElementById("sheet")},dzmSavingImage=false,setDzmSavingImage=()=>{};await eval(fn+"; saveDzmImage()");},dzmFn)
+              ]);
+              const dzmFile=await fs.readFile(await dzmDownload.path());
+              assert.equal(dzmFile.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
+              assert.ok(dzmFile.readUInt32BE(16)>=1840 && dzmFile.readUInt32BE(20)>1000,"DZM1 PNG dimensions");
+              assert.match(dzmDownload.suggestedFilename(),/^DZM1-Wave-Plan-/);
+              console.log("PASS DZM1 Save Image at "+viewport.width+"px, "+dzmFile.length+" bytes");
               await page.close();
             }
           }finally{await browser.close()}
