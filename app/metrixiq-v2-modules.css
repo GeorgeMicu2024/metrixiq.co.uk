@@ -123,3 +123,68 @@
  .mx2-shell .podv2-kpis strong{font-size:21px}
 }
 @media print{.mx2-shell .mx2-module-context{display:none!important}}
+
+/* Unified Dark Premium — phase 2: operational headers, KPI strips and controls.
+   No blanket descendant inversion: keep data tables, capture sheets, and tier colours intact. */
+@media screen{
+.mx2-shell:not(.mx2-demo-shell) .app-main:not([data-mx-module="dashboard"]) .mx2-module-context{
+  background:#10263c;color:#a8bed2;border:1px solid #29445c;border-radius:10px;padding:6px 12px;
+}
+.mx2-shell:not(.mx2-demo-shell) .mx2-module-context button{color:#75d2f6}
+.mx2-shell:not(.mx2-demo-shell) .mx2-module-context strong{color:#f2f7fc}
+.mx2-shell:not(.mx2-demo-shell) .mx2-module-context .mx2-module-site{background:#1b425b;color:#b9eaff}
+.mx2-shell:not(.mx2-demo-shell) .mx2-module-context .mx2-module-pin{color:#ffcc79}
+
+/* Explicit screen-only component selectors. Export renderers use separate markup. */
+.mx2-shell .app-main[data-mx-module] :is(.cx5-heading,.iadcv3-head,.podv2-head,.ccv2-head,.scorex3-header,.sitecmd-head,.waveplan-heading,.importv2-heading,.pro-heading){
+  background:linear-gradient(120deg,#091827,#142e47);border:1px solid #29445c;border-radius:14px;
+  color:#f2f7fc;padding:16px 18px;box-shadow:none;box-sizing:border-box;
+}
+.mx2-shell .app-main[data-mx-module] :is(.cx5-heading,.iadcv3-head,.podv2-head,.ccv2-head,.scorex3-header,.sitecmd-head,.waveplan-heading,.importv2-heading,.pro-heading) h1{color:#f2f7fc!important}
+.mx2-shell .app-main[data-mx-module] :is(.cx5-heading,.iadcv3-head,.podv2-head,.ccv2-head,.scorex3-header,.sitecmd-head,.waveplan-heading,.importv2-heading,.pro-heading) p{color:#b8cadc!important}
+.mx2-shell .app-main[data-mx-module] :is(.cx5-heading,.iadcv3-head,.podv2-head,.ccv2-head,.scorex3-header,.sitecmd-head,.waveplan-heading,.importv2-heading,.pro-heading) .page-kicker{color:#75d2f6}
+.mx2-shell .app-main[data-mx-module] :is(.cx5-heading,.podv2-head,.sitecmd-head,.waveplan-heading,.importv2-heading) :is(label>span,.cx5-heading-meta>b){color:#b8cadc}
+.mx2-shell .app-main[data-mx-module] :is(.cx5-heading,.podv2-head,.sitecmd-head,.waveplan-heading,.importv2-heading) :is(select,input:not([type=file])){
+  background:#142e47;color:#f2f7fc;border-color:#35556d;color-scheme:dark;
+}
+.mx2-shell .app-main[data-mx-module] :is(.cx5-heading,.podv2-head,.sitecmd-head,.waveplan-heading,.importv2-heading) .btn.primary{
+  background:linear-gradient(110deg,#367ff0,#2fb9db);color:#061827;border-color:transparent;box-shadow:none;
+}
+.mx2-shell .app-main[data-mx-module] :is(.cx5-heading,.podv2-head,.sitecmd-head,.waveplan-heading,.importv2-heading) .btn.ghost{
+  background:#142e47;color:#e6f3fc;border-color:#35556d;box-shadow:none;
+}
+
+/* Compact continuous KPI surface; use colour for status rather than competing cards. */
+.mx2-shell .app-main[data-mx-module] :is(.cx5-summary,.scorex3-kpi-cards,.iadcv3-kpis,.podv2-kpis,.ccv2-kpis,.sitecmd-kpis,.pro-kpi-grid,.importv2-kpis){
+  gap:1px;background:#29445c;border:1px solid #29445c;border-radius:13px;overflow:hidden;
+}
+.mx2-shell .app-main[data-mx-module] :is(.cx5-summary,.scorex3-kpi-cards,.iadcv3-kpis,.podv2-kpis,.ccv2-kpis,.sitecmd-kpis,.pro-kpi-grid,.importv2-kpis)>article{
+  background:#10263c!important;color:#f2f7fc;border:0!important;border-radius:0!important;box-shadow:none!important;
+  min-width:0;min-height:76px;padding:12px;
+}
+.mx2-shell .app-main[data-mx-module] :is(.cx5-summary,.scorex3-kpi-cards,.iadcv3-kpis,.podv2-kpis,.ccv2-kpis,.sitecmd-kpis,.pro-kpi-grid,.importv2-kpis)>article :is(span,small){color:#a8bed2}
+.mx2-shell .app-main[data-mx-module] :is(.cx5-summary,.scorex3-kpi-cards,.iadcv3-kpis,.podv2-kpis,.ccv2-kpis,.sitecmd-kpis,.pro-kpi-grid,.importv2-kpis)>article strong{color:#f2f7fc;font-variant-numeric:tabular-nums}
+.mx2-shell .app-main[data-mx-module] :is(.scorex3-kpi-cards,.iadcv3-kpis,.podv2-kpis,.ccv2-kpis,.pro-kpi-grid)>article:is(.bad,.red,.critical,.concessions) strong{color:#ff8997}
+.mx2-shell .app-main[data-mx-module] :is(.scorex3-kpi-cards,.iadcv3-kpis,.podv2-kpis,.ccv2-kpis,.pro-kpi-grid)>article:is(.warn,.amber,.attention) strong{color:#ffcc79}
+.mx2-shell .app-main[data-mx-module] :is(.scorex3-kpi-cards,.iadcv3-kpis,.podv2-kpis,.ccv2-kpis,.pro-kpi-grid)>article:is(.ok,.good,.green,.mint,.target) strong{color:#70e0b8}
+.mx2-shell .cx5-summary article small.up{color:#ff8997}
+.mx2-shell .cx5-summary article small.down{color:#70e0b8}
+
+/* Dispatch and operational mode selectors; report sheets remain unchanged. */
+.mx2-shell .app-main[data-mx-module] :is(.waveplan-root .dispatch-tabs,.iadcv3-metric-tabs,.iadcv3-tabs,.cx5-range-switch,.importv2-tabs,.cm-tabs,.mentor-mode-tabs){
+  background:#10263c;border:1px solid #29445c;border-radius:10px;
+}
+.mx2-shell .app-main[data-mx-module] :is(.waveplan-root .dispatch-tabs,.iadcv3-metric-tabs,.iadcv3-tabs,.cx5-range-switch,.importv2-tabs,.cm-tabs,.mentor-mode-tabs)>button{
+  color:#c2d3e4;background:transparent;border-color:transparent;box-shadow:none;
+}
+.mx2-shell .app-main[data-mx-module] :is(.waveplan-root .dispatch-tabs,.iadcv3-metric-tabs,.iadcv3-tabs,.cx5-range-switch,.importv2-tabs,.cm-tabs,.mentor-mode-tabs)>button:is(.active,.selected){
+  background:linear-gradient(110deg,#367ff0,#2fb9db);color:#071827;border-color:transparent;
+}
+.mx2-shell .feedback-hero{background:linear-gradient(115deg,#091827,#142e47);box-shadow:none}
+@media(max-width:900px){
+ .mx2-shell .app-main[data-mx-module]:not([data-mx-module="dashboard"]){padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))!important}
+ .mx2-shell .app-main[data-mx-module] :is(.cx5-heading,.iadcv3-head,.podv2-head,.ccv2-head,.scorex3-header,.sitecmd-head,.waveplan-heading,.importv2-heading,.pro-heading){padding:12px 13px;border-radius:12px}
+ .mx2-shell .app-main[data-mx-module] :is(.cx5-heading,.podv2-head,.sitecmd-head,.waveplan-heading,.importv2-heading) :is(select,input:not([type=file])){font-size:16px;max-width:100%;min-width:0}
+ .mx2-shell .app-main[data-mx-module] :is(.cx5-summary,.scorex3-kpi-cards,.iadcv3-kpis,.podv2-kpis,.ccv2-kpis,.pro-kpi-grid,.importv2-kpis)>article{padding:10px;min-height:70px}
+}
+}
