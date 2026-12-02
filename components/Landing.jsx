@@ -47,18 +47,6 @@ function CarrierLogo({kind,name}){
   return <span className="carrier-logo carrier-yodel" aria-label={name}><strong>YODEL</strong></span>;
 }
 
-function DashboardPreview(){
-  const rows=[["1","Driver 001","978"],["2","Driver 002","965"],["3","Driver 003","960"],["4","Driver 004","958"],["5","Driver 005","955"]];
-  return <div className="mk-dashboard">
-    <aside><div className="mk-mini-logo"><span>▥</span> MetrixIQ</div>{["Dashboard","Drivers","Performance","Scorecards","IADC / DWC","POD","DCR","Concessions","Reports","Settings"].map((x,i)=><div className={i===0?"on":""} key={x}>{x}</div>)}</aside>
-    <section>
-      <div className="mk-dash-head"><div><small>Performance Overview</small><b>Live insights across your fleet</b></div><div><span>Last 7 days⌄</span><span>All Sites⌄</span></div></div>
-      <div className="mk-kpis">{[["Fleet Index","92.4","↑ 2.1%"],["eMentor","821","↑ 12"],["DCR","96.3%","↑ 1.8%"],["IADC","87.1%","↑ 3.4%"]].map(x=><article key={x[0]}><small>{x[0]}</small><strong>{x[1]}</strong><em>{x[2]}</em></article>)}</div>
-      <div className="mk-dash-grid"><article><div className="mk-card-title">Fleet Performance Trend <span>Last 7 days⌄</span></div><svg viewBox="0 0 500 190" preserveAspectRatio="none" aria-hidden="true"><path d="M0 132 C45 120 80 136 120 110 S190 105 225 94 S300 88 345 72 S420 79 500 62" fill="none" stroke="#35d78c" strokeWidth="4"/><path d="M0 132 C45 120 80 136 120 110 S190 105 225 94 S300 88 345 72 S420 79 500 62 L500 190 L0 190Z" fill="url(#area)" opacity=".32"/><defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#35d78c"/><stop offset="1" stopColor="#fff"/></linearGradient></defs></svg><div className="mk-days"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span></div></article><article><div className="mk-card-title">Top Performers <span>View all</span></div><div className="mk-leaders">{rows.map(r=><div key={r[0]}><i>{r[0]}</i><span>{r[1]}</span><b>{r[2]}</b></div>)}</div></article></div>
-    </section>
-  </div>
-}
-
 function HeroDashboardPreview(){
   const metrics=[
     ["♟","Active Drivers","611","Current scope","blue"],
@@ -106,18 +94,6 @@ function HeroDashboardPreview(){
         </article>
       </div>
     </section>
-  </div>
-}
-
-function HeroSignals(){
-  return <div className="mk-hero-signals" aria-hidden="true">
-    <article className="signal-card signal-a"><span>DRIVER SCORE</span><strong>Great</strong><i>↑ weekly trend</i></article>
-    <article className="signal-card signal-b"><span>COMPLIANCE</span><strong>96.3%</strong><i>+1.8%</i></article>
-    <article className="signal-card signal-c"><span>COACHING</span><strong>3 priorities</strong><i>Ready for review</i></article>
-    <svg className="signal-network" viewBox="0 0 260 190">
-      <path d="M18 142 C52 112 72 126 103 91 S160 74 190 54 S229 50 246 26" fill="none" stroke="#43e39a" strokeWidth="3"/>
-      <circle cx="18" cy="142" r="6" fill="#43e39a"/><circle cx="103" cy="91" r="6" fill="#43e39a"/><circle cx="190" cy="54" r="6" fill="#43e39a"/><circle cx="246" cy="26" r="6" fill="#43e39a"/>
-    </svg>
   </div>
 }
 
