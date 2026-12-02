@@ -118,6 +118,36 @@ try {
                 assert.ok(!after.error);
                 assert.equal(after.count,before.count,"Rejected synthetic import must not create a persisted record");
                 console.log("PASS import chooser, rejection, clear, history, refresh and no persisted write "+viewport.width+"px");
+                // A valid weekly IADC report exercises the genuine parser and persistence path.
+                // Distinct synthetic drivers/sites on the two viewports detect cross-site routing errors.
+                const site=viewport.width===1440?"DZM1":"DLS4";
+                const trid=viewport.width===1440?"A1QATEST000001":"A1QATEST000002";
+                const validName="UK-QA-"+site+"-Week48-IADC.csv";
+                await main.getByRole("button",{name:"Import Queue",exact:true}).click();
+                await main.locator('input[type="file"]').setInputFiles({
+                  name:validName,mimeType:"text/csv",
+                  buffer:Buffer.from("Transporter ID,Driver Name,IADC\n"+trid+",Synthetic Test Driver,85%\n")
+                });
+                await main.locator(".importv2-file-list").getByText(validName,{exact:true}).waitFor();
+                await main.getByRole("button",{name:"Analyse queue",exact:true}).click();
+                await main.getByRole("heading",{name:"Analysis preview",exact:true}).waitFor({timeout:30000});
+                const preSave=await client.from("imports").select("id",{count:"exact",head:true}).eq("organization_id",fixture.org).eq("file_name",validName);
+                assert.ok(!preSave.error);
+                assert.equal(preSave.count,0,"Analysis must not persist the report");
+                await main.getByRole("button",{name:"Save approved files",exact:true}).click();
+                await main.getByText(/Saved \d+ metric \/ daily records/).waitFor({timeout:60000});
+                const record=await client.from("imports").select("id,site").eq("organization_id",fixture.org).eq("file_name",validName).single();
+                assert.ok(!record.error && record.data,"Approved import must persist exactly one record");
+                assert.equal(record.data.site,site,"Import must be routed to the detected station");
+                const driver=await client.from("drivers").select("id,site").eq("organization_id",fixture.org).eq("trid",trid).single();
+                assert.ok(!driver.error && driver.data,"Synthetic driver must be persisted");
+                assert.equal(driver.data.site,site);
+                const metric=await client.from("driver_metrics").select("iadc,site").eq("organization_id",fixture.org).eq("driver_id",driver.data.id).eq("site",site);
+                assert.ok(!metric.error && metric.data.some(row=>Number(row.iadc)===85),"Expected IADC metric must persist at the correct site");
+                const cross=await client.from("driver_metrics").select("id").eq("organization_id",fixture.org).eq("driver_id",driver.data.id).neq("site",site);
+                assert.ok(!cross.error && cross.data.length===0,"Imported metric must not leak to another site");
+                console.log("PASS valid IADC analyse, approve, persist and site isolation "+site+" "+viewport.width+"px");
+
               }
               await page.getByRole("button",{name:"Return to overview"}).click();
               await page.locator("main[data-mx-module='dashboard']").waitFor({timeout:30000});
