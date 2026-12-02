@@ -4,8 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { avg, fmt } from "./utils";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import { fetchSiteCards } from "../../lib/data/scorecardData";
+import OperationsOverviewV2 from "./OperationsOverviewV2";
 
-const safe=(n)=>Number.isFinite(Number(n))?Number(n):null;
+const safe=(n)=>n==null||n===""?null:Number.isFinite(Number(n))?Number(n):null;
 function metric(v,type){return v==null||Number.isNaN(Number(v))?"—":fmt(v,type)}
 function greet(){const h=new Date().getHours();return h<12?"Good morning":h<18?"Good afternoon":"Good evening"}
 function driverMetric(d,...keys){for(const k of keys){const n=safe(d?.[k]);if(n!=null)return n}return null}
@@ -16,7 +17,7 @@ function historyMetric(rows,site,key){
  return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
 }
 
-export default function HomeView({organizationId,session,drivers=[],kpis={},history=[],metricRows=[],refreshKey=0,siteFilter="all",sites=[],commandCenter,dataWarning="",onNavigate}){
+export default function HomeView({organizationId,session,drivers=[],kpis={},history=[],metricRows=[],refreshKey=0,siteFilter="all",sites=[],commandCenter,dataWarning="",onNavigate,canOpen=()=>true}){
  const scope=siteFilter==="all"?"All Sites":siteFilter;
  const first=session?.name?.trim()?.split(/\s+/)?.[0]||"Manager";
  const mentorAvg=safe(kpis.ementor??kpis.fico);
@@ -149,6 +150,8 @@ export default function HomeView({organizationId,session,drivers=[],kpis={},hist
   ["◆","Atlas","Process tracking IDs & send to drivers","daily-dispatch","cyan"],
  ];
  return <div className="homev2 homev2-minimal">{dataWarning&&<div className="mgrv2-notice error">{dataWarning}</div>}
+  <OperationsOverviewV2 key={organizationId+":"+siteFilter} organizationId={organizationId} scope={scope} siteFilter={siteFilter} first={first} greeting={greet()} drivers={drivers} kpis={kpis} cards={visibleSiteScorecards} commandCenter={commandCenter} refreshKey={refreshKey} canOpen={canOpen} onNavigate={onNavigate}/>
+  <details className="mx2-detail"><summary>Detailed scorecard history and site metrics</summary>
   <section className="homev2-weekly">
    <article className="panel scoretrend-panel"><div className="homev2-title scoretrend-title"><div><h2>Trending Scorecards</h2><small>Weekly trend — Overall Score (Last 6 weeks)</small></div><button onClick={()=>onNavigate("site-scorecards")}>View Details</button></div>{scorecardTrend.length?<div className="scoretrend-scroll"><div className="scoretrend-grid">{scorecardTrend.map(item=>{const values=item.points.map(p=>p.score),min=Math.min(...values),max=Math.max(...values),range=Math.max(1,max-min);return <div className={`scoretrend-card ${item.color}`} key={item.site}><div className="scoretrend-card-head"><b><i className="dot"/>{item.site}</b><span><strong>{item.current.score.toFixed(2)}</strong><em className={item.tier.cls}>{item.tier.label}</em></span><small className={item.delta==null?"flat":item.delta>=0?"up":"down"}>{item.delta==null?"—":`${item.delta>=0?"▲ +":"▼ "}${item.delta.toFixed(1)}`} <u>vs. previous week</u></small></div><div className="scoretrend-chart">{item.points.map((p,index)=>{const height=24+((p.score-min)/range)*58;return <div className="scoretrend-point" key={`${p.year}-${p.week}`}><span style={{height:`${height}%`}}><i/><b>{p.score.toFixed(1)}</b></span><small>W{p.week}</small></div>})}</div></div>})}</div></div>:<div className="homev2-trend-empty">Import historical DSP scorecards to build weekly site trends.</div>}</article>
   </section>
@@ -168,5 +171,6 @@ export default function HomeView({organizationId,session,drivers=[],kpis={},hist
      })}</div>:<p className="homev2-tier-empty">No historical scorecards available yet.</p>}
     </div></article>
   </section>
+  </details>
  </div>;
 }
