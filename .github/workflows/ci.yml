@@ -10,6 +10,7 @@ on:
       - "feature/**"
       - "fix/**"
       - staging/metrixiq-v2
+      - "release/**"
   pull_request:
 
 permissions:
@@ -65,5 +66,6 @@ jobs:
         run: npm test
 
       - name: Build production bundle
+        if: ${{ !cancelled() }}
         run: npm run build
 
