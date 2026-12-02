@@ -46,6 +46,8 @@ try {
       const other=fixtures.find(f=>f.role!==fixture.role);
       const foreign=await client.from("organizations").select("id").eq("id",other.org);
       assert.ok(!foreign.error && foreign.data.length===0,"Cross-tenant RLS violation");
+      const deniedAdmin=await client.rpc("admin_list_accounts");
+      assert.ok(deniedAdmin.error,"Ordinary user must not read the platform account directory");
       const permissions=await client.rpc("get_my_effective_permissions",{p_organization_id:fixture.org});
       assert.ok(!permissions.error && permissions.data,"Effective permissions must resolve");
       if(fixture.role==="VIEWER") { assert.equal(permissions.data.view_billing,false,"Viewer fixture must not manage billing"); assert.equal(permissions.data.manage_imports,false,"Viewer fixture must not manage imports"); }
@@ -80,7 +82,7 @@ try {
             assert.equal(await page.locator(".app-nav").getByText("Plans & Billing",{exact:true}).count(),0);
           }
           // Direct URL requests must not bypass sidebar permissions.
-          for(const id of ["admin",...(fixture.role==="VIEWER"?["billing","imports"]:[])]){
+          for(const id of ["admin","ai-lab",...(fixture.role==="VIEWER"?["billing","imports"]:[])]){
             await page.goto(origin+"/app?view="+id);
             await page.locator(".app-shell.mx2-shell").waitFor({timeout:30000});
             await page.locator("main[data-mx-module]").waitFor();
@@ -192,6 +194,56 @@ try {
         }finally{await context.close();}
       }
       console.log("PASS "+fixture.role+": own tenant, cross-tenant RLS, effective permissions");
+    }finally{await client.auth.signOut();}
+  }
+
+  if(local){
+    const email=required("QA_ADMIN_EMAIL");
+    const password=required("QA_ADMIN_PASSWORD");
+    const org=required("QA_ADMIN_ORGANIZATION_ID");
+    assert.match(email,/^metrixiq-qa[+.-][a-z0-9+.-]+@/i);
+    assert.ok(fixtures.every(f=>f.org!==org&&f.email!==email));
+    const client=createClient(staging,key,{auth:{persistSession:false,autoRefreshToken:false}});
+    const auth=await client.auth.signInWithPassword({email,password});
+    assert.ok(!auth.error&&auth.data.user,"Local super admin authentication failed");
+    try{
+      const accounts=await client.rpc("admin_list_accounts");
+      assert.ok(!accounts.error&&Array.isArray(accounts.data),"Super admin directory RPC must succeed");
+      for(const f of fixtures)assert.ok(accounts.data.some(row=>row.email===f.email),"Synthetic account missing from privileged directory");
+      for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+        const context=await browser.newContext({viewport});
+        const errors=[];
+        try{
+          await context.route("**/*",route=>{
+            const url=new URL(route.request().url());
+            if(url.origin===origin&&/^\/api\/(?:billing|ai|admin)(?:\/|$)/.test(url.pathname))return route.abort();
+            return url.origin===origin||url.origin===staging?route.continue():route.abort();
+          });
+          await context.addInitScript(id=>localStorage.setItem("metrixiq.organizationId",id),org);
+          const page=await context.newPage();
+          page.on("pageerror",error=>errors.push(error.name));
+          await page.goto(origin+"/login");
+          await page.getByLabel("Email",{exact:true}).fill(email);
+          await page.getByLabel("Password",{exact:true}).fill(password);
+          await page.locator("button.submit-btn").click();
+          await page.waitForURL(url=>url.pathname==="/app"||url.pathname==="/app/",{timeout:30000});
+          await page.goto(origin+"/app?view=admin");
+          const main=page.locator("main[data-mx-module='admin']");
+          await main.getByRole("heading",{name:"Super Admin · Platform Monitor",exact:true}).waitFor({timeout:30000});
+          const search=main.getByLabel("Search platform accounts",{exact:true});
+          await search.fill(fixtures[0].email);
+          await main.getByRole("status").filter({hasText:/1 matching accounts/}).waitFor({timeout:30000});
+          await main.getByRole("button",{name:"Clear filters",exact:true}).click();
+          await search.fill("no-such-synthetic-account-qa");
+          await main.getByRole("status").filter({hasText:/0 matching accounts/}).waitFor();
+          await page.goto(origin+"/app?view=ai-lab");
+          const ai=page.locator("main[data-mx-module='ai-lab']");
+          await ai.getByRole("heading",{name:/AI Lab/}).waitFor({timeout:30000});
+          await ai.getByRole("navigation",{name:"AI Lab sections"}).waitFor();
+          assert.deepEqual(errors,[],"Super admin runtime errors");
+          console.log("PASS disposable Super Admin directory, search, clear and AI Lab navigation "+viewport.width+"px");
+        }finally{await context.close();}
+      }
     }finally{await client.auth.signOut();}
   }
 }finally{await browser.close();}
