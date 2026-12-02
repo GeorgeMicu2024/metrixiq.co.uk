@@ -167,8 +167,8 @@
 .mx2-shell .app-main[data-mx-module] :is(.scorex3-kpi-cards,.iadcv3-kpis,.podv2-kpis,.ccv2-kpis,.pro-kpi-grid)>article:is(.bad,.red,.critical,.concessions) strong{color:#ff8997}
 .mx2-shell .app-main[data-mx-module] :is(.scorex3-kpi-cards,.iadcv3-kpis,.podv2-kpis,.ccv2-kpis,.pro-kpi-grid)>article:is(.warn,.amber,.attention) strong{color:#ffcc79}
 .mx2-shell .app-main[data-mx-module] :is(.scorex3-kpi-cards,.iadcv3-kpis,.podv2-kpis,.ccv2-kpis,.pro-kpi-grid)>article:is(.ok,.good,.green,.mint,.target) strong{color:#70e0b8}
-.mx2-shell .cx5-summary article small.up{color:#ff8997}
-.mx2-shell .cx5-summary article small.down{color:#70e0b8}
+.mx2-shell .app-main[data-mx-module] .cx5-summary article small.worse{color:#ff8997}
+.mx2-shell .app-main[data-mx-module] .cx5-summary article small.better{color:#70e0b8}
 
 /* Dispatch and operational mode selectors; report sheets remain unchanged. */
 .mx2-shell .app-main[data-mx-module] :is(.waveplan-root .dispatch-tabs,.iadcv3-metric-tabs,.iadcv3-tabs,.cx5-range-switch,.importv2-tabs,.cm-tabs,.mentor-mode-tabs){
