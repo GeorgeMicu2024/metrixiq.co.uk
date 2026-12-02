@@ -84,8 +84,39 @@ try {
     page.on("pageerror",error=>errors.push(viewport.width+": auth: "+error.message));
     const message="Google sign-in is not configured in this test environment. Use a dedicated staging email and password.";
     await page.goto(origin+"/",{waitUntil:"networkidle"});
-    await page.locator(".mk-header .mk-get").click();
     const dialog=page.getByRole("dialog");
+    // The real auth UI is now a lazy modal, not the retired inline login card.
+    assert.equal(await dialog.count(),0,"No offscreen auth form before opening");
+    const deferredSections=await page.locator(".mk-home-pricing,.mk-product-showcase,.mk-flow,.mk-solution-links,.mk-faq,.mk-closing,.mk-public-footer").evaluateAll(sections=>sections.map(el=>({name:el.className,visibility:getComputedStyle(el).contentVisibility,size:getComputedStyle(el).containIntrinsicSize})));
+    assert.equal(deferredSections.length,7);
+    for(const section of deferredSections){
+      assert.equal(section.visibility,"auto",section.name+" must defer offscreen rendering");
+      assert.match(section.size,/720px/);
+    }
+    await page.locator(".mk-header .mk-get").click();
+    await dialog.waitFor();
+    const modalBox=await dialog.boundingBox();
+    assert.ok(modalBox && modalBox.x>=0 && modalBox.y>=0 && modalBox.x+modalBox.width<=viewport.width+1 && modalBox.y+modalBox.height<=viewport.height+1,"Auth modal outside viewport");
+    assert.equal(await page.evaluate(()=>document.body.style.overflow),"hidden");
+    const email=dialog.getByLabel("Email",{exact:true});
+    const password=dialog.locator('input[autocomplete="new-password"]');
+    await email.focus();
+    assert.equal(await email.evaluate(el=>getComputedStyle(el).borderTopColor),"rgb(75, 158, 255)");
+    assert.ok(await email.evaluate(el=>el.getBoundingClientRect().height)>=40);
+    await password.fill("synthetic-test-password");
+    await dialog.getByRole("button",{name:"Show password"}).click();
+    assert.equal(await password.getAttribute("type"),"text");
+    await dialog.getByRole("button",{name:"Hide password"}).click();
+    assert.equal(await password.getAttribute("type"),"password");
+    await dialog.getByRole("button",{name:"Start Free Trial"}).click();
+    await dialog.getByText("Enter a valid email address.",{exact:true}).waitFor();
+    assert.ok(await dialog.locator(".mk-auth-status.error").isVisible());
+    await dialog.getByRole("button",{name:"Sign in",exact:true}).click();
+    await dialog.getByRole("button",{name:"Forgot password?"}).waitFor();
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({state:"detached"});
+    assert.notEqual(await page.evaluate(()=>document.body.style.overflow),"hidden");
+    await page.locator(".mk-header .mk-get").click();
     await dialog.getByRole("button",{name:"Continue with Google"}).click();
     await dialog.getByText(message,{exact:true}).waitFor();
     assert.equal(new URL(page.url()).pathname,"/");
@@ -95,7 +126,7 @@ try {
     await page.getByText(message,{exact:true}).waitFor();
     assert.equal(new URL(page.url()).pathname,"/login");
     assert.deepEqual(oauthRequests,[]);
-    console.log("PASS "+viewport.width+"px: unconfigured Google OAuth stays in app");
+    console.log("PASS "+viewport.width+"px: deferred sections, lazy auth modal, form validation, focus, password visibility, escape and unconfigured Google OAuth");
     await context.close();
   }
   for (const endpoint of ["checkout","portal"]){
