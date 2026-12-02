@@ -33,6 +33,8 @@ jobs:
       - run: npm ci
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: npx playwright install --with-deps chromium
+      - name: Validate authenticated QA harness syntax
+        run: node --check scripts/staging-authenticated-qa.mjs
       - name: V2 regression tests
         run: node --test tests/metrixiq-v2-staging.test.mjs tests/metrixiq-v2-modules.test.mjs tests/metrixiq-v3-workspaces.test.mjs tests/account-admin-lifecycle.test.mjs
       - run: npm run build
