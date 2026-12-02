@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { createClient } from "@supabase/supabase-js";
 
@@ -90,7 +91,7 @@ try {
             assert.equal(permissions.data.view_scorecards,true,"Manager fixture must have scorecard permission");
             assert.equal(permissions.data.view_reports,true,"Manager fixture must have report permission");
             assert.equal(permissions.data.view_billing,true,"Manager fixture must have billing permission");
-            for(const id of ["imports","site-scorecards","driver-scorecards","intelligence","billing"]){
+            for(const id of ["imports","site-scorecards","driver-scorecards","intelligence","billing","reports"]){
               await page.goto(origin+"/app?view="+id);
               await page.locator("main[data-mx-module='"+id+"']").waitFor({timeout:30000});
               if(id==="imports"){
@@ -148,6 +149,38 @@ try {
                 assert.ok(!cross.error && cross.data.length===0,"Imported metric must not leak to another site");
                 console.log("PASS valid IADC analyse, approve, persist and site isolation "+site+" "+viewport.width+"px");
 
+              }
+              if(id==="reports"){
+                const main=page.locator("main[data-mx-module='reports']");
+                await main.getByRole("heading",{name:"Management Reporting",exact:true}).waitFor({timeout:30000});
+                const site=viewport.width===1440?"DZM1":"DLS4";
+                const trid=viewport.width===1440?"A1QATEST000001":"A1QATEST000002";
+                const otherTrid=viewport.width===1440?"A1QATEST000002":"A1QATEST000001";
+                const filter=page.getByLabel("Filter workspace by site",{exact:true});
+                await filter.locator("option[value='"+site+"']").waitFor({state:"attached"});
+                await filter.selectOption(site);
+                const week=main.locator(".reportv5-filter-grid select").first();
+                await week.locator("option[value='W48'],option").filter({hasText:/^W48$/}).first().waitFor({state:"attached",timeout:30000});
+                await week.selectOption({label:"W48"});
+                await main.getByRole("button",{name:"Generate report",exact:true}).click();
+                await main.locator(".reportv5-preview").waitFor({timeout:30000});
+                const filePromise=page.waitForEvent("download");
+                await main.getByRole("button",{name:"Export CSV",exact:true}).first().click();
+                const file=await filePromise;
+                assert.match(file.suggestedFilename(),new RegExp("^metrixiq-"+site+"-W48-management-pack\\.csv$","i"));
+                const csv=await readFile(await file.path(),"utf8");
+                assert.ok(csv.includes("driver_scorecard")&&csv.includes(trid),"Export must contain the stored synthetic driver");
+                assert.ok(!csv.includes(otherTrid),"CSV export must exclude the other station");
+                await main.getByRole("button",{name:"Save snapshot",exact:true}).click();
+                await main.getByText("Report snapshot saved to MetrixIQ history.",{exact:true}).waitFor({timeout:30000});
+                await main.getByRole("button",{name:"Saved Reports",exact:true}).click();
+                await main.getByRole("button").filter({hasText:site+" W48 Management Pack"}).first().click();
+                await main.getByText("Saved report snapshot loaded.",{exact:true}).waitFor();
+                await main.locator(".reportv5-preview").waitFor();
+                await page.evaluate(()=>{window.__qaPrintCalls=0;window.print=()=>{window.__qaPrintCalls++}});
+                await main.getByRole("button",{name:"Print / Save PDF",exact:true}).first().click();
+                assert.equal(await page.evaluate(()=>window.__qaPrintCalls),1,"Print control must call browser print");
+                console.log("PASS report CSV contents, station isolation, saved snapshot and print action "+site+" "+viewport.width+"px");
               }
               await page.getByRole("button",{name:"Return to overview"}).click();
               await page.locator("main[data-mx-module='dashboard']").waitFor({timeout:30000});
