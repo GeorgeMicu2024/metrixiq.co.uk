@@ -66,6 +66,33 @@ try {
     console.log("PASS homepage hero bounds "+width+"px");
     await context.close();
   }
+  // Staging has no Google OAuth provider; report that locally without contacting Supabase.
+  for (const viewport of [{width:390,height:844},{width:1440,height:900}]) {
+    const context=await browser.newContext({viewport});
+    const oauthRequests=[];
+    await context.route("**/*",route=>{
+      const url=route.request().url();
+      if(url.includes("/auth/v1/authorize")) oauthRequests.push(url);
+      return url.startsWith(origin+"/")?route.continue():route.abort();
+    });
+    const page=await context.newPage();
+    page.on("pageerror",error=>errors.push(viewport.width+": auth: "+error.message));
+    const message="Google sign-in is not configured in this test environment. Use a dedicated staging email and password.";
+    await page.goto(origin+"/",{waitUntil:"networkidle"});
+    await page.locator(".mk-header .mk-get").click();
+    const dialog=page.getByRole("dialog");
+    await dialog.getByRole("button",{name:"Continue with Google"}).click();
+    await dialog.getByText(message,{exact:true}).waitFor();
+    assert.equal(new URL(page.url()).pathname,"/");
+    assert.ok(await dialog.getByRole("button",{name:"Start Free Trial"}).isEnabled());
+    await page.goto(origin+"/login",{waitUntil:"networkidle"});
+    await page.getByRole("button",{name:"Continue with Google"}).click();
+    await page.getByText(message,{exact:true}).waitFor();
+    assert.equal(new URL(page.url()).pathname,"/login");
+    assert.deepEqual(oauthRequests,[]);
+    console.log("PASS "+viewport.width+"px: unconfigured Google OAuth stays in app");
+    await context.close();
+  }
   for (const endpoint of ["checkout","portal"]){
     const response=await fetch(origin+"/api/billing/"+endpoint,{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
     assert.equal(response.status,503,endpoint+" must be disabled in staging");
