@@ -93,6 +93,32 @@ try {
             for(const id of ["imports","site-scorecards","driver-scorecards","intelligence","billing"]){
               await page.goto(origin+"/app?view="+id);
               await page.locator("main[data-mx-module='"+id+"']").waitFor({timeout:30000});
+              if(id==="imports"){
+                // Exercise the actual loaded component, not just the routing shell.
+                const main=page.locator("main[data-mx-module='imports']");
+                await main.getByRole("heading",{name:"Smart Data Ingestion",exact:true}).waitFor({timeout:30000});
+                const before=await client.from("imports").select("id",{count:"exact",head:true}).eq("organization_id",fixture.org);
+                assert.ok(!before.error,"Import history must be accessible");
+                const chooserPromise=page.waitForEvent("filechooser");
+                await main.getByRole("button",{name:"Add files",exact:true}).click();
+                const chooser=await chooserPromise;
+                const name="MetrixIQ-QA-unsupported.csv";
+                await chooser.setFiles({name,mimeType:"text/csv",buffer:Buffer.from("unknown_column,unrelated_value\nsynthetic,123\n")});
+                await main.locator(".importv2-file-list").getByText(name,{exact:true}).waitFor();
+                const analyse=main.getByRole("button",{name:"Analyse queue",exact:true});
+                await analyse.click();
+                await main.getByText("No supported report structure was detected in the selected files.",{exact:false}).waitFor({timeout:30000});
+                assert.equal(await main.getByRole("button",{name:"Save approved files",exact:true}).count(),0,"Unsupported file must not enter approval");
+                await main.getByRole("button",{name:"Clear",exact:true}).click();
+                assert.equal(await main.locator(".importv2-file-list").getByText(name,{exact:true}).count(),0);
+                await main.getByRole("button",{name:"History & Rollback",exact:true}).click();
+                await main.getByRole("heading",{name:"Import history",exact:true}).waitFor();
+                await main.getByRole("button",{name:"Refresh",exact:true}).click();
+                const after=await client.from("imports").select("id",{count:"exact",head:true}).eq("organization_id",fixture.org);
+                assert.ok(!after.error);
+                assert.equal(after.count,before.count,"Rejected synthetic import must not create a persisted record");
+                console.log("PASS import chooser, rejection, clear, history, refresh and no persisted write "+viewport.width+"px");
+              }
               await page.getByRole("button",{name:"Return to overview"}).click();
               await page.locator("main[data-mx-module='dashboard']").waitFor({timeout:30000});
               console.log("PASS manager route "+id+" "+viewport.width+"px");
