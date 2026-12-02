@@ -18,21 +18,27 @@ assert.ok(adminKey && publicKey && adminKey!==publicKey);
 const admin=createClient(url,adminKey,{auth:{persistSession:false,autoRefreshToken:false}});
 const env={...process.env,NEXT_PUBLIC_SUPABASE_URL:url,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:publicKey,NEXT_PUBLIC_APP_URL:"http://127.0.0.1:3000",METRIXIQ_QA_SYNTHETIC_ONLY:"yes"};
 for(const name of ["SUPABASE_SERVICE_ROLE_KEY","SUPABASE_SECRET_KEY","STRIPE_SECRET_KEY","STRIPE_WEBHOOK_SECRET","VERCEL","VERCEL_ENV"])delete env[name];
-for(const role of ["MANAGER","VIEWER"]){
+for(const role of ["MANAGER","VIEWER","ADMIN"]){
   const email="metrixiq-qa-"+role.toLowerCase()+"@example.invalid";
   const password=randomBytes(24).toString("hex")+"Aa1!";
   const created=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:"Synthetic "+role}});
   assert.ok(!created.error && created.data.user,"Local fixture user creation failed: "+(created.error?.message||role));
   const id=created.data.user.id;
+  if(role==="ADMIN"){
+    for(const table of ["platform_admins","platform_superusers"]){
+      const grant=await admin.from(table).insert({user_id:id});
+      assert.ok(!grant.error,"Disposable platform admin fixture failed: "+(grant.error?.message||table));
+    }
+  }
   const org=await admin.from("organizations").insert({name:"MetrixIQ QA "+role,created_by:id,plan:"full",subscription_status:"active",onboarding_completed:true}).select("id").single();
   assert.ok(!org.error && org.data,"Local fixture organization creation failed: "+(org.error?.message||role));
-  const membership=await admin.from("organization_members").upsert({organization_id:org.data.id,user_id:id,role:role.toLowerCase()});
+  const membership=await admin.from("organization_members").upsert({organization_id:org.data.id,user_id:id,role:role==="ADMIN"?"owner":role.toLowerCase()});
   assert.ok(!membership.error,"Local membership creation failed: "+(membership.error?.message||role));
   env["QA_"+role+"_EMAIL"]=email;
   env["QA_"+role+"_PASSWORD"]=password;
   env["QA_"+role+"_ORGANIZATION_ID"]=org.data.id;
 }
-console.log("PASS disposable local manager and viewer fixtures provisioned");
+console.log("PASS disposable local manager, viewer and platform admin fixtures provisioned");
 execFileSync("npm",["run","build"],{env,stdio:"inherit"});
 const server=spawn("npm",["run","start","--","--hostname","127.0.0.1","--port","3000"],{env,stdio:"inherit",detached:true});
 try{
