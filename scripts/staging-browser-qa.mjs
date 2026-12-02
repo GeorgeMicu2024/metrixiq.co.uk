@@ -87,6 +87,16 @@ try {
     const dialog=page.getByRole("dialog");
     // The real auth UI is now a lazy modal, not the retired inline login card.
     assert.equal(await dialog.count(),0,"No offscreen auth form before opening");
+    if(viewport.width<=760){
+      const hero=await page.locator(".mk-hero").evaluate(el=>({
+        background:getComputedStyle(el).backgroundColor,
+        image:getComputedStyle(el).backgroundImage,
+        decoration:getComputedStyle(el.querySelector(".mk-hero-bg")).display,
+      }));
+      assert.equal(hero.background,"rgb(7, 23, 37)","Mobile hero must use a solid background");
+      assert.equal(hero.image,"none","Mobile hero must not paint a CSS background image");
+      assert.equal(hero.decoration,"none","Mobile decorative background must remain hidden");
+    }
     const deferredSections=await page.locator(".mk-home-pricing,.mk-product-showcase,.mk-flow,.mk-solution-links,.mk-faq,.mk-closing,.mk-public-footer").evaluateAll(sections=>sections.map(el=>({name:el.className,visibility:getComputedStyle(el).contentVisibility,size:getComputedStyle(el).containIntrinsicSize})));
     assert.equal(deferredSections.length,7);
     for(const section of deferredSections){
