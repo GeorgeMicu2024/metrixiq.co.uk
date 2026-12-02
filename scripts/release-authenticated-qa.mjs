@@ -3,7 +3,7 @@ import { chromium } from "playwright";
 import { createClient } from "@supabase/supabase-js";
 
 // No accounts are created and no privileged keys are accepted by this harness.
-// Use separately provisioned, temporary synthetic staging owner and viewer accounts.
+// Use separately provisioned, temporary synthetic staging manager and viewer accounts.
 const local = process.env.METRIXIQ_QA_DISPOSABLE_LOCAL === "yes";
 const staging = local ? "http://127.0.0.1:54321" : "https://hsbxqiuvciwalxogqceb.supabase.co";
 const origin = "http://127.0.0.1:3000";
@@ -18,7 +18,7 @@ const required = name => {
   assert.ok(value, "Missing fixture configuration: "+name);
   return value;
 };
-const fixtures = ["OWNER","VIEWER"].map(role=>({
+const fixtures = ["MANAGER","VIEWER"].map(role=>({
   role, email:required("QA_"+role+"_EMAIL"), password:required("QA_"+role+"_PASSWORD"),
   org:required("QA_"+role+"_ORGANIZATION_ID"),
 }));
@@ -85,17 +85,17 @@ try {
             await page.locator("main[data-mx-module]").waitFor();
             assert.notEqual(await page.locator("main[data-mx-module]").getAttribute("data-mx-module"),id,"Unauthorized direct module access: "+id);
           }
-          if(fixture.role==="OWNER"){
-            assert.equal(permissions.data.manage_imports,true,"Owner fixture must have import permission");
-            assert.equal(permissions.data.view_scorecards,true,"Owner fixture must have scorecard permission");
-            assert.equal(permissions.data.view_reports,true,"Owner fixture must have report permission");
-            assert.equal(permissions.data.view_billing,true,"Owner fixture must have billing permission");
+          if(fixture.role==="MANAGER"){
+            assert.equal(permissions.data.manage_imports,true,"Manager fixture must have import permission");
+            assert.equal(permissions.data.view_scorecards,true,"Manager fixture must have scorecard permission");
+            assert.equal(permissions.data.view_reports,true,"Manager fixture must have report permission");
+            assert.equal(permissions.data.view_billing,true,"Manager fixture must have billing permission");
             for(const id of ["imports","site-scorecards","driver-scorecards","intelligence","billing"]){
               await page.goto(origin+"/app?view="+id);
               await page.locator("main[data-mx-module='"+id+"']").waitFor({timeout:30000});
               await page.getByRole("button",{name:"Return to overview"}).click();
               await page.locator("main[data-mx-module='dashboard']").waitFor({timeout:30000});
-              console.log("PASS owner route "+id+" "+viewport.width+"px");
+              console.log("PASS manager route "+id+" "+viewport.width+"px");
             }
           }
           assert.deepEqual(errors,[],"Authenticated runtime errors");
