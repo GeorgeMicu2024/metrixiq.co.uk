@@ -15,7 +15,6 @@ jobs:
     timeout-minutes: 35
     env:
       METRIXIQ_QA_DISPOSABLE_LOCAL: "yes"
-      METRIXIQ_QA_LOCAL_DIR: ${{ runner.temp }}/metrixiq-local-db
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
@@ -28,6 +27,8 @@ jobs:
       - uses: supabase/setup-cli@v3
         with:
           version: "2.98.2"
+      - name: Set isolated local working directory
+        run: echo "METRIXIQ_QA_LOCAL_DIR=$RUNNER_TEMP/metrixiq-local-db" >> "$GITHUB_ENV"
       - name: Start fresh local Supabase with repository migrations only
         run: |
           set -euo pipefail
@@ -49,7 +50,7 @@ jobs:
       - name: Destroy disposable local stack
         if: always()
         run: |
-          if test -f "$METRIXIQ_QA_LOCAL_DIR/supabase/config.toml"; then
+          if test -n "${METRIXIQ_QA_LOCAL_DIR:-}" && test -f "$METRIXIQ_QA_LOCAL_DIR/supabase/config.toml"; then
             cd "$METRIXIQ_QA_LOCAL_DIR"
             supabase stop --no-backup
           fi
