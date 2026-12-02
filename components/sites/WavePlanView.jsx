@@ -147,6 +147,25 @@ function dzm1AllocationWorkbookRows(rows){
    explicitWave:wave,sourceY:row.row,dcslHint:true};
  });
 }
+function parseDls4PastedRows(text){
+   const source=String(text||"").split(/\r?\n/),records=[],invalid=[],seen=new Set();
+   for(let index=0;index<source.length;index++){
+     const line=source[index].trim();
+     if(!line)continue;
+     const columns=line.split(line.includes("|")?"|":/\t/).map(v=>v.trim());
+     if(!dcslDsp(columns[0]))continue;
+     const code=routeOf([columns[1]||""]);
+     const time=timeOf([columns[3]||""]);
+     const stage=stageOf([columns[4]||""])||stageLoose(columns[4]||"");
+     if(!code||!time||!stage){invalid.push(index+1);continue}
+     const key=norm(code);
+     if(seen.has(key)){invalid.push(index+1);continue}
+     seen.add(key);
+     records.push({cells:["DCSL",code,columns[2]||"",time,stage,columns[5]||""],sheet:"DLS4 Pasted Wave",row:index+1,sourceY:index+1});
+   }
+   return {records,invalid};
+}
+
 // DLS4 wave allocation exported as TSV/XLSX: DSP, Route Code, Wave (load clock), Staging Location.
 function dls4AllocationRows(rows){
  // Accept both headed exports and Amazon's headerless six-column TSV:
@@ -1003,21 +1022,7 @@ export default function WavePlanView({site="DLS2",drivers=[]}){
 
  const loadDls4PastedWave=()=>{
    if(norm(site)!=="DLS4")return;
-   const source=dls4Paste.split(/\r?\n/),records=[],invalid=[],seen=new Set();
-   for(let index=0;index<source.length;index++){
-     const line=source[index].trim();
-     if(!line)continue;
-     const columns=line.split(line.includes("|")?"|":/\t/).map(v=>v.trim());
-     if(!dcslDsp(columns[0]))continue;
-     const code=routeOf([columns[1]||""]);
-     const time=timeOf([columns[3]||""]);
-     const stage=stageOf([columns[4]||""])||stageLoose(columns[4]||"");
-     if(!code||!time||!stage){invalid.push(index+1);continue}
-     const key=norm(code);
-     if(seen.has(key)){invalid.push(index+1);continue}
-     seen.add(key);
-     records.push({cells:["DCSL",code,columns[2]||"",time,stage,columns[5]||""],sheet:"DLS4 Pasted Wave",row:index+1,sourceY:index+1});
-   }
+   const {records,invalid}=parseDls4PastedRows(dls4Paste);
    if(!records.length){alert("No valid DCSL rows found. Paste the complete DSP | Route Code | Service Type | Time | Staging Location | Wave text.");return}
    if(invalid.length){alert("Import stopped: "+invalid.length+" invalid or duplicate rows (lines "+invalid.slice(0,12).join(", ")+"). Correct the text before generating.");return}
    const converted=dls4AllocationRows(records);
@@ -1357,6 +1362,7 @@ export default function WavePlanView({site="DLS2",drivers=[]}){
        {dls4PasteOpen&&<div style={{marginTop:12,display:"grid",gap:10}}>
          <p style={{margin:0,fontSize:12,color:"#52667d"}}>Paste the Amazon message, including multiple parts. MetrixIQ reads Route Code, Time and Staging Location, then matches drivers from the Route Plan Excel.</p>
          <textarea value={dls4Paste} onChange={e=>setDls4Paste(e.target.value)} rows={9} placeholder={"DSP | Route Code | Service Type | Time | Staging Location | Wave\\nDCSL | CA_A48 | Standard Parcel Away Team 30 | 08:20 AM | STG-A.1 |"} style={{width:"100%",minHeight:180,padding:12,border:"1px solid #cbd5e1",borderRadius:8,fontFamily:"monospace",fontSize:12}}/>
+         <p role="status" style={{margin:0,fontSize:13,fontWeight:800,color:"#172d40"}}>{parseDls4PastedRows(dls4Paste).records.length} valid routes pasted{routeIdentity.size?" / "+routeIdentity.size+" expected":""}. Paste all continuation messages into this same box before importing.</p>
          <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}}><button type="button" className="btn primary" disabled={!dls4Paste.trim()} onClick={loadDls4PastedWave}>Import Pasted Wave Plan</button><span style={{fontSize:12,color:"#52667d"}}>Replaces the current Wave Plan; Route Plan Excel stays loaded.</span></div>
        </div>}
      </div>}
