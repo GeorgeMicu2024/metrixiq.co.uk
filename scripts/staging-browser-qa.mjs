@@ -62,6 +62,11 @@ try {
     });
     for(const box of boxes) assert.ok(box.left>=box.heroLeft-1 && box.right<=box.heroRight+1, "Clipped homepage hero at "+width+": "+JSON.stringify(box));
     if(width<=1000) assert.ok(boxes[1].top>=boxes[0].bottom-1, "Tablet hero tracks overlap at "+width);
+    const carrierLogos = page.locator(".mk-network-logos .carrier-logo");
+    assert.equal(await carrierLogos.count(),8,"Expected all eight carrier marks");
+    const carrierHeights=await carrierLogos.evaluateAll(logos=>logos.map(logo=>({height:logo.getBoundingClientRect().height,minHeight:parseFloat(getComputedStyle(logo).minHeight)})));
+    for(const logo of carrierHeights) assert.ok(logo.height>=47.5 && logo.minHeight>=48,"Carrier logo sizing regression at "+width+": "+JSON.stringify(logo));
+    assert.equal(await page.locator(".carrier-evri > strong").evaluate(el=>getComputedStyle(el).fontSize),"23px");
     await page.screenshot({path:"qa-artifacts/homepage-"+width+".png"});
     console.log("PASS homepage hero bounds "+width+"px");
     await context.close();
