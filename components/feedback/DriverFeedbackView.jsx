@@ -2,7 +2,7 @@
 
 import "../../app/driver-feedback.css";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import { fetchDriverScorecardStartupData, fetchWeeklyScorecardRows } from "../../lib/data/scorecardData";
 import { applyMetricOverrides, fetchMetricOverrides } from "../../lib/data/governanceV2";
@@ -84,6 +84,9 @@ export default function DriverFeedbackView({
   const [editedFor, setEditedFor] = useState("");
   const [editedMessage, setEditedMessage] = useState("");
   const [notice, setNotice] = useState("");
+  const [copiedKeys, setCopiedKeys] = useState(() => new Set());
+  const listRef = useRef(null);
+  const previewRef = useRef(null);
 
   const load = useLoad(async () => {
     const supabase = getSupabaseBrowserClient();
@@ -173,10 +176,17 @@ export default function DriverFeedbackView({
   const needData = drivers.filter((row) => row.displayScore == null).length;
   const onTrackCount = drivers.filter((row) => !row.issueCount && row.displayScore != null).length;
 
-  async function copyMessage(message, name) {
+  function revealMobilePanel(ref) {
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      window.requestAnimationFrame(() => ref.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+    }
+  }
+
+  async function copyMessage(message, name, key = "") {
     try {
       await copyToClipboard(message);
       setNotice("Copied message for " + name + ".");
+      if (key) setCopiedKeys((current) => new Set([...current, key]));
     } catch (error) {
       setNotice(error?.message || "Could not copy this message.");
     }
@@ -252,42 +262,47 @@ export default function DriverFeedbackView({
           </section>
 
           <div className="feedback-workspace">
-            <section className="feedback-list-card" aria-label="Drivers">
+            <section ref={listRef} className="feedback-list-card" aria-label="Drivers">
               <div className="feedback-list-head">
                 <div><h2>Driver messages</h2><p>{filtered.length} driver{filtered.length === 1 ? "" : "s"} in this view</p></div>
                 <button type="button" onClick={downloadMessages} disabled={!filtered.length}>↓ Export TXT</button>
               </div>
+              {notice && <p className="feedback-list-notice">{notice}</p>}
               <div className="feedback-list">
                 {filtered.length ? filtered.map((row) => {
                   const active = selectedRow && driverId(row) === driverId(selectedRow);
+                  const rowKey = period.key + "::" + driverId(row) + "::" + tone + "::" + detail;
+                  const copied = copiedKeys.has(rowKey);
                   return (
                     <div className={"feedback-driver" + (active ? " selected" : "")} key={driverId(row)}>
-                      <button type="button" className="feedback-driver-select" onClick={() => { setSelectedId(driverId(row)); setNotice(""); }}>
+                      <button type="button" className="feedback-driver-select" aria-pressed={Boolean(active)} onClick={() => { setSelectedId(driverId(row)); setNotice(""); revealMobilePanel(previewRef); }}>
                         <span className="feedback-driver-rank">#{row.rank}</span>
                         <span className="feedback-driver-info">
                           <strong>{driverName(row)}</strong>
-                          <small>{row.drivers?.trid || period.site} · {row.displayScore == null ? "Score unavailable" : row.issueCount ? row.issueCount + " to review" : "No flagged issues"}</small>
+                          <small><span className="feedback-driver-trid">{row.drivers?.trid || period.site} · </span>{row.displayScore == null ? "Score unavailable" : row.issueCount ? row.issueCount + " to review" : "No flagged issues"}</small>
                         </span>
                         <span className={"feedback-driver-score " + row.tier.cls}>
                           <b>{shownScore(row.displayScore)}</b>
                           <small>{row.tier.label}</small>
                         </span>
                       </button>
-                      <button type="button" className="feedback-quick-copy" onClick={() => copyMessage(messageFor(row), driverName(row))} aria-label={"Copy feedback for " + driverName(row)}>Copy</button>
+                      <button type="button" className={"feedback-quick-copy" + (copied ? " copied" : "")} onClick={() => copyMessage(messageFor(row), driverName(row), rowKey)} aria-label={(copied ? "Copied feedback for " : "Copy feedback for ") + driverName(row)} title={copied ? "Copied" : "Copy feedback"}>{copied ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>}<span>{copied ? "Copied" : "Copy"}</span></button>
                     </div>
                   );
                 }) : <p className="feedback-no-results">No drivers match these filters.</p>}
               </div>
             </section>
 
-            <section className="feedback-message-card" aria-label="Individual message preview">
+            <section ref={previewRef} className="feedback-message-card" aria-label="Individual message preview">
               {selectedRow ? (
                 <>
+                  <button type="button" className="feedback-back-list" onClick={() => revealMobilePanel(listRef)}>↑ Back to drivers</button>
                   <div className="feedback-message-head">
                     <div>
                       <span className="feedback-kicker">MESSAGE PREVIEW</span>
                       <h2>{driverName(selectedRow)}</h2>
                       <p>#{selectedRow.rank} · {period.weekLabel} · {period.site} · {selectedRow.tier.label}</p>
+                      <p className="feedback-preview-trid">TRID: {selectedRow.drivers?.trid || "—"}</p>
                     </div>
                     <span className={"feedback-issue-badge" + (selectedRow.issueCount ? " attention" : "")}>
                       {selectedRow.displayScore == null ? "Check data" : selectedRow.issueCount ? selectedRow.issueCount + " areas to review" : "On track"}
@@ -311,7 +326,7 @@ export default function DriverFeedbackView({
                     Generated from recorded values and scorecard point bands. Suggestions are coaching advice, not proof of a specific driving event.
                   </p>
                   <div className="feedback-actions">
-                    <button type="button" className="feedback-copy-main" onClick={() => copyMessage(draft, driverName(selectedRow))}>⧉ Copy message</button>
+                    <button type="button" className="feedback-copy-main" onClick={() => copyMessage(draft, driverName(selectedRow), draft === generated?.message ? selectedKey : "")}>⧉ Copy message</button>
                     <a className="feedback-share-main" href={`https://wa.me/?text=${encodeURIComponent(draft)}`} target="_blank" rel="noopener noreferrer">↗ Open WhatsApp</a>
                     <button type="button" onClick={() => { setEditedFor(""); setEditedMessage(""); }}>Reset text</button>
                   </div>
