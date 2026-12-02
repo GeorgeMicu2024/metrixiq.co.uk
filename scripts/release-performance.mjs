@@ -54,5 +54,16 @@ try{
   const report={method:"Five interleaved cold mobile runs per build, 4x CPU, 100ms latency, 200000 bytes/s down; external resources blocked. Local lab LCP, not real-user field data. gzip estimate is not transfer size.",samples,summary};
   writeFileSync("qa-artifacts/release-performance.json",JSON.stringify(report,null,2));
   console.log(JSON.stringify(summary,null,2));
-  // Evidence only; the existing source-size gate remains mandatory.
+  // Enforce delivered performance independently from the existing source budget.
+  // Targets retain a substantial improvement over the pinned production build.
+  const previous=summary.baseline, current=summary.candidate;
+  assert.ok(current.cssDecoded<=70000 && current.cssDecoded<=previous.cssDecoded*.80,
+    "Release decoded CSS budget exceeded");
+  assert.ok(current.cssEncoded<=15000 && current.cssEncoded<=previous.cssEncoded*.85,
+    "Release encoded CSS budget exceeded");
+  assert.ok(current.cssTransfer<=16000 && current.cssTransfer<=previous.cssTransfer*.85,
+    "Release CSS network transfer budget exceeded");
+  assert.ok(current.lcpMs<=1500 && current.lcpMs<=previous.lcpMs*1.05,
+    "Release mobile LCP regression outside 5% laboratory noise tolerance");
+  console.log("PASS measured CSS transfer and mobile LCP regression budgets");
 }finally{await browser.close();}
