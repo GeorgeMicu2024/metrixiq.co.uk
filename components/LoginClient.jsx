@@ -192,6 +192,11 @@ export default function LoginClient() {
   async function social(provider) {
     setError("");
     setNotice("");
+    // Do not navigate to a disabled provider on the isolated staging project.
+    if (provider === "google" && process.env.NEXT_PUBLIC_SUPABASE_URL === "https://hsbxqiuvciwalxogqceb.supabase.co") {
+      setError("Google sign-in is not configured in this test environment. Use a dedicated staging email and password.");
+      return;
+    }
     setBusy(true);
     try {
       const supabase = getSupabaseBrowserClient();
