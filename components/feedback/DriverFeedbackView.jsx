@@ -84,7 +84,7 @@ export default function DriverFeedbackView({
   const [editedFor, setEditedFor] = useState("");
   const [editedMessage, setEditedMessage] = useState("");
   const [notice, setNotice] = useState("");
-  const [copiedKey, setCopiedKey] = useState("");
+  const [copiedKeys, setCopiedKeys] = useState(() => new Set());
   const listRef = useRef(null);
   const previewRef = useRef(null);
 
@@ -186,7 +186,7 @@ export default function DriverFeedbackView({
     try {
       await copyToClipboard(message);
       setNotice("Copied message for " + name + ".");
-      if (key) setCopiedKey(key);
+      if (key) setCopiedKeys((current) => new Set([...current, key]));
     } catch (error) {
       setNotice(error?.message || "Could not copy this message.");
     }
@@ -267,11 +267,12 @@ export default function DriverFeedbackView({
                 <div><h2>Driver messages</h2><p>{filtered.length} driver{filtered.length === 1 ? "" : "s"} in this view</p></div>
                 <button type="button" onClick={downloadMessages} disabled={!filtered.length}>↓ Export TXT</button>
               </div>
+              {notice && <p className="feedback-list-notice">{notice}</p>}
               <div className="feedback-list">
                 {filtered.length ? filtered.map((row) => {
                   const active = selectedRow && driverId(row) === driverId(selectedRow);
                   const rowKey = period.key + "::" + driverId(row) + "::" + tone + "::" + detail;
-                  const copied = copiedKey === rowKey;
+                  const copied = copiedKeys.has(rowKey);
                   return (
                     <div className={"feedback-driver" + (active ? " selected" : "")} key={driverId(row)}>
                       <button type="button" className="feedback-driver-select" aria-pressed={Boolean(active)} onClick={() => { setSelectedId(driverId(row)); setNotice(""); revealMobilePanel(previewRef); }}>
@@ -325,7 +326,7 @@ export default function DriverFeedbackView({
                     Generated from recorded values and scorecard point bands. Suggestions are coaching advice, not proof of a specific driving event.
                   </p>
                   <div className="feedback-actions">
-                    <button type="button" className="feedback-copy-main" onClick={() => copyMessage(draft, driverName(selectedRow), selectedKey)}>⧉ Copy message</button>
+                    <button type="button" className="feedback-copy-main" onClick={() => copyMessage(draft, driverName(selectedRow), draft === generated?.message ? selectedKey : "")}>⧉ Copy message</button>
                     <a className="feedback-share-main" href={`https://wa.me/?text=${encodeURIComponent(draft)}`} target="_blank" rel="noopener noreferrer">↗ Open WhatsApp</a>
                     <button type="button" onClick={() => { setEditedFor(""); setEditedMessage(""); }}>Reset text</button>
                   </div>
