@@ -11,7 +11,7 @@ export function BillingProView({ access, organizationId, onAccessChanged, platfo
   const [error, setError] = useState("");
   const [cycle, setCycle] = useState("month");
 
-  const isolatedStaging = process.env.NEXT_PUBLIC_SUPABASE_URL === "https://hsbxqiuvciwalxogqceb.supabase.co";
+  const isolatedStaging = process.env.NEXT_PUBLIC_VERCEL_ENV === "preview";
   const trialDays = daysLeft(access?.trial_ends_at);
   const effectivePlan = platformAdmin ? "full" : String(access?.effective_plan || "free");
   const status = platformAdmin ? "active" : String(access?.subscription_status || "free");
@@ -122,7 +122,7 @@ export function BillingProView({ access, organizationId, onAccessChanged, platfo
         </div>
       </div>
 
-      {isolatedStaging && <div className="mx3-staging-notice" role="status"><b>Staging billing preview</b><span>Plan comparison and trial controls are available. Stripe checkout and customer portal are intentionally disabled until an isolated test-mode payment integration is configured.</span></div>}
+      {isolatedStaging && <div className="mx3-staging-notice" role="status"><b>Non-production billing preview</b><span>Plan comparison and trial controls are available. Stripe checkout and customer portal are intentionally disabled until an isolated test-mode payment integration is configured.</span></div>}
       <section className="saas-current-plan">
         <div>
           <span>CURRENT ACCESS</span>
@@ -180,7 +180,7 @@ export function BillingProView({ access, organizationId, onAccessChanged, platfo
               ) : plan.key === "free" ? (
                 <button className="saas-secondary wide" disabled>Free access</button>
               ) : isolatedStaging ? (
-                <button className="saas-secondary wide" disabled>Checkout unavailable in Staging</button>
+                <button className="saas-secondary wide" disabled>Checkout unavailable in Preview</button>
               ) : hasStripeSubscription ? (
                 <button className="saas-primary wide" disabled={Boolean(busy)} onClick={openPortal}>
                   Manage in Stripe
