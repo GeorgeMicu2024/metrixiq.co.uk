@@ -1700,8 +1700,8 @@
 .mk-network-strip>div:first-child>small{font-size:6px!important}
 .mk-network-logos{grid-template-columns:repeat(8,1fr)!important}
 .carrier-logo{
-  height:43px!important;
-  min-height:43px!important;
+  height:48px!important;
+  min-height:48px!important;
   padding:0 11px!important;
 }
 .mk-network-callout{
