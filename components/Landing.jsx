@@ -47,18 +47,6 @@ function CarrierLogo({kind,name}){
   return <span className="carrier-logo carrier-yodel" aria-label={name}><strong>YODEL</strong></span>;
 }
 
-function DashboardPreview(){
-  const rows=[["1","Driver 001","978"],["2","Driver 002","965"],["3","Driver 003","960"],["4","Driver 004","958"],["5","Driver 005","955"]];
-  return <div className="mk-dashboard">
-    <aside><div className="mk-mini-logo"><span>▥</span> MetrixIQ</div>{["Dashboard","Drivers","Performance","Scorecards","IADC / DWC","POD","DCR","Concessions","Reports","Settings"].map((x,i)=><div className={i===0?"on":""} key={x}>{x}</div>)}</aside>
-    <section>
-      <div className="mk-dash-head"><div><small>Performance Overview</small><b>Live insights across your fleet</b></div><div><span>Last 7 days⌄</span><span>All Sites⌄</span></div></div>
-      <div className="mk-kpis">{[["Fleet Index","92.4","↑ 2.1%"],["eMentor","821","↑ 12"],["DCR","96.3%","↑ 1.8%"],["IADC","87.1%","↑ 3.4%"]].map(x=><article key={x[0]}><small>{x[0]}</small><strong>{x[1]}</strong><em>{x[2]}</em></article>)}</div>
-      <div className="mk-dash-grid"><article><div className="mk-card-title">Fleet Performance Trend <span>Last 7 days⌄</span></div><svg viewBox="0 0 500 190" preserveAspectRatio="none" aria-hidden="true"><path d="M0 132 C45 120 80 136 120 110 S190 105 225 94 S300 88 345 72 S420 79 500 62" fill="none" stroke="#35d78c" strokeWidth="4"/><path d="M0 132 C45 120 80 136 120 110 S190 105 225 94 S300 88 345 72 S420 79 500 62 L500 190 L0 190Z" fill="url(#area)" opacity=".32"/><defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#35d78c"/><stop offset="1" stopColor="#fff"/></linearGradient></defs></svg><div className="mk-days"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span></div></article><article><div className="mk-card-title">Top Performers <span>View all</span></div><div className="mk-leaders">{rows.map(r=><div key={r[0]}><i>{r[0]}</i><span>{r[1]}</span><b>{r[2]}</b></div>)}</div></article></div>
-    </section>
-  </div>
-}
-
 function HeroDashboardPreview(){
   const metrics=[
     ["♟","Active Drivers","611","Current scope","blue"],
@@ -109,23 +97,11 @@ function HeroDashboardPreview(){
   </div>
 }
 
-function HeroSignals(){
-  return <div className="mk-hero-signals" aria-hidden="true">
-    <article className="signal-card signal-a"><span>DRIVER SCORE</span><strong>Great</strong><i>↑ weekly trend</i></article>
-    <article className="signal-card signal-b"><span>COMPLIANCE</span><strong>96.3%</strong><i>+1.8%</i></article>
-    <article className="signal-card signal-c"><span>COACHING</span><strong>3 priorities</strong><i>Ready for review</i></article>
-    <svg className="signal-network" viewBox="0 0 260 190">
-      <path d="M18 142 C52 112 72 126 103 91 S160 74 190 54 S229 50 246 26" fill="none" stroke="#43e39a" strokeWidth="3"/>
-      <circle cx="18" cy="142" r="6" fill="#43e39a"/><circle cx="103" cy="91" r="6" fill="#43e39a"/><circle cx="190" cy="54" r="6" fill="#43e39a"/><circle cx="246" cy="26" r="6" fill="#43e39a"/>
-    </svg>
-  </div>
-}
-
 export default function Landing(){
  const plans=PLAN_CATALOG;
  const planPrice=(plan)=>formatPlanPrice(plan,"month");
  return <main className="marketing mk-home">
-  <header className="mk-header"><Link href="/"><Brand inverse/></Link><nav><a href="#features">Features</a><Link href="/solutions">Solutions</Link><a href="#pricing">Pricing</a><Link href="/resources">Resources</Link><Link href="/about">About</Link></nav><div><LandingAuthTrigger mode="signin" fallbackHref="/login" ctaLocation="homepage_header">Sign in</LandingAuthTrigger><LandingAuthTrigger className="mk-get" mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_header">Start 7-Day Free Trial <b>→</b></LandingAuthTrigger></div></header>
+  <header className="mk-header"><Link href="/"><Brand inverse/></Link><nav><a href="#features">Features</a><Link href="/solutions">Solutions</Link><Link href="/pricing">Pricing</Link><Link href="/resources">Resources</Link><Link href="/about">About</Link></nav><div><LandingAuthTrigger mode="signin" fallbackHref="/login" ctaLocation="homepage_header">Sign in</LandingAuthTrigger><LandingAuthTrigger className="mk-get" mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_header">Start 7-Day Free Trial <b>→</b></LandingAuthTrigger></div></header>
 
   <section className="mk-hero">
     <img
@@ -139,10 +115,10 @@ export default function Landing(){
     <div className="mk-hero-bg"/>
     <div className="mk-hero-amazon-sign" aria-hidden="true"><b>amazon</b><i>⌣</i></div>
     <div className="mk-hero-copy">
-      <span>FLEET OPERATIONS INTELLIGENCE</span>
+      <span>FLEET &amp; DRIVER PERFORMANCE SOFTWARE</span>
       <h1>Turn fleet data into <em>clear action.</em></h1>
       <p>Scorecards, compliance, coaching and multi-site performance in one powerful platform. Give your teams the insights they need to drive safer, more efficient operations.</p>
-      <div className="mk-actions"><LandingAuthTrigger mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_hero">Start 7-Day Free Trial <b>→</b></LandingAuthTrigger><a href="#pricing">View Pricing</a></div>
+      <div className="mk-actions"><LandingAuthTrigger mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_hero">Start 7-Day Free Trial <b>→</b></LandingAuthTrigger><a href="#pricing">View Pricing</a><a className="mk-how-link" href="#how-it-works">See how it works</a></div>
       <div className="mk-benefits mk-trial-benefits">
         <span><i>✓</i><b>No card required</b></span>
         <span><i>✓</i><b>Full platform access for 7 days</b></span>
@@ -178,7 +154,7 @@ export default function Landing(){
     <div className="mk-dashboard-wrap mk-dashboard-wrap-live"><HeroDashboardPreview/></div>
   </section>
 
-  <section className="mk-flow mk-flow-compact">
+  <section id="how-it-works" className="mk-flow mk-flow-compact">
     <div className="mk-flow-compact-title"><span>HOW IT WORKS</span><h2>From report to action.</h2></div>
     <div className="mk-flow-grid">
       {[["01","Import","Bring reports in."],["02","Match","Keep identity consistent."],["03","Analyse","Find trends and exceptions."],["04","Act","Coach and follow up."]].map(x=><article key={x[0]}><b>{x[0]}</b><i/><h3>{x[1]}</h3><p>{x[2]}</p></article>)}
@@ -186,11 +162,15 @@ export default function Landing(){
   </section>
 
   <section className="mk-solution-links mk-solutions-compact">
-    <div className="mk-feature-intro compact"><span>TOP USE CASES</span><h2>Three workflows that cover the core operation.</h2></div>
+    <div className="mk-feature-intro compact"><span>EXPLORE SOLUTIONS</span><h2>Three workflows that cover the core operation.</h2></div>
     <div className="mk-solution-links-grid">{solutionLinks.slice(0,3).map(([href,title,body],index)=><Link href={href} key={href}><i>{String(index+1).padStart(2,"0")}</i><b>{title}</b><p>{body}</p><span>Explore →</span></Link>)}</div>
-    <div className="mk-compact-more"><Link href="/use-cases">View all use cases →</Link></div>
+    <div className="mk-compact-more"><Link href="/use-cases">Explore all use cases →</Link></div>
   </section>
 
+  <section className="mk-qa-resources" aria-label="Operations resources">
+    <div><span>OPERATIONS RESOURCES</span><h2>Practical guidance for delivery teams.</h2><p>Explore scorecard, compliance and operational reporting guides.</p></div>
+    <Link href="/resources">Browse resources →</Link>
+  </section>
   <section id="faq" className="mk-faq mk-faq-compact">
     <div className="mk-feature-intro compact"><span>FAQ</span><h2>Quick answers.</h2></div>
     <div className="mk-faq-grid">{faqs.slice(0,3).map(([q,a])=><details key={q}><summary>{q}<span>＋</span></summary><p>{a}</p></details>)}</div>

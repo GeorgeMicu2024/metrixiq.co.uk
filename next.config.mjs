@@ -1,3 +1,14 @@
+// Enforce environment separation for every Vercel build, including release previews.
+if (process.env.VERCEL) {
+  const expected = process.env.VERCEL_ENV === "production"
+    ? "https://bbljkuwfejslsqoqqwzh.supabase.co"
+    : process.env.VERCEL_ENV === "preview"
+      ? "https://hsbxqiuvciwalxogqceb.supabase.co"
+      : null;
+  if (!expected || process.env.NEXT_PUBLIC_SUPABASE_URL !== expected) {
+    throw new Error("MetrixIQ deployment requires the database assigned to its environment.");
+  }
+}
 /** @type {import('next').NextConfig} */
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },

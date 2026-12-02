@@ -199,6 +199,12 @@ export default function LandingAuthModal() {
 
   async function google() {
     if (busy || googleBusy) return;
+    // Isolated staging has no Google OAuth credentials.
+    if (process.env.NEXT_PUBLIC_SUPABASE_URL === "https://hsbxqiuvciwalxogqceb.supabase.co") {
+      setIsError(true);
+      setMessage("Google sign-in is not configured in this test environment. Use a dedicated staging email and password.");
+      return;
+    }
     setMessage("");
     setIsError(false);
     setGoogleBusy(true);

@@ -31,7 +31,7 @@ test("homepage and About page define MetrixIQ as fleet and driver performance so
 
   assert.ok(home.includes('title: "Fleet & Driver Performance Software"'));
   assert.ok(home.includes("MetrixIQ is fleet and driver performance software for delivery operations."));
-  assert.ok(landing.includes("FLEET & DRIVER PERFORMANCE SOFTWARE"));
+  assert.ok(landing.includes("FLEET &amp; DRIVER PERFORMANCE SOFTWARE"));
   assert.ok(about.includes('title: "About MetrixIQ Fleet Performance Software"'));
   assert.ok(about.includes("MetrixIQ is fleet and driver performance software for delivery operations."));
 });

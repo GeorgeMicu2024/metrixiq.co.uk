@@ -343,7 +343,8 @@ test("Driver Scorecards supports persisted Excel-style column resizing and densi
   assert.ok(view.includes("Reset columns"));
   assert.ok(view.includes("Compact"));
   assert.ok(view.includes("Comfortable"));
-  assert.ok(view.includes('minWidth: "100%"'));
+  assert.ok(view.includes('width: "100%"'));
+  assert.ok(view.includes('minWidth: `${scorecardTableWidth}px`'));
   assert.ok(view.includes("scorecardTableWidth"));
 
   assert.ok(css.includes(".scorex3-column-resizer"));
@@ -470,7 +471,7 @@ test("Driver rank ties are deterministic and missing FICO ranks after known FICO
   ]);
   const view = read("components/scorecards/DriverScorecardsV22.jsx");
   assert.match(view, /import \{ compareDriverScorecardRank(?:,\s*\w+)* \} from/);
-  assert.equal((view.match(/\\.sort\\(compareDriverScorecardRank\\)/g) || []).length, 2);
+  assert.equal((view.match(/\.sort\(compareDriverScorecardRank\)/g) || []).length, 2);
   assert.equal((view.match(/compareDriverScorecardRank/g) || []).length, 5);
 });
 

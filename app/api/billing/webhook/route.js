@@ -75,6 +75,9 @@ async function syncSubscription(admin, subscription) {
 }
 
 export async function POST(request) {
+  if (process.env.VERCEL_ENV === "preview") {
+    return Response.json({ error: "Stripe webhook actions are disabled in non-production previews until a test integration is configured." }, { status: 503 });
+  }
   const stripe = getStripe();
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
 

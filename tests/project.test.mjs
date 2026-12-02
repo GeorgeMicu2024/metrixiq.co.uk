@@ -469,7 +469,8 @@ test("persistence delegates driver metric repository access", () => {
 
   assert.equal(persistence.includes('.from("driver_metrics")'), false);
   assert.ok(persistence.includes("fetchExistingMetricRows"));
-  assert.ok(persistence.includes("upsertDriverMetricRows"));
+  assert.ok(persistence.includes("persistVerifiedMetricRows"));
+  assert.ok(read("lib/persistence/importMetricRows.js").includes("upsertDriverMetricRows"));
   assert.ok(repository.includes("export async function fetchExistingMetricRows"));
   assert.ok(repository.includes("export async function upsertDriverMetricRows"));
 });
@@ -1049,7 +1050,8 @@ test("scorecard UI delegates data access to the data layer", () => {
 
   assert.equal(scorecards.includes('.from("site_scorecards")'), false);
   assert.equal(scorecards.includes('.from("driver_metrics")'), false);
-  assert.ok(scorecards.includes("fetchSiteScorecardData"));
+  assert.ok(scorecards.includes("fetchSiteCards"));
+  assert.ok(data.includes("export async function fetchSiteCards"));
   assert.ok(scorecards.includes("fetchDriverScorecardData"));
   assert.ok(data.includes("export async function fetchSiteScorecardData"));
   assert.ok(data.includes("export async function fetchDriverScorecardData"));
@@ -1223,7 +1225,8 @@ test("product views are split by responsibility", () => {
   assert.ok(professional.includes('from "./performance/PerformanceView"'));
   assert.ok(performance.includes("export default function PerformanceView"));
   assert.ok(drivers.includes("export default function DriverDirectoryView"));
-  assert.ok(dashboard.includes('./performance/PerformanceView'));
+  assert.ok(dashboard.includes('./feedback/DriverFeedbackView'));
+  assert.ok(dashboard.includes('case "performance": view = <DriverFeedbackView'));
   assert.ok(dashboard.includes('./drivers/DriverDirectoryView'));
   assert.equal(performance.includes("export function ProConcessionsView"), false);
   assert.equal(performance.includes("export function ProMentorView"), false);

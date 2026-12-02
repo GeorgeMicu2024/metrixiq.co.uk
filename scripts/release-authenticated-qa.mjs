@@ -1,0 +1,249 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { chromium } from "playwright";
+import { createClient } from "@supabase/supabase-js";
+
+// No accounts are created and no privileged keys are accepted by this harness.
+// Use separately provisioned, temporary synthetic staging manager and viewer accounts.
+const local = process.env.METRIXIQ_QA_DISPOSABLE_LOCAL === "yes";
+const staging = local ? "http://127.0.0.1:54321" : "https://hsbxqiuvciwalxogqceb.supabase.co";
+const origin = "http://127.0.0.1:3000";
+assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL, staging, "Staging only");
+assert.equal(process.env.METRIXIQ_QA_SYNTHETIC_ONLY, "yes", "Explicit synthetic fixture confirmation required");
+const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+assert.ok(key?.startsWith("sb_publishable_") || (local && /^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(key || "")), "An isolated publishable or local anon key is required");
+assert.ok(!process.env.STRIPE_SECRET_KEY, "Do not supply Stripe credentials to this suite");
+assert.ok(!process.env.SUPABASE_SERVICE_ROLE_KEY, "No service role in this suite");
+const required = name => {
+  const value=process.env[name];
+  assert.ok(value, "Missing fixture configuration: "+name);
+  return value;
+};
+const fixtures = ["MANAGER","VIEWER"].map(role=>({
+  role, email:required("QA_"+role+"_EMAIL"), password:required("QA_"+role+"_PASSWORD"),
+  org:required("QA_"+role+"_ORGANIZATION_ID"),
+}));
+assert.notEqual(fixtures[0].org, fixtures[1].org, "Independent synthetic tenants required");
+assert.notEqual(fixtures[0].email, fixtures[1].email);
+for(const f of fixtures){
+  assert.match(f.email,/^metrixiq-qa[+.-][a-z0-9+.-]+@/i,"Dedicated QA account required");
+  assert.match(f.org,/^[0-9a-f-]{36}$/i);
+}
+const browser = await chromium.launch({headless:true});
+try {
+  for(const fixture of fixtures){
+    const client=createClient(staging,key,{auth:{persistSession:false,autoRefreshToken:false}});
+    const {data:auth,error:signInError}=await client.auth.signInWithPassword({email:fixture.email,password:fixture.password});
+    assert.ok(!signInError && auth.user,"Fixture authentication failed: "+fixture.role);
+    try{
+      const {data:membership,error:membershipError}=await client.from("organization_members").select("role").eq("organization_id",fixture.org).eq("user_id",auth.user.id).single();
+      assert.ok(!membershipError && membership,"Missing synthetic membership");
+      assert.equal(membership.role,fixture.role.toLowerCase());
+      const own=await client.from("organizations").select("id,name,onboarding_completed").eq("id",fixture.org).single();
+      assert.ok(!own.error && own.data,"Own tenant must be readable");
+      assert.match(own.data.name,/^MetrixIQ QA\b/i,"Synthetic organization required");
+      assert.equal(own.data.onboarding_completed,true,"Fixture onboarding must be completed before QA");
+      const other=fixtures.find(f=>f.role!==fixture.role);
+      const foreign=await client.from("organizations").select("id").eq("id",other.org);
+      assert.ok(!foreign.error && foreign.data.length===0,"Cross-tenant RLS violation");
+      const deniedAdmin=await client.rpc("admin_list_accounts");
+      assert.ok(deniedAdmin.error,"Ordinary user must not read the platform account directory");
+      const permissions=await client.rpc("get_my_effective_permissions",{p_organization_id:fixture.org});
+      assert.ok(!permissions.error && permissions.data,"Effective permissions must resolve");
+      if(fixture.role==="VIEWER") { assert.equal(permissions.data.view_billing,false,"Viewer fixture must not manage billing"); assert.equal(permissions.data.manage_imports,false,"Viewer fixture must not manage imports"); }
+      for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+        const context=await browser.newContext({viewport});
+        const errors=[];
+        try{
+          await context.route("**/*",route=>{
+            const url=new URL(route.request().url());
+            // No calls to production, third-party AI, or external payment systems.
+            if(url.origin===origin && /^\/api\/(?:billing|ai)(?:\/|$)/.test(url.pathname)) return route.abort();
+            return url.origin===origin||url.origin===staging?route.continue():route.abort();
+          });
+          await context.addInitScript(org=>localStorage.setItem("metrixiq.organizationId",org),fixture.org);
+          const page=await context.newPage();
+          page.on("pageerror",error=>errors.push(error.name));
+          await page.goto(origin+"/login");
+          await page.getByLabel("Email",{exact:true}).fill(fixture.email);
+          await page.getByLabel("Password",{exact:true}).fill(fixture.password);
+          await page.locator("button.submit-btn").click();
+          await page.waitForURL(url=>url.pathname==="/app"||url.pathname==="/app/",{timeout:30000});
+          await page.locator(".app-shell.mx2-shell").waitFor({timeout:30000});
+          const dimensions=await page.evaluate(()=>({window:innerWidth,document:document.documentElement.scrollWidth}));
+          assert.ok(dimensions.document<=dimensions.window+2,"Authenticated shell horizontal overflow");
+          if(viewport.width<600) await page.getByRole("button",{name:"Toggle navigation"}).click();
+          assert.equal(await page.locator(".sidebar").getByText("Super Admin",{exact:true}).count(),0,"Ordinary fixtures must not see Super Admin");
+          // Open the collapsed administration group before checking visibility.
+          const adminGroup=page.locator(".app-nav .nav-group-toggle").filter({hasText:"ADMINISTRATION"});
+          if(await adminGroup.count() && await adminGroup.getAttribute("aria-expanded")==="false") await adminGroup.click();
+          assert.equal(await page.locator(".app-nav").getByText("Super Admin",{exact:true}).count(),0);
+          if(fixture.role==="VIEWER"){
+            assert.equal(await page.locator(".app-nav").getByText("Plans & Billing",{exact:true}).count(),0);
+          }
+          // Direct URL requests must not bypass sidebar permissions.
+          for(const id of ["admin","ai-lab",...(fixture.role==="VIEWER"?["billing","imports"]:[])]){
+            await page.goto(origin+"/app?view="+id);
+            await page.locator(".app-shell.mx2-shell").waitFor({timeout:30000});
+            await page.locator("main[data-mx-module]").waitFor();
+            assert.notEqual(await page.locator("main[data-mx-module]").getAttribute("data-mx-module"),id,"Unauthorized direct module access: "+id);
+          }
+          if(fixture.role==="MANAGER"){
+            assert.equal(permissions.data.manage_imports,true,"Manager fixture must have import permission");
+            assert.equal(permissions.data.view_scorecards,true,"Manager fixture must have scorecard permission");
+            assert.equal(permissions.data.view_reports,true,"Manager fixture must have report permission");
+            assert.equal(permissions.data.view_billing,true,"Manager fixture must have billing permission");
+            for(const id of ["imports","site-scorecards","driver-scorecards","intelligence","billing","reports"]){
+              await page.goto(origin+"/app?view="+id);
+              await page.locator("main[data-mx-module='"+id+"']").waitFor({timeout:30000});
+              if(id==="imports"){
+                // Exercise the actual loaded component, not just the routing shell.
+                const main=page.locator("main[data-mx-module='imports']");
+                await main.getByRole("heading",{name:"Smart Data Ingestion",exact:true}).waitFor({timeout:30000});
+                const before=await client.from("imports").select("id",{count:"exact",head:true}).eq("organization_id",fixture.org);
+                assert.ok(!before.error,"Import history must be accessible");
+                const chooserPromise=page.waitForEvent("filechooser");
+                await main.getByRole("button",{name:"Add files",exact:true}).click();
+                const chooser=await chooserPromise;
+                const name="MetrixIQ-QA-unsupported.csv";
+                await chooser.setFiles({name,mimeType:"text/csv",buffer:Buffer.from("unknown_column,unrelated_value\nsynthetic,123\n")});
+                await main.locator(".importv2-file-list").getByText(name,{exact:true}).waitFor();
+                const analyse=main.getByRole("button",{name:"Analyse queue",exact:true});
+                await analyse.click();
+                await main.getByText("No supported report structure was detected in the selected files.",{exact:false}).waitFor({timeout:30000});
+                assert.equal(await main.getByRole("button",{name:"Save approved files",exact:true}).count(),0,"Unsupported file must not enter approval");
+                await main.getByRole("button",{name:"Clear",exact:true}).click();
+                assert.equal(await main.locator(".importv2-file-list").getByText(name,{exact:true}).count(),0);
+                await main.getByRole("button",{name:"History & Rollback",exact:true}).click();
+                await main.getByRole("heading",{name:"Import history",exact:true}).waitFor();
+                await main.getByRole("button",{name:"Refresh",exact:true}).click();
+                const after=await client.from("imports").select("id",{count:"exact",head:true}).eq("organization_id",fixture.org);
+                assert.ok(!after.error);
+                assert.equal(after.count,before.count,"Rejected synthetic import must not create a persisted record");
+                console.log("PASS import chooser, rejection, clear, history, refresh and no persisted write "+viewport.width+"px");
+                // A valid weekly IADC report exercises the genuine parser and persistence path.
+                // Distinct synthetic drivers/sites on the two viewports detect cross-site routing errors.
+                const site=viewport.width===1440?"DZM1":"DLS4";
+                const trid=viewport.width===1440?"A1QATEST000001":"A1QATEST000002";
+                const validName="UK-QA-"+site+"-Week48-IADC.csv";
+                await main.getByRole("button",{name:"Import Queue",exact:true}).click();
+                await main.locator('input[type="file"]').setInputFiles({
+                  name:validName,mimeType:"text/csv",
+                  buffer:Buffer.from("Transporter ID,Driver Name,IADC\n"+trid+",Synthetic Test Driver,85%\n")
+                });
+                await main.locator(".importv2-file-list").getByText(validName,{exact:true}).waitFor();
+                await main.getByRole("button",{name:"Analyse queue",exact:true}).click();
+                await main.getByRole("heading",{name:"Analysis preview",exact:true}).waitFor({timeout:30000});
+                const preSave=await client.from("imports").select("id",{count:"exact",head:true}).eq("organization_id",fixture.org).eq("file_name",validName);
+                assert.ok(!preSave.error);
+                assert.equal(preSave.count,0,"Analysis must not persist the report");
+                await main.getByRole("button",{name:"Save approved files",exact:true}).click();
+                await main.getByText(/Saved \d+ metric \/ daily records/).waitFor({timeout:60000});
+                const record=await client.from("imports").select("id,site").eq("organization_id",fixture.org).eq("file_name",validName).single();
+                assert.ok(!record.error && record.data,"Approved import must persist exactly one record");
+                assert.equal(record.data.site,site,"Import must be routed to the detected station");
+                const driver=await client.from("drivers").select("id,site").eq("organization_id",fixture.org).eq("trid",trid).single();
+                assert.ok(!driver.error && driver.data,"Synthetic driver must be persisted");
+                assert.equal(driver.data.site,site);
+                const metric=await client.from("driver_metrics").select("iadc,site").eq("organization_id",fixture.org).eq("driver_id",driver.data.id).eq("site",site);
+                assert.ok(!metric.error && metric.data.some(row=>Number(row.iadc)===85),"Expected IADC metric must persist at the correct site");
+                const cross=await client.from("driver_metrics").select("id").eq("organization_id",fixture.org).eq("driver_id",driver.data.id).neq("site",site);
+                assert.ok(!cross.error && cross.data.length===0,"Imported metric must not leak to another site");
+                console.log("PASS valid IADC analyse, approve, persist and site isolation "+site+" "+viewport.width+"px");
+
+              }
+              if(id==="reports"){
+                const main=page.locator("main[data-mx-module='reports']");
+                await main.getByRole("heading",{name:"Management Reporting",exact:true}).waitFor({timeout:30000});
+                const site=viewport.width===1440?"DZM1":"DLS4";
+                const trid=viewport.width===1440?"A1QATEST000001":"A1QATEST000002";
+                const otherTrid=viewport.width===1440?"A1QATEST000002":"A1QATEST000001";
+                const filter=page.getByLabel("Filter workspace by site",{exact:true});
+                await filter.locator("option[value='"+site+"']").waitFor({state:"attached"});
+                await filter.selectOption(site);
+                const week=main.locator(".reportv5-filter-grid select").first();
+                await week.locator("option[value='W48'],option").filter({hasText:/^W48$/}).first().waitFor({state:"attached",timeout:30000});
+                await week.selectOption({label:"W48"});
+                await main.getByRole("button",{name:"Generate report",exact:true}).click();
+                await main.locator(".reportv5-preview").waitFor({timeout:30000});
+                const filePromise=page.waitForEvent("download");
+                await main.getByRole("button",{name:"Export CSV",exact:true}).first().click();
+                const file=await filePromise;
+                assert.match(file.suggestedFilename(),new RegExp("^metrixiq-"+site+"-W48-management-pack\\.csv$","i"));
+                const csv=await readFile(await file.path(),"utf8");
+                assert.ok(csv.includes("driver_scorecard")&&csv.includes(trid),"Export must contain the stored synthetic driver");
+                assert.ok(!csv.includes(otherTrid),"CSV export must exclude the other station");
+                await main.getByRole("button",{name:"Save snapshot",exact:true}).click();
+                await main.getByText("Report snapshot saved to MetrixIQ history.",{exact:true}).waitFor({timeout:30000});
+                await main.getByRole("button",{name:"Saved Reports",exact:true}).click();
+                await main.getByRole("button").filter({hasText:site+" W48 Management Pack"}).first().click();
+                await main.getByText("Saved report snapshot loaded.",{exact:true}).waitFor();
+                await main.locator(".reportv5-preview").waitFor();
+                await page.evaluate(()=>{window.__qaPrintCalls=0;window.print=()=>{window.__qaPrintCalls++}});
+                await main.getByRole("button",{name:"Print / Save PDF",exact:true}).first().click();
+                assert.equal(await page.evaluate(()=>window.__qaPrintCalls),1,"Print control must call browser print");
+                console.log("PASS report CSV contents, station isolation, saved snapshot and print action "+site+" "+viewport.width+"px");
+              }
+              await page.getByRole("button",{name:"Return to overview"}).click();
+              await page.locator("main[data-mx-module='dashboard']").waitFor({timeout:30000});
+              console.log("PASS manager route "+id+" "+viewport.width+"px");
+            }
+          }
+          assert.deepEqual(errors,[],"Authenticated runtime errors");
+          console.log("PASS authenticated "+fixture.role+" "+viewport.width+"px: shell, overflow, no Super Admin");
+        }finally{await context.close();}
+      }
+      console.log("PASS "+fixture.role+": own tenant, cross-tenant RLS, effective permissions");
+    }finally{await client.auth.signOut();}
+  }
+
+  if(local){
+    const email=required("QA_ADMIN_EMAIL");
+    const password=required("QA_ADMIN_PASSWORD");
+    const org=required("QA_ADMIN_ORGANIZATION_ID");
+    assert.match(email,/^metrixiq-qa[+.-][a-z0-9+.-]+@/i);
+    assert.ok(fixtures.every(f=>f.org!==org&&f.email!==email));
+    const client=createClient(staging,key,{auth:{persistSession:false,autoRefreshToken:false}});
+    const auth=await client.auth.signInWithPassword({email,password});
+    assert.ok(!auth.error&&auth.data.user,"Local super admin authentication failed");
+    try{
+      const accounts=await client.rpc("admin_list_accounts");
+      assert.ok(!accounts.error&&Array.isArray(accounts.data),"Super admin directory RPC must succeed");
+      for(const f of fixtures)assert.ok(accounts.data.some(row=>row.email===f.email),"Synthetic account missing from privileged directory");
+      for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+        const context=await browser.newContext({viewport});
+        const errors=[];
+        try{
+          await context.route("**/*",route=>{
+            const url=new URL(route.request().url());
+            if(url.origin===origin&&/^\/api\/(?:billing|ai|admin)(?:\/|$)/.test(url.pathname))return route.abort();
+            return url.origin===origin||url.origin===staging?route.continue():route.abort();
+          });
+          await context.addInitScript(id=>localStorage.setItem("metrixiq.organizationId",id),org);
+          const page=await context.newPage();
+          page.on("pageerror",error=>errors.push(error.name));
+          await page.goto(origin+"/login");
+          await page.getByLabel("Email",{exact:true}).fill(email);
+          await page.getByLabel("Password",{exact:true}).fill(password);
+          await page.locator("button.submit-btn").click();
+          await page.waitForURL(url=>url.pathname==="/app"||url.pathname==="/app/",{timeout:30000});
+          await page.goto(origin+"/app?view=admin");
+          const main=page.locator("main[data-mx-module='admin']");
+          await main.getByRole("heading",{name:"Super Admin · Platform Monitor",exact:true}).waitFor({timeout:30000});
+          const search=main.getByLabel("Search platform accounts",{exact:true});
+          await search.fill(fixtures[0].email);
+          await main.getByRole("status").filter({hasText:/1 matching accounts/}).waitFor({timeout:30000});
+          await main.getByRole("button",{name:"Clear filters",exact:true}).click();
+          await search.fill("no-such-synthetic-account-qa");
+          await main.getByRole("status").filter({hasText:/0 matching accounts/}).waitFor();
+          await page.goto(origin+"/app?view=ai-lab");
+          const ai=page.locator("main[data-mx-module='ai-lab']");
+          await ai.getByRole("heading",{name:/AI Lab/}).waitFor({timeout:30000});
+          await ai.getByRole("navigation",{name:"AI Lab sections"}).waitFor();
+          assert.deepEqual(errors,[],"Super admin runtime errors");
+          console.log("PASS disposable Super Admin directory, search, clear and AI Lab navigation "+viewport.width+"px");
+        }finally{await context.close();}
+      }
+    }finally{await client.auth.signOut();}
+  }
+}finally{await browser.close();}
