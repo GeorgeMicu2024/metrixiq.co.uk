@@ -168,8 +168,11 @@ try {
             return [computed.contentVisibility,computed.containIntrinsicSize];
           }));
           style.textContent+="\n*,*::before,*::after{content-visibility:visible!important}";
-          document.documentElement.getBoundingClientRect();
+          // Force layout for every target, including offscreen grid children.
+          // A root-only layout flush is insufficient for previously skipped subtrees.
+          for(const el of elements)el.getBoundingClientRect();
           await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          for(const el of elements)el.getBoundingClientRect();
           return elements.map((el,i)=>["", "::before","::after"].map((pseudo,p)=>{
             const computed=getComputedStyle(el,pseudo||null);
             if(pseudo&&["none","normal"].includes(computed.content))return [computed.content];
@@ -179,7 +182,12 @@ try {
         try{
           for(const entry of sheets)entry.sheet.disabled=true;
           document.head.append(style);
+          // First verify that repeated snapshots of the reference are identical.
+          const referenceFirst=await snapshot(baselineCss);
           const baseline=await snapshot(baselineCss);
+          if(JSON.stringify(referenceFirst)!==JSON.stringify(baseline)){
+            throw new Error("CSS reference snapshot is not deterministic");
+          }
           const candidate=await snapshot(candidateCss);
           const differences=[];let total=0;
           for(let i=0;i<elements.length;i++)for(let p=0;p<3;p++){
