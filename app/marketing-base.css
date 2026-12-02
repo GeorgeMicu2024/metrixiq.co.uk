@@ -33,6 +33,7 @@
 .mk-header{padding:0 3.6%!important;background:#071421!important;border-bottom:1px solid rgba(255,255,255,.045)!important}
 .mk-get{padding:14px 26px!important;background:linear-gradient(135deg,#83e9a6,#67d98d)!important;box-shadow:0 8px 24px rgba(105,227,154,.14)!important}
 .mk-hero{position:relative!important;overflow:hidden!important;background:#081725!important}
+/* Homepage V5.2 · approved Amazon fleet hero restored */
 .mk-hero-photo{position:absolute!important;inset:0!important;z-index:0!important;width:100%!important;height:100%!important;object-fit:cover;transform:scale(1.01)}
 .mk-hero-bg{z-index:0!important}
 .mk-hero-copy>p{color:#d6dee5!important}
