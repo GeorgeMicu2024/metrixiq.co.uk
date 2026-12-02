@@ -13,7 +13,21 @@ test("public root no longer ships the full private application stylesheet", () =
   assert.equal(root.includes('import "./marketing-base.css"'), false);
   assert.ok(read("app/page.jsx").includes('import "./marketing-base.css"'));
   assert.equal(root.includes('import "./globals.css"'), false);
-  assert.ok(marketing.length < 26000, "marketing CSS unexpectedly large");
+  // The legacy 26k source-character target predated the complete homepage design.
+  // Enforce zero source growth from the consolidated 2.0 stylesheet AND actual
+  // delivered CSS/LCP budgets in release-performance.mjs, which runs on main PRs.
+  // Do not replace measured network performance with a source-size proxy.
+  assert.ok(marketing.length <= 45561, "Consolidated marketing CSS source grew");
+  const performanceWorkflow = read(".github/workflows/release-browser-qa.yml");
+  assert.ok(performanceWorkflow.includes("branches: [main, release/metrixiq-v2]"));
+  assert.ok(performanceWorkflow.includes("node scripts/release-performance.mjs"));
+  const measured = read("scripts/release-performance.mjs");
+  for (const threshold of [
+    "current.cssDecoded<=70000", "current.cssDecoded<=previous.cssDecoded*.80",
+    "current.cssEncoded<=15000", "current.cssEncoded<=previous.cssEncoded*.85",
+    "current.cssTransfer<=16000", "current.cssTransfer<=previous.cssTransfer*.85",
+    "current.lcpMs<=1500", "current.lcpMs<=previous.lcpMs*1.05",
+  ]) assert.ok(measured.includes(threshold), "Missing measured budget: " + threshold);
   assert.ok(marketing.includes(".mk-network-strip"));
   assert.ok(marketing.includes(".mk-live-grid"));
 });
