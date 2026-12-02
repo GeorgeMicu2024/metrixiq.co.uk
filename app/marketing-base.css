@@ -1956,6 +1956,13 @@
     text-align:left!important;
   }
 }
+/* The two desktop tracks require at least 1,000px including gutters. */
+@media(min-width:761px) and (max-width:1000px){
+  .mk-hero{grid-template-columns:minmax(0,1fr)!important;min-height:auto!important}
+  .mk-hero-product-preview{justify-self:center!important;min-width:0}
+  .mk-hero-amazon-sign{display:none}
+  .mk-actions{flex-wrap:wrap}
+}
 @media(max-width:760px){
   .mk-home{--mk-page-gutter:18px}
   .mk-header{padding-left:18px!important;padding-right:18px!important}
