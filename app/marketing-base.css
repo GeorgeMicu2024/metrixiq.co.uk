@@ -1666,6 +1666,7 @@
     min-height:auto!important;
     padding:28px 18px!important;
     grid-template-columns:1fr!important;
+    background:#071725!important;
   }
   .mk-trial-benefits{
     grid-template-columns:1fr 1fr!important;
