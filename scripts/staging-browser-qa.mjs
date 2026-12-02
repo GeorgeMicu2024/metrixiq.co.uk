@@ -160,11 +160,20 @@ try {
         const snapshot=async css=>{
           style.textContent=sharedCss+"\n"+css+"\n*,*::before,*::after{transition:none!important;animation:none!important}";
           await document.fonts.ready;
+          // Record the real containment settings before normalizing lazy layout.
+          // Offscreen content-visibility:auto can otherwise return either
+          // unresolved or resolved grid tracks depending on prior paint history.
+          const containment=elements.map(el=>["","::before","::after"].map(pseudo=>{
+            const computed=getComputedStyle(el,pseudo||null);
+            return [computed.contentVisibility,computed.containIntrinsicSize];
+          }));
+          style.textContent+="\n*,*::before,*::after{content-visibility:visible!important}";
+          document.documentElement.getBoundingClientRect();
           await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-          return elements.map(el=>["", "::before","::after"].map(pseudo=>{
+          return elements.map((el,i)=>["", "::before","::after"].map((pseudo,p)=>{
             const computed=getComputedStyle(el,pseudo||null);
             if(pseudo&&["none","normal"].includes(computed.content))return [computed.content];
-            return properties.map(prop=>computed.getPropertyValue(prop));
+            return properties.map(prop=>prop==="content-visibility"?containment[i][p][0]:prop==="contain-intrinsic-size"?containment[i][p][1]:computed.getPropertyValue(prop));
           }));
         };
         try{
