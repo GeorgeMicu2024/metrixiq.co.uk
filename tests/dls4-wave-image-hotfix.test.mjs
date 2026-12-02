@@ -18,3 +18,17 @@ test("DLS4 individual wave export waits for images and downloads a nonempty PNG"
   assert.ok(body.includes("link.click()"));
   assert.ok(body.includes("finally{exportSheet.remove()}"));
 });
+
+test("DLS4 incomplete allocation cannot pass a one-directional 46 of 50 match",()=>{
+  const guard=source.slice(source.indexOf("const dls4MissingRoutes="),source.indexOf(" const editableRoutes="));
+  const compare=new Function("site","routeFile","waveFile","plan","routeIdentity","waveRouteKeys","effectiveRouteCompatibility","norm","useMemo",guard+"; return {dls4MissingRoutes,dls4UnexpectedRoutes,routeSetMismatch}");
+  const routes=Array.from({length:50},(_,i)=>"CA_A"+(i+1));
+  const identity=new Map(routes.map(route=>[route,{}]));
+  const check=keys=>compare("DLS4",{}, {},keys.map(route=>({route})),identity,keys,{total:keys.length,ratio:1},s=>s,fn=>fn());
+  assert.deepEqual(check(routes.slice(0,46)).dls4MissingRoutes,routes.slice(46));
+  assert.equal(check(routes.slice(0,46)).routeSetMismatch,true);
+  assert.equal(check(routes).routeSetMismatch,false);
+  assert.equal(check([...routes.slice(0,49),"CA_A999"]).routeSetMismatch,true);
+  assert.deepEqual(check([...routes.slice(0,49),"CA_A999"]).dls4UnexpectedRoutes,["CA_A999"]);
+  assert.ok(source.includes("DLS4 Wave Plan incomplete"));
+});
