@@ -4,12 +4,13 @@ import { createClient } from "@supabase/supabase-js";
 
 // No accounts are created and no privileged keys are accepted by this harness.
 // Use separately provisioned, temporary synthetic staging owner and viewer accounts.
-const staging = "https://hsbxqiuvciwalxogqceb.supabase.co";
+const local = process.env.METRIXIQ_QA_DISPOSABLE_LOCAL === "yes";
+const staging = local ? "http://127.0.0.1:54321" : "https://hsbxqiuvciwalxogqceb.supabase.co";
 const origin = "http://127.0.0.1:3000";
 assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL, staging, "Staging only");
 assert.equal(process.env.METRIXIQ_QA_SYNTHETIC_ONLY, "yes", "Explicit synthetic fixture confirmation required");
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-assert.ok(key?.startsWith("sb_publishable_"), "A staging publishable key is required");
+assert.ok(key?.startsWith("sb_publishable_") || (local && /^eyJ[\\w-]+\\.[\\w-]+\\.[\\w-]+$/.test(key || "")), "An isolated publishable or local anon key is required");
 assert.ok(!process.env.STRIPE_SECRET_KEY, "Do not supply Stripe credentials to this suite");
 assert.ok(!process.env.SUPABASE_SERVICE_ROLE_KEY, "No service role in this suite");
 const required = name => {
@@ -57,6 +58,7 @@ try {
             if(url.origin===origin && /^\/api\/(?:billing|ai)(?:\/|$)/.test(url.pathname)) return route.abort();
             return url.origin===origin||url.origin===staging?route.continue():route.abort();
           });
+          await context.addInitScript(org=>localStorage.setItem("metrixiq.organizationId",org),fixture.org);
           const page=await context.newPage();
           page.on("pageerror",error=>errors.push(error.name));
           await page.goto(origin+"/login");
