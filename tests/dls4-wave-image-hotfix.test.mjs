@@ -32,3 +32,18 @@ test("DLS4 incomplete allocation cannot pass a one-directional 46 of 50 match",(
   assert.deepEqual(check([...routes.slice(0,49),"CA_A999"]).dls4UnexpectedRoutes,["CA_A999"]);
   assert.ok(source.includes("DLS4 Wave Plan incomplete"));
 });
+
+test("DLS4 accepts both parts of a 50-route message across a repeated heading",()=>{
+  const helper=source.slice(source.indexOf("function parseDls4PastedRows("),source.indexOf("// DLS4 wave allocation exported"));
+  const parse=new Function("dcslDsp","routeOf","timeOf","stageOf","stageLoose","norm",helper+";return parseDls4PastedRows")(
+    s=>/^DCSL$/i.test(s),cells=>cells[0],cells=>cells[0],cells=>cells[0],()=>"",s=>s.toUpperCase());
+  const header="DSP | Route Code | Service Type | Time | Staging Location | Wave";
+  const row=(i)=>"DCSL | CA_A"+i+" | Standard Parcel Away Team 60 | "+(i<=32?"08:30":"08:55")+" AM | STG-A."+i+" |";
+  const first=[header,...Array.from({length:46},(_,i)=>row(i+1))].join("\n");
+  const second=["*...continued*",header,...Array.from({length:4},(_,i)=>row(i+47))].join("\n");
+  assert.equal(parse(first).records.length,46);
+  const result=parse(first+"\n"+second);
+  assert.equal(result.records.length,50);
+  assert.deepEqual(result.invalid,[]);
+  assert.deepEqual(result.records.slice(-4).map(r=>r.cells[1]),["CA_A47","CA_A48","CA_A49","CA_A50"]);
+});
