@@ -15,7 +15,7 @@ test("public root no longer ships the full private application stylesheet", () =
   assert.equal(root.includes('import "./globals.css"'), false);
   assert.ok(marketing.length < 26000, "marketing CSS unexpectedly large");
   assert.ok(marketing.includes(".mk-network-strip"));
-  assert.ok(marketing.includes(".mk-visual-grid"));
+  assert.ok(marketing.includes(".mk-live-grid"));
 });
 
 test("full application CSS remains scoped to authenticated routes", () => {
@@ -33,15 +33,19 @@ test("below-the-fold homepage sections use content visibility containment", () =
 
   assert.ok(marketing.includes("content-visibility:auto"));
   assert.ok(marketing.includes("contain-intrinsic-size:auto 720px"));
-  assert.ok(marketing.includes(".mk-feature-section"));
-  assert.ok(marketing.includes(".mk-resource-links"));
+  for (const selector of [".mk-home-pricing", ".mk-product-showcase", ".mk-flow", ".mk-solution-links", ".mk-faq", ".mk-closing", ".mk-public-footer"]) {
+    assert.ok(marketing.includes(selector), selector);
+  }
 });
 
-test("mobile hero keeps the visual redesign while using a cheaper card shadow", () => {
+test("mobile hero keeps the visual redesign without mounting an offscreen authentication card", () => {
   const marketing = read("app/marketing-base.css");
-
+  const landing = read("components/Landing.jsx");
+  const modal = read("components/LandingAuth.jsx");
   assert.ok(marketing.includes(".mk-hero{min-height:520px"));
-  assert.ok(marketing.includes("box-shadow:0 14px 32px"));
+  assert.ok(landing.includes("<LandingAuthModal/>"));
+  assert.ok(modal.includes("if (!open) return null"));
+  assert.equal(landing.includes("<LandingSignInCard"), false);
 });
 
 
@@ -55,10 +59,11 @@ test("PWA service worker uses a non-hydrated deferred bootstrap", () => {
   assert.equal(root.includes('import PwaBootstrap'), false);
 });
 
-test("mobile sign-in card can skip offscreen rendering before LCP", () => {
-  const marketing = read("app/marketing-base.css");
-
-  assert.ok(marketing.includes("content-visibility:auto;contain-intrinsic-size:auto 430px"));
+test("homepage auth modal is absent until opened and cannot render before LCP", () => {
+  const modal = read("components/LandingAuth.jsx");
+  assert.ok(modal.includes("const [open, setOpen] = useState(false)"));
+  assert.ok(modal.includes("if (!open) return null"));
+  assert.ok(modal.includes("setOpen(true)"));
 });
 
 
@@ -93,22 +98,24 @@ test("secondary public-page CSS is route-scoped away from the homepage", () => {
 });
 
 
-test("homepage sign-in card keeps complete lightweight form styling", () => {
+test("homepage auth modal keeps complete lightweight form styling", () => {
   const marketing = read("app/marketing-base.css");
 
   for (const selector of [
-    ".mk-login-form",
-    ".mk-login-card label input",
-    ".mk-password-toggle",
-    ".mk-remember button",
-    ".mk-signin,.mk-google",
-    ".mk-auth-message",
+    ".mk-auth-form",
+    ".mk-auth-form input",
+    ".mk-auth-password>button",
+    ".mk-auth-forgot",
+    ".mk-auth-submit",
+    ".mk-auth-google",
+    ".mk-auth-status",
   ]) {
     assert.ok(marketing.includes(selector), selector + " missing from marketing CSS");
   }
 
-  assert.ok(marketing.includes(".mk-login-card label:focus-within"));
-  assert.ok(marketing.includes("appearance:none"));
+  assert.ok(marketing.includes(".mk-auth-form input:focus"));
+  assert.ok(marketing.includes("border-color:#4b9eff"));
+  assert.ok(marketing.includes(".mk-auth-status.error"));
 });
 
 
