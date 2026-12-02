@@ -1,7 +1,13 @@
-// Fail closed: this staging branch must never build against live data or production.
-if (process.env.VERCEL && (process.env.VERCEL_ENV !== "preview" ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://hsbxqiuvciwalxogqceb.supabase.co")) {
-  throw new Error("MetrixIQ V2 staging requires an isolated Preview and the staging database.");
+// Enforce environment separation for every Vercel build, including release previews.
+if (process.env.VERCEL) {
+  const expected = process.env.VERCEL_ENV === "production"
+    ? "https://bbljkuwfejslsqoqqwzh.supabase.co"
+    : process.env.VERCEL_ENV === "preview"
+      ? "https://hsbxqiuvciwalxogqceb.supabase.co"
+      : null;
+  if (!expected || process.env.NEXT_PUBLIC_SUPABASE_URL !== expected) {
+    throw new Error("MetrixIQ deployment requires the database assigned to its environment.");
+  }
 }
 /** @type {import('next').NextConfig} */
 const securityHeaders = [
