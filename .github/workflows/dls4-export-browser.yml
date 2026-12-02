@@ -47,7 +47,7 @@ jobs:
               for(const index of [0,1]){
                 const [download]=await Promise.all([
                   page.waitForEvent("download",{timeout:30000}),
-                  page.evaluate(async ({fn,index})=>{const norm=s=>s;const site="DLS4",generated=true,sheetRef={current:document.getElementById("sheet")};await eval(fn+"; exportDls4Wave("+index+")");},{fn,index})
+                  page.evaluate(async ({fn,index})=>{const norm=s=>s;const site="DLS4",generated=true,routeSetMismatch=false,sheetRef={current:document.getElementById("sheet")};await eval(fn+"; exportDls4Wave("+index+")");},{fn,index})
                 ]);
                 const file=await fs.readFile(await download.path());
                 assert.equal(file.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
