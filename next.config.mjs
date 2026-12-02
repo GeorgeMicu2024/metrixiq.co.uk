@@ -1,3 +1,8 @@
+// Fail closed: this staging branch must never build against live data or production.
+if (process.env.VERCEL && (process.env.VERCEL_ENV !== "preview" ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://hsbxqiuvciwalxogqceb.supabase.co")) {
+  throw new Error("MetrixIQ V2 staging requires an isolated Preview and the staging database.");
+}
 /** @type {import('next').NextConfig} */
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
