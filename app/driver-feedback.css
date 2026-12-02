@@ -132,3 +132,5 @@
   .feedback-driver-rank{flex-basis:20px}
   .feedback-page .feedback-quick-copy{width:36px;margin-right:5px}
 }
+
+.feedback-list-notice{margin:0;padding:7px 12px;background:#f0f8f7;border-bottom:1px solid #dce7ee;color:#285e5d;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
