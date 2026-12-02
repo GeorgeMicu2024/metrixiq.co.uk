@@ -229,7 +229,7 @@ try {
     console.log("PASS CSS equivalence at "+width+"px: homepage and authentication modal");
     await context.close();
   }
-  for (const endpoint of ["checkout","portal"]){
+  for (const endpoint of ["checkout","portal","webhook"]){
     const response=await fetch(origin+"/api/billing/"+endpoint,{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
     assert.equal(response.status,503,endpoint+" must be disabled in staging");
     assert.match((await response.json()).error,/disabled in isolated staging/);
