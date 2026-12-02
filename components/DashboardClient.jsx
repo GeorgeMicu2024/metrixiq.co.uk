@@ -27,6 +27,7 @@ import { DashboardView } from "./dashboard/DashboardViews";
 import HomeView from "./dashboard/HomeView";
 import "../app/metrixiq-v2.css";
 import "../app/metrixiq-v2-modules.css";
+import "../app/metrixiq-v3-workspaces.css";
 import NotificationsCenterV2 from "./notifications/NotificationsCenterV2";
 import ManagerChat from "./chat/ManagerChat";
 import ChatHeaderButton from "./chat/ChatHeaderButton";

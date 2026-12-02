@@ -76,7 +76,8 @@ export default function ExecutiveAnalystV2({ organizationId, siteFilter = "all",
   useEffect(() => { analysisRun.current += 1; setAnalysing(false); setAnalysisError("");
     setWeek(weeks.at(-1) || ""); setAnswer(null); setCopyNotice(""); setAiText("");
     aiAbort.current?.abort(); }, [site, weeks.join("|")]);
-  useEffect(() => () => aiAbort.current?.abort(), []);
+  useEffect(() => () => { analysisRun.current += 1; aiAbort.current?.abort(); }, []);
+  useEffect(() => { analysisRun.current += 1; setAnalysing(false); setAnswer(null); setAnalysisError(""); setCopyNotice(""); setAiText(""); setAiError(""); setAiConsent(false); aiAbort.current?.abort(); }, [organizationId, site, week]);
 
   const scope = useMemo(() => ({ site, weekLabel: week || null }), [site, week]);
   const overview = useMemo(() => data ? buildAnalystOverview(data, scope) : null, [data, scope]);
@@ -159,7 +160,7 @@ export default function ExecutiveAnalystV2({ organizationId, siteFilter = "all",
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "", full = "";
-      const consume = (part) => { const delta = aiDelta(part); if (delta) { full = (full + delta).slice(0, 8500); setAiText(full); } };
+      const consume = (part) => { const delta = aiDelta(part); if (delta && !controller.signal.aborted && aiAbort.current === controller) { full = (full + delta).slice(0, 8500); setAiText(full); } };
       try {
         while (true) {
           const { done, value } = await reader.read();
@@ -174,8 +175,7 @@ export default function ExecutiveAnalystV2({ organizationId, siteFilter = "all",
     } catch (failure) {
       if (!controller.signal.aborted) setAiError(failure?.message || "AI explanation failed; the verified analysis is unaffected.");
     } finally {
-      if (aiAbort.current === controller) aiAbort.current = null;
-      setAiBusy(false);
+      if (aiAbort.current === controller) { aiAbort.current = null; setAiBusy(false); }
     }
   }
 
@@ -213,6 +213,7 @@ export default function ExecutiveAnalystV2({ organizationId, siteFilter = "all",
       <span className="analystx-scope-note">Official DSP Scorecards are shown separately from calculated driver averages.</span>
       <button type="button" onClick={() => {
         analysisRun.current += 1; setAnalysing(false); setAnswer(null); setAnalysisError("");
+        setAiText(""); setAiError(""); setAiConsent(false); aiAbort.current?.abort();
         setRefreshKey((current) => current + 1);
       }} className="analystx-refresh">↻ Refresh data</button>
     </section>
@@ -239,12 +240,12 @@ export default function ExecutiveAnalystV2({ organizationId, siteFilter = "all",
           </div>
         </section>
 
-        <section className="analystx-answer" aria-live="polite" ref={answerRef}>
+        <section className="analystx-answer" aria-live="polite" aria-busy={analysing} ref={answerRef}>
           <div className="analystx-answer-heading">
             <div><span>{analysing ? "ANALYSING YOUR QUESTION" : result ? "QUESTION ANALYSED ✓" : "READY FOR YOUR QUESTION"}</span>
               <h2>{analysing ? "Checking your imported reports…" : result?.title || "Your weekly intelligence is ready"}</h2>
               <small>{siteName(site)} · {week || "Latest available"}{result?.analysedAt ? " · Answered at " + result.analysedAt : ""}</small></div>
-            <button type="button" onClick={copyAnalysis} disabled={!result}>⧉ Copy</button>
+            <div className="mx3-answer-tools">{analysing&&<button type="button" onClick={()=>{analysisRun.current+=1;setAnalysing(false);}}>Cancel</button>}<button type="button" onClick={copyAnalysis} disabled={!result}>⧉ Copy</button></div>
           </div>
           {result?.askedQuestion && <div className="analystx-asked"><span>YOU ASKED</span><p>{result.askedQuestion}</p></div>}
           {analysisError && <div className="analystx-analysis-error" role="alert">{analysisError}</div>}

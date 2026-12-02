@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { filterAdminAccounts, paginateAdminAccounts } from "../../lib/ui/adminDirectory";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import { dateLabel, dateTimeLabel, daysLeft, planLabel, SaasStyles } from "../saas/SaasShared";
 import { deleteAdminAccount, fetchAdminAccounts, setAdminWorkspacePlan, setAdminWorkspaceSuspension } from "../../lib/data/admin";
@@ -14,6 +15,12 @@ export function PlatformAdminView() {
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+  const [sort, setSort] = useState("recent");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [confirmation, setConfirmation] = useState("");
+  const deleteDialog = useRef(null);
   const [busy, setBusy] = useState("");
   const [monitorRefreshKey, setMonitorRefreshKey] = useState(0);
   async function load() {
@@ -34,23 +41,19 @@ export function PlatformAdminView() {
     load();
   }, []);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-
-    return accounts.filter((account) => {
-      const text = `${account.full_name || ""} ${account.email || ""} ${account.organization_name || ""} ${account.plan || ""} ${account.subscription_status || ""}`.toLowerCase();
-      const matchesText = !q || text.includes(q);
-
-      const matchesFilter =
-        filter === "all" ||
-        (filter === "paid" && account.subscription_status === "active" && account.plan !== "free") ||
-        account.subscription_status === filter ||
-        (filter === "suspended" && account.suspended);
-
-      return matchesText && matchesFilter;
-    });
-  }, [accounts, query, filter]);
-
+  const filtered = useMemo(() => filterAdminAccounts(accounts, query, filter, sort), [accounts, query, filter, sort]);
+  const { rows: pageRows, page: currentPage, totalPages, start, end } = paginateAdminAccounts(filtered, page, pageSize);
+  useEffect(() => { setPage(1); }, [query, filter, sort, pageSize]);
+  function requestDelete(account) {
+    setPendingDelete(account);
+    setConfirmation("");
+    deleteDialog.current?.showModal();
+  }
+  function closeDelete() {
+    deleteDialog.current?.close();
+    setPendingDelete(null);
+    setConfirmation("");
+  }
   const summary = useMemo(() => {
     const uniqueUsers = new Set(accounts.map((a) => a.user_id)).size;
     const orgs = [...new Map(accounts.filter(a => a.organization_id).map(a => [a.organization_id, a])).values()];
@@ -119,12 +122,8 @@ export function PlatformAdminView() {
 
 
   async function deleteAccount(account) {
-    const label = account.email || account.full_name || "this account";
-    const confirmation = window.prompt(
-      `Delete ${label} permanently?\n\nThis removes the Auth account and any empty workspace owned only by this user. Type DELETE to continue.`
-    );
-    if (confirmation !== "DELETE") return;
-
+    if (!account || confirmation !== "DELETE" || busy) return;
+    closeDelete();
     const key = `${account.user_id}-delete`;
     setBusy(key);
     setError("");
@@ -189,11 +188,12 @@ export function PlatformAdminView() {
             </select>
           </div>
         </div>
+        <div className="mx3-admin-filterbar"><span role="status">{filtered.length} matching accounts</span><label>Sort <select value={sort} onChange={e=>setSort(e.target.value)} aria-label="Sort accounts"><option value="recent">Newest registered</option><option value="activity">Latest activity</option><option value="name">Name A–Z</option><option value="workspace">Workspace A–Z</option></select></label><label>Rows <select value={pageSize} onChange={e=>setPageSize(Number(e.target.value))} aria-label="Accounts per page"><option value="10">10</option><option value="25">25</option><option value="50">50</option></select></label>{(query||filter!=="all"||sort!=="recent")&&<button type="button" className="btn ghost" onClick={()=>{setQuery("");setFilter("all");setSort("recent");setPage(1);}}>Clear filters</button>}</div>
 
-        {error && <div className="saas-error">{error}</div>}
+        {error && <div className="saas-error" role="alert">{error}</div>}
 
         <div className="pm-mobile-accounts">
-          {!loading && filtered.map(account => <article key={`mobile-${account.user_id}-${account.organization_id || "none"}`} className="pm-account-card">
+          {!loading && pageRows.map(account => <article key={`mobile-${account.user_id}-${account.organization_id || "none"}`} className="pm-account-card">
             <div><strong>{account.full_name || "Unnamed account"}</strong><small>{account.email || "No email"}</small></div>
             <div><b>{account.organization_name || "No workspace"}</b><small>{account.workspace_role || "—"} · {account.subscription_status || "free"}{account.suspended ? " · Suspended" : ""}</small></div>
             {account.subscription_status==="trialing" && <small>Trial ends {dateLabel(account.trial_ends_at)} · {daysLeft(account.trial_ends_at)} days</small>}
@@ -204,7 +204,7 @@ export function PlatformAdminView() {
               </select>
               {["free","trialing"].includes(account.subscription_status || "free") && !account.suspended && <button type="button" disabled={Boolean(busy)} onClick={() => extendTrial(account)}>+7 days trial</button>}
               <button type="button" disabled={Boolean(busy)} onClick={() => setSuspended(account,!account.suspended)}>{account.suspended?"Restore":"Suspend"}</button>
-              <button type="button" disabled={Boolean(busy)} onClick={() => deleteAccount(account)}>Delete</button>
+              <button type="button" disabled={Boolean(busy)} onClick={() => requestDelete(account)}>Delete</button>
             </div>}
           </article>)}
           {!loading && !filtered.length && <p>No accounts match this filter.</p>}
@@ -228,7 +228,7 @@ export function PlatformAdminView() {
                 <tr><td colSpan="8">Loading accounts…</td></tr>
               )}
 
-              {!loading && filtered.map((account) => {
+              {!loading && pageRows.map((account) => {
                 const planBusy = busy === `${account.organization_id}-plan`;
                 const suspendBusy = busy === `${account.organization_id}-suspend`;
 
@@ -307,7 +307,7 @@ export function PlatformAdminView() {
                           <button
                             className="suspend"
                             disabled={planBusy || suspendBusy || busy === `${account.user_id}-delete`}
-                            onClick={() => deleteAccount(account)}
+                            onClick={() => requestDelete(account)}
                           >
                             {busy === `${account.user_id}-delete` ? "Deleting…" : "Delete"}
                           </button>
@@ -324,7 +324,16 @@ export function PlatformAdminView() {
             </tbody>
           </table>
         </div>
+        <div className="mx3-pagination"><span>{filtered.length?start+"–"+end+" of "+filtered.length:"0 accounts"}</span><div><button type="button" disabled={currentPage<=1||loading} onClick={()=>setPage(currentPage-1)}>Previous</button><b>{currentPage} / {totalPages}</b><button type="button" disabled={currentPage>=totalPages||loading} onClick={()=>setPage(currentPage+1)}>Next</button></div></div>
       </section>
+      <dialog ref={deleteDialog} className="mx3-dialog" aria-labelledby="mx3-delete-title" onClose={()=>{setPendingDelete(null);setConfirmation("");}}>
+        <form onSubmit={e=>{e.preventDefault();deleteAccount(pendingDelete);}}>
+          <span className="mx3-danger-label">PERMANENT ACTION</span><h2 id="mx3-delete-title">Delete account?</h2><p>This removes the Auth account and any empty workspace owned only by this user.</p>
+          <div className="mx3-delete-target">{pendingDelete?.email||pendingDelete?.full_name||"Account"}</div>
+          <label>Type DELETE to confirm<input autoComplete="off" value={confirmation} onChange={e=>setConfirmation(e.target.value)} aria-label="Type DELETE to confirm"/></label>
+          <div className="mx3-dialog-actions"><button type="button" className="btn ghost" onClick={closeDelete}>Cancel</button><button type="submit" className="mx3-danger-button" disabled={confirmation!=="DELETE"||!pendingDelete||Boolean(busy)}>Delete permanently</button></div>
+        </form>
+      </dialog>
 
       <div className="saas-billing-note">
         <b>Protected platform control</b>

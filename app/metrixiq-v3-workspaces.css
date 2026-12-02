@@ -1,0 +1,67 @@
+/* V2 phase three: advanced authenticated workspaces. Keep export/capture selectors unchanged. */
+.mx2-shell .app-main[data-mx-module] :is(.scorex3-table-wrap,.cx5-table-wrap,.lor-table-scroll,.ndnr-table-wrap,.pm-desktop-accounts){scrollbar-width:thin;scrollbar-color:#a6b8c8 #edf2f6;overscroll-behavior-x:contain}
+.mx2-shell .app-main[data-mx-module] :is(.scorex3-toolbar,.saas-admin-filters,.importv2-head-actions,.pro-filterbar) :is(input,select){border-color:#d6e2eb;border-radius:8px;min-height:38px}
+.mx2-shell .app-main[data-mx-module] :is(.scorex3-toolbar,.saas-admin-filters,.pro-filterbar) :is(input,select):focus-visible{outline:2px solid #168e96;outline-offset:1px}
+.mx2-shell .app-main[data-mx-module="admin"] .saas-admin-summary{gap:10px}
+.mx2-shell .app-main[data-mx-module="admin"] :is(.saas-admin-summary article,.pm-metric,.pm-panel,.saas-admin-panel,.pm-account-card){border:1px solid var(--mx-line);border-radius:12px;box-shadow:0 2px 8px #10243d08}
+.mx2-shell .app-main[data-mx-module="admin"] .saas-admin-summary span{font-size:10px;color:#5e748a}
+.mx2-shell .app-main[data-mx-module="admin"] .saas-admin-summary small{font-size:11px;color:#687d91}
+.mx2-shell .app-main[data-mx-module="admin"] .saas-admin-summary strong{font-size:28px;letter-spacing:-.035em}
+.mx2-shell .app-main[data-mx-module="admin"] .saas-admin-toolbar{padding:15px;gap:12px;flex-wrap:wrap}
+.mx2-shell .app-main[data-mx-module="admin"] .saas-admin-toolbar h2{font-size:18px;color:#10243d}
+.mx2-shell .app-main[data-mx-module="admin"] .saas-admin-filters{flex-wrap:wrap;min-width:0}
+.mx2-shell .app-main[data-mx-module="admin"] .saas-admin-filters input{min-width:0;max-width:100%;font-size:13px}
+.mx2-shell .app-main[data-mx-module="admin"] .saas-admin-table th{background:#f0f5f9;color:#48647b;font-size:11px;letter-spacing:.03em}
+.mx2-shell .app-main[data-mx-module="admin"] .saas-admin-table td{font-size:12px;padding:10px;vertical-align:middle}
+.mx2-shell .app-main[data-mx-module="admin"] .saas-admin-table tbody tr:hover{background:#f3faf9}
+.mx2-shell .app-main[data-mx-module="admin"] .saas-admin-table :is(small,.saas-cell-small){font-size:10px;color:#60748a}
+.mx2-shell .app-main[data-mx-module="admin"] .pm-tabs button.selected{background:#007d83;color:white}
+.mx3-admin-filterbar,.mx3-pagination{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:10px 15px;border-block-start:1px solid #e4ebf1;font-size:12px;color:#4f687e}
+.mx3-admin-filterbar>span{margin-right:auto;font-weight:700}.mx3-admin-filterbar label{display:flex;align-items:center;gap:5px}
+.mx3-admin-filterbar select,.mx3-pagination button{border:1px solid #d6e2eb;border-radius:7px;background:#fff;padding:7px 9px;color:#234761;font-size:12px}
+.mx3-pagination{justify-content:space-between}.mx3-pagination>div{display:flex;align-items:center;gap:8px}.mx3-pagination button:disabled{opacity:.45;cursor:not-allowed}
+.mx3-dialog{width:min(460px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow:auto;border:1px solid #dce6ed;border-radius:16px;padding:22px;color:#10243d;box-shadow:0 22px 80px #10243d44}
+.mx3-dialog::backdrop{background:#09192c88;backdrop-filter:blur(2px)}
+.mx3-dialog form{display:grid;gap:12px}.mx3-dialog h2,.mx3-dialog p{margin:0}.mx3-dialog p{font-size:13px;color:#60748a;line-height:1.5}
+.mx3-danger-label{font-size:10px;font-weight:800;color:#b83245;letter-spacing:.1em}.mx3-delete-target{background:#f7f1f2;border:1px solid #e9d4d8;padding:10px;border-radius:8px;overflow-wrap:anywhere;font-size:13px;font-weight:700}
+.mx3-dialog label{display:grid;gap:6px;font-size:12px;font-weight:700}.mx3-dialog input{padding:10px;border:1px solid #ccdce7;border-radius:8px;font-size:16px}
+.mx3-dialog-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}.mx3-danger-button{border:0;border-radius:8px;padding:10px 13px;background:#b83245;color:#fff;font-size:12px;font-weight:700;cursor:pointer}.mx3-danger-button:disabled{opacity:.45;cursor:not-allowed}
+.mx2-shell .analystx-root{font-family:inherit;--ax-ink:#10243d;--ax-border:#dfe8f0;--ax-teal:#007d83}
+.mx2-shell .analystx-hero{padding:20px 23px;background:linear-gradient(115deg,#102d4d,#0b5168);border-radius:12px}
+.mx2-shell .analystx-hero h1{font-size:clamp(24px,2.2vw,31px)}
+.mx2-shell :is(.analystx-scope,.analystx-kpis article,.analystx-compose,.analystx-answer,.analystx-side-panel,.analystx-source-note,.analystx-history){border-radius:12px;box-shadow:0 2px 8px #10243d08}
+.mx2-shell .analystx-kpis article{padding:12px 14px;min-height:92px}.mx2-shell .analystx-kpis strong{font-size:26px}
+.mx2-shell .analystx-compose form>button{background:#007d83}.mx2-shell .analystx-prompt-list button{border-radius:8px}
+.mx2-shell .analystx-answer{min-height:230px;scroll-margin-top:85px}
+.mx3-answer-tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.mx2-shell .app-main[data-mx-module="billing"] .saas-current-plan{border-radius:13px;padding:18px;background:linear-gradient(115deg,#102d4d,#0b5168);color:white}
+.mx2-shell .app-main[data-mx-module="billing"] .saas-current-plan :is(p,small,span){color:#d1e7ee;font-size:12px}
+.mx2-shell .app-main[data-mx-module="billing"] .saas-current-plan h2{color:white;font-size:27px}
+.mx2-shell .app-main[data-mx-module="billing"] .saas-cycle-switch button{font-size:12px;min-height:36px}
+.mx2-shell .app-main[data-mx-module="billing"] .saas-cycle-switch button.active{background:#007d83}
+.mx2-shell .app-main[data-mx-module="billing"] .saas-billing-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.mx2-shell .app-main[data-mx-module="billing"] .saas-billing-grid article{min-width:0;border-radius:13px;border:1px solid #dfe8f0;padding:18px;box-shadow:0 2px 8px #10243d08}
+.mx2-shell .app-main[data-mx-module="billing"] .saas-billing-grid article.recommended{border-color:#72b6b0}
+.mx2-shell .app-main[data-mx-module="billing"] .saas-billing-grid article.mx3-current-tier{border-color:#007d83}
+.mx2-shell .app-main[data-mx-module="billing"] .saas-billing-grid h3{font-size:18px}
+.mx2-shell .app-main[data-mx-module="billing"] .saas-billing-grid article>strong{font-size:30px;letter-spacing:-.035em}
+.mx2-shell .app-main[data-mx-module="billing"] .saas-billing-grid :is(li,article>p){font-size:12px;line-height:1.5}
+.mx2-shell .app-main[data-mx-module="billing"] .saas-billing-grid button{min-height:40px;font-size:12px;border-radius:8px}
+.mx2-shell .app-main[data-mx-module="billing"] .saas-primary{background:#007d83;border-color:#007d83}
+.mx3-current-label{display:block;font-size:11px;font-weight:750;color:#007d83;margin:0 0 8px}
+.mx3-staging-notice{display:grid;gap:4px;padding:12px 14px;border:1px solid #ead7ab;background:#fff8e9;border-radius:10px;color:#77551d;font-size:12px;margin-bottom:12px}
+.mx2-shell .app-main[data-mx-module="billing"] .saas-billing-note :is(b,p){font-size:12px}
+@media(max-width:900px){
+ .mx2-shell .app-main[data-mx-module="admin"] .saas-admin-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .mx2-shell .app-main[data-mx-module="admin"] .saas-admin-summary article{padding:10px}
+ .mx2-shell .app-main[data-mx-module="admin"] .saas-admin-summary strong{font-size:23px}
+ .mx2-shell .app-main[data-mx-module="admin"] .saas-admin-filters input{font-size:16px}
+ .mx2-shell .app-main[data-mx-module="admin"] .saas-admin-filters select,.mx3-admin-filterbar select{font-size:16px}
+ .mx2-shell .analystx-hero{padding:13px 15px;flex-wrap:wrap;gap:8px}
+ .mx2-shell .analystx-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .mx2-shell .analystx-kpis article{min-height:80px;padding:10px}.mx2-shell .analystx-kpis strong{font-size:22px}
+ .mx2-shell .analystx-compose textarea{font-size:16px}.mx2-shell .analystx-answer{padding:13px}
+ .mx2-shell .app-main[data-mx-module="billing"] .saas-billing-grid article{padding:14px}
+ .mx3-pagination button{min-height:38px}
+}
+@media(prefers-reduced-motion:reduce){.mx3-dialog::backdrop{backdrop-filter:none}}
