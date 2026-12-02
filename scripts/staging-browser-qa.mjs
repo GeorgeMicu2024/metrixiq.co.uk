@@ -45,6 +45,27 @@ try {
     console.log("PASS "+viewport.width+"px: station, week, chart, navigation, overflow, private login gate");
     await context.close();
   }
+  // A clipped hero can pass scrollWidth checks because .mk-home hides overflow.
+  for (const width of [761,800,900,1000,1024,1440]) {
+    const context = await browser.newContext({viewport:{width,height:900},deviceScaleFactor:1});
+    await context.route("**/*", route => route.request().url().startsWith(origin+"/") ? route.continue() : route.abort());
+    const page = await context.newPage();
+    page.on("pageerror", error=>errors.push(width+": homepage: "+error.message));
+    await page.goto(origin+"/",{waitUntil:"networkidle"});
+    await page.locator(".mk-hero-product-preview").waitFor({state:"visible"});
+    const boxes = await page.evaluate(()=>{
+      const hero=document.querySelector(".mk-hero").getBoundingClientRect();
+      return [".mk-hero-copy",".mk-hero-product-preview"].map(selector=>{
+        const box=document.querySelector(selector).getBoundingClientRect();
+        return {selector,left:box.left,right:box.right,top:box.top,bottom:box.bottom,heroLeft:hero.left,heroRight:hero.right};
+      });
+    });
+    for(const box of boxes) assert.ok(box.left>=box.heroLeft-1 && box.right<=box.heroRight+1, "Clipped homepage hero at "+width+": "+JSON.stringify(box));
+    if(width<=1000) assert.ok(boxes[1].top>=boxes[0].bottom-1, "Tablet hero tracks overlap at "+width);
+    await page.screenshot({path:"qa-artifacts/homepage-"+width+".png"});
+    console.log("PASS homepage hero bounds "+width+"px");
+    await context.close();
+  }
   for (const endpoint of ["checkout","portal"]){
     const response=await fetch(origin+"/api/billing/"+endpoint,{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
     assert.equal(response.status,503,endpoint+" must be disabled in staging");
