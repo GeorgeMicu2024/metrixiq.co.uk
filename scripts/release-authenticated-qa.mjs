@@ -1,0 +1,106 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { createClient } from "@supabase/supabase-js";
+
+// No accounts are created and no privileged keys are accepted by this harness.
+// Use separately provisioned, temporary synthetic staging owner and viewer accounts.
+const staging = "https://hsbxqiuvciwalxogqceb.supabase.co";
+const origin = "http://127.0.0.1:3000";
+assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL, staging, "Staging only");
+assert.equal(process.env.METRIXIQ_QA_SYNTHETIC_ONLY, "yes", "Explicit synthetic fixture confirmation required");
+const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+assert.ok(key?.startsWith("sb_publishable_"), "A staging publishable key is required");
+assert.ok(!process.env.STRIPE_SECRET_KEY, "Do not supply Stripe credentials to this suite");
+assert.ok(!process.env.SUPABASE_SERVICE_ROLE_KEY, "No service role in this suite");
+const required = name => {
+  const value=process.env[name];
+  assert.ok(value, "Missing fixture configuration: "+name);
+  return value;
+};
+const fixtures = ["OWNER","VIEWER"].map(role=>({
+  role, email:required("QA_"+role+"_EMAIL"), password:required("QA_"+role+"_PASSWORD"),
+  org:required("QA_"+role+"_ORGANIZATION_ID"),
+}));
+assert.notEqual(fixtures[0].org, fixtures[1].org, "Independent synthetic tenants required");
+assert.notEqual(fixtures[0].email, fixtures[1].email);
+for(const f of fixtures){
+  assert.match(f.email,/^metrixiq-qa[+.-][a-z0-9+.-]+@/i,"Dedicated QA account required");
+  assert.match(f.org,/^[0-9a-f-]{36}$/i);
+}
+const browser = await chromium.launch({headless:true});
+try {
+  for(const fixture of fixtures){
+    const client=createClient(staging,key,{auth:{persistSession:false,autoRefreshToken:false}});
+    const {data:auth,error:signInError}=await client.auth.signInWithPassword({email:fixture.email,password:fixture.password});
+    assert.ok(!signInError && auth.user,"Fixture authentication failed: "+fixture.role);
+    try{
+      const {data:membership,error:membershipError}=await client.from("organization_members").select("role").eq("organization_id",fixture.org).eq("user_id",auth.user.id).single();
+      assert.ok(!membershipError && membership,"Missing synthetic membership");
+      assert.equal(membership.role,fixture.role.toLowerCase());
+      const own=await client.from("organizations").select("id,name,onboarding_completed").eq("id",fixture.org).single();
+      assert.ok(!own.error && own.data,"Own tenant must be readable");
+      assert.match(own.data.name,/^MetrixIQ QA\b/i,"Synthetic organization required");
+      assert.equal(own.data.onboarding_completed,true,"Fixture onboarding must be completed before QA");
+      const other=fixtures.find(f=>f.role!==fixture.role);
+      const foreign=await client.from("organizations").select("id").eq("id",other.org);
+      assert.ok(!foreign.error && foreign.data.length===0,"Cross-tenant RLS violation");
+      const permissions=await client.rpc("get_my_effective_permissions",{p_organization_id:fixture.org});
+      assert.ok(!permissions.error && permissions.data,"Effective permissions must resolve");
+      if(fixture.role==="VIEWER") { assert.equal(permissions.data.view_billing,false,"Viewer fixture must not manage billing"); assert.equal(permissions.data.manage_imports,false,"Viewer fixture must not manage imports"); }
+      for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+        const context=await browser.newContext({viewport});
+        const errors=[];
+        try{
+          await context.route("**/*",route=>{
+            const url=new URL(route.request().url());
+            // No calls to production, third-party AI, or external payment systems.
+            if(url.origin===origin && /^\/api\/(?:billing|ai)(?:\/|$)/.test(url.pathname)) return route.abort();
+            return url.origin===origin||url.origin===staging?route.continue():route.abort();
+          });
+          const page=await context.newPage();
+          page.on("pageerror",error=>errors.push(error.name));
+          await page.goto(origin+"/login");
+          await page.getByLabel("Email",{exact:true}).fill(fixture.email);
+          await page.getByLabel("Password",{exact:true}).fill(fixture.password);
+          await page.locator("button.submit-btn").click();
+          await page.waitForURL(url=>url.pathname==="/app"||url.pathname==="/app/",{timeout:30000});
+          await page.locator(".app-shell.mx2-shell").waitFor({timeout:30000});
+          const dimensions=await page.evaluate(()=>({window:innerWidth,document:document.documentElement.scrollWidth}));
+          assert.ok(dimensions.document<=dimensions.window+2,"Authenticated shell horizontal overflow");
+          if(viewport.width<600) await page.getByRole("button",{name:"Toggle navigation"}).click();
+          assert.equal(await page.locator(".sidebar").getByText("Super Admin",{exact:true}).count(),0,"Ordinary fixtures must not see Super Admin");
+          // Open the collapsed administration group before checking visibility.
+          const adminGroup=page.locator(".app-nav .nav-group-toggle").filter({hasText:"ADMINISTRATION"});
+          if(await adminGroup.count() && await adminGroup.getAttribute("aria-expanded")==="false") await adminGroup.click();
+          assert.equal(await page.locator(".app-nav").getByText("Super Admin",{exact:true}).count(),0);
+          if(fixture.role==="VIEWER"){
+            assert.equal(await page.locator(".app-nav").getByText("Plans & Billing",{exact:true}).count(),0);
+          }
+          // Direct URL requests must not bypass sidebar permissions.
+          for(const id of ["admin",...(fixture.role==="VIEWER"?["billing","imports"]:[])]){
+            await page.goto(origin+"/app?view="+id);
+            await page.locator(".app-shell.mx2-shell").waitFor({timeout:30000});
+            await page.locator("main[data-mx-module]").waitFor();
+            assert.notEqual(await page.locator("main[data-mx-module]").getAttribute("data-mx-module"),id,"Unauthorized direct module access: "+id);
+          }
+          if(fixture.role==="OWNER"){
+            assert.equal(permissions.data.manage_imports,true,"Owner fixture must have import permission");
+            assert.equal(permissions.data.view_scorecards,true,"Owner fixture must have scorecard permission");
+            assert.equal(permissions.data.view_reports,true,"Owner fixture must have report permission");
+            assert.equal(permissions.data.view_billing,true,"Owner fixture must have billing permission");
+            for(const id of ["imports","site-scorecards","driver-scorecards","intelligence","billing"]){
+              await page.goto(origin+"/app?view="+id);
+              await page.locator("main[data-mx-module='"+id+"']").waitFor({timeout:30000});
+              await page.getByRole("button",{name:"Return to overview"}).click();
+              await page.locator("main[data-mx-module='dashboard']").waitFor({timeout:30000});
+              console.log("PASS owner route "+id+" "+viewport.width+"px");
+            }
+          }
+          assert.deepEqual(errors,[],"Authenticated runtime errors");
+          console.log("PASS authenticated "+fixture.role+" "+viewport.width+"px: shell, overflow, no Super Admin");
+        }finally{await context.close();}
+      }
+      console.log("PASS "+fixture.role+": own tenant, cross-tenant RLS, effective permissions");
+    }finally{await client.auth.signOut();}
+  }
+}finally{await browser.close();}
