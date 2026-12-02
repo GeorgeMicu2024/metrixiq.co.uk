@@ -706,7 +706,7 @@ export default function ConcessionsSimpleView({
               </div>
             </div>
 
-            <div className="cx5-table-wrap">
+            <div className="cx5-table-wrap" role="region" aria-label="Driver concessions table" tabIndex={0}>
               <table className={range === 1 ? "cx5-one-week-table" : ""}>
                 <thead>
                   <tr>
@@ -914,7 +914,7 @@ export default function ConcessionsSimpleView({
       )}
 
       <style jsx global>{`
-        .cx5{display:grid;gap:12px;padding-bottom:28px;width:100%;max-width:none;min-width:0;margin:0}
+        .cx5{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding-bottom:28px;width:100%;max-width:none;min-width:0;margin:0}
         .cx5-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:7px 2px 2px}
         .cx5-heading h1{margin:4px 0 4px;font-size:29px;line-height:1.05;letter-spacing:-.035em;color:#10263a}
         .cx5-heading p{margin:0;max-width:760px;font-size:11px;line-height:1.5;color:#738395}
@@ -955,7 +955,7 @@ export default function ConcessionsSimpleView({
         .cx5-latest-ring{fill:#2d8f79;opacity:.12}
         .cx5-point-value{fill:#173047;font-size:10px;font-weight:900}
 
-        .cx5-matrix{overflow:hidden;border-radius:14px;padding:0}
+        .cx5-matrix{min-width:0;overflow:hidden;border-radius:14px;padding:0}
         .cx5-matrix-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:13px 15px;border-bottom:1px solid #dfe7ec}
         .cx5-matrix-head h2{margin:2px 0 2px;font-size:17px;color:#142b40}
         .cx5-matrix-head p{margin:0;font-size:9px;color:#81909e}
@@ -970,7 +970,7 @@ export default function ConcessionsSimpleView({
         .cx5-save-image:hover{background:#11856f}
         .cx5-save-image:disabled{opacity:.45;cursor:not-allowed}
 
-        .cx5-table-wrap{max-height:610px;overflow:auto;border-top:0}
+        .cx5-table-wrap{width:100%;max-width:100%;min-width:0;max-height:610px;overflow:auto;isolation:isolate;border-top:0}
         .cx5-table-wrap table{width:100%;min-width:1180px;border-collapse:separate;border-spacing:0}
         .cx5-table-wrap table.cx5-one-week-table{min-width:760px}
         .cx5-table-wrap th{position:sticky;top:0;z-index:2;padding:8px 9px;background:#f7f9fa;border-right:1px solid #e0e8ed;border-bottom:1px solid #d7e1e7;text-align:center;font-size:7px;font-weight:900;letter-spacing:.065em;text-transform:uppercase;color:#718292;white-space:nowrap}
@@ -1018,7 +1018,9 @@ export default function ConcessionsSimpleView({
         .cx5-pagination>b{height:29px;display:flex;align-items:center;padding:0 10px;border:1px solid #d8e2e8;border-radius:7px;color:#41586c;font-size:9px;background:#fff}
         .cx5-save-message{padding:0 15px 11px;text-align:right;color:#2d7a68;font-size:9px;font-weight:800;background:#fff}
 
-        .cx5-export-stack{position:fixed;left:0;top:0;transform:translateX(-140vw);z-index:1;pointer-events:none}
+        /* Keep the measurable export DOM fully clipped at every viewport width.
+           html-to-image captures each page node, not this clipped parent. */
+        .cx5-export-stack{position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none}
         .cx5-export-page{padding:30px;background:#eef3f5;color:#13253a;font-family:Arial,Helvetica,sans-serif;box-sizing:border-box}
         .cx5-export-head{display:flex;justify-content:space-between;align-items:flex-start;gap:22px;padding:24px 26px;border:1px solid #d7e2e8;border-radius:18px;background:#fff}
         .cx5-export-head>div:first-child>span{font-size:14px;font-weight:900;letter-spacing:1.6px;color:#2d8b78}
@@ -1092,6 +1094,9 @@ export default function ConcessionsSimpleView({
           .cx5-filterbar select{flex:1}
           .cx5-trid-toggle{flex:0 0 auto}
           .cx5-save-image{flex:1}
+          .cx5-table-wrap{max-height:none;overflow-x:auto;overflow-y:hidden}
+          .cx5-table-wrap table,.cx5-table-wrap table.cx5-one-week-table{width:max-content;min-width:100%}
+          .cx5-table-wrap th{position:static;z-index:auto}
           .cx5-pagination{grid-template-columns:1fr;justify-items:start}
           .cx5-pagination>span{text-align:left}
         }
