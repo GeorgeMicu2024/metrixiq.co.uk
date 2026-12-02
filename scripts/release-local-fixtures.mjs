@@ -18,7 +18,7 @@ assert.ok(adminKey && publicKey && adminKey!==publicKey);
 const admin=createClient(url,adminKey,{auth:{persistSession:false,autoRefreshToken:false}});
 const env={...process.env,NEXT_PUBLIC_SUPABASE_URL:url,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:publicKey,NEXT_PUBLIC_APP_URL:"http://127.0.0.1:3000",METRIXIQ_QA_SYNTHETIC_ONLY:"yes"};
 for(const name of ["SUPABASE_SERVICE_ROLE_KEY","SUPABASE_SECRET_KEY","STRIPE_SECRET_KEY","STRIPE_WEBHOOK_SECRET","VERCEL","VERCEL_ENV"])delete env[name];
-for(const role of ["OWNER","VIEWER"]){
+for(const role of ["MANAGER","VIEWER"]){
   const email="metrixiq-qa-"+role.toLowerCase()+"@example.invalid";
   const password=randomBytes(24).toString("hex")+"Aa1!";
   const created=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:"Synthetic "+role}});
@@ -32,7 +32,7 @@ for(const role of ["OWNER","VIEWER"]){
   env["QA_"+role+"_PASSWORD"]=password;
   env["QA_"+role+"_ORGANIZATION_ID"]=org.data.id;
 }
-console.log("PASS disposable local owner and viewer fixtures provisioned");
+console.log("PASS disposable local manager and viewer fixtures provisioned");
 execFileSync("npm",["run","build"],{env,stdio:"inherit"});
 const server=spawn("npm",["run","start","--","--hostname","127.0.0.1","--port","3000"],{env,stdio:"inherit",detached:true});
 try{
