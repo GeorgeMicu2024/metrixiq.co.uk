@@ -278,10 +278,10 @@
 .carrier-dhl:before{content:"";position:absolute;inset:6px 9px;border-radius:3px;background:#ffd300;z-index:0}
 .carrier-dhl>*{z-index:1}
 
-.mk-home-pricing-head{margin-bottom:14px!important}
 
-.mk-home-activation{margin-top:8px!important}
-.mk-home-trust-row{margin-top:6px!important}
+
+
+
 
 @media(max-width:1180px){
   
@@ -350,7 +350,7 @@
 
 /* Keep the hero dashboard straight and clear of the Amazon visual. */
 
-.mk-hero-product-preview{perspective:none!important;margin-right:1.5%!important}
+.mk-hero-product-preview{perspective:none!important}
 .mk-live-preview{transform:none!important}
 
 /* Product section now continues the same visual language instead of reverting to V5. */
@@ -417,7 +417,7 @@
 
 @media(max-width:1180px){
   
-  .mk-hero-product-preview{margin-right:0!important}
+  
   
 }
 @media(max-width:760px){
