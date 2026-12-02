@@ -1,0 +1,125 @@
+/* MetrixIQ V2 module design system. Screen UI only. No image-export selectors,
+   capture nodes, report tables, data calculations or application handlers changed. */
+.mx2-shell .app-main[data-mx-module]{
+ --mx-module-radius:12px;--mx-module-shadow:0 2px 8px #10243d08;
+ --mx-module-input:#f8fafc;--mx-module-text:#10243d;
+}
+.mx2-shell .mx2-module-context{display:flex;align-items:center;gap:7px;min-width:0;min-height:34px;padding:0 0 9px;margin-bottom:8px;color:#687d91;font-size:11px;line-height:1.3;border-bottom:1px solid var(--mx-line)}
+.mx2-shell .mx2-module-context button{border:0;background:none;padding:6px 2px;color:#007c83;cursor:pointer;font:inherit;font-weight:700}
+.mx2-shell .mx2-module-context strong{color:#213d55;min-width:0;overflow-wrap:anywhere;font-size:11px}
+.mx2-shell .mx2-module-site{margin-left:auto;padding:4px 8px;background:#e7f4f3;color:#176861;border-radius:5px;white-space:nowrap;font-weight:700}
+.mx2-shell .mx2-module-context .mx2-module-pin{font-size:20px;color:#a16a11;line-height:1;padding:4px 7px}
+.mx2-shell .app-main[data-mx-module="dls4-pod-yesterday"] .mx2-module-context,.mx2-shell .app-main[data-mx-module="dcr-yesterday"] .mx2-module-context{margin:8px 16px 0}
+.mx2-shell .app-main[data-mx-module] :is(.cx5,.iadcv3,.podv2,.ccv2,.scorex3-root,.sitecmd-root,.waveplan-root,.feedback-page,.importv2-root,.lor-page,.ndnr-page,.cm-page,.analystv5-root,.reportv5-root){min-width:0;max-width:100%}
+/* Consistent heading treatment for actual module workspaces, not report exports. */
+.mx2-shell .app-main[data-mx-module] :is(.cx5-heading,.iadcv3-head,.podv2-head,.ccv2-head,.scorex3-header,.sitecmd-head,.waveplan-heading,.importv2-heading,.lor-heading,.ndnr-heading,.cm-header,.reportv5-heading,.page-heading){gap:12px;min-width:0}
+.mx2-shell .app-main[data-mx-module] :is(.cx5-heading,.iadcv3-head,.podv2-head,.ccv2-head,.scorex3-header,.sitecmd-head,.waveplan-heading,.importv2-heading,.lor-heading,.ndnr-heading,.cm-header,.reportv5-heading,.page-heading) h1{font-size:clamp(23px,2.2vw,30px);letter-spacing:-.035em;line-height:1.14;margin:4px 0;color:var(--mx-module-text)}
+.mx2-shell .app-main[data-mx-module] :is(.cx5-heading,.iadcv3-head,.podv2-head,.ccv2-head,.sitecmd-head,.waveplan-heading,.importv2-heading,.lor-heading,.ndnr-heading,.cm-header,.reportv5-heading,.page-heading) p{font-size:12px;line-height:1.5}
+.mx2-shell .app-main[data-mx-module] :is(.cx5-heading,.iadcv3-head,.podv2-head,.ccv2-head,.scorex3-header,.sitecmd-head,.waveplan-heading,.importv2-heading,.lor-heading,.ndnr-heading,.cm-header,.reportv5-heading,.page-heading) .page-kicker{font-size:10px;letter-spacing:.1em;font-weight:800;color:#627c91}
+/* Concessions: keep existing export capture tree and all tier colours. */
+.mx2-shell .cx5-summary{gap:8px}
+.mx2-shell .cx5-summary article{min-height:78px;padding:11px 13px;border-color:var(--mx-line);border-radius:12px;box-shadow:var(--mx-module-shadow)}
+.mx2-shell .cx5-summary strong{font-size:24px}
+.mx2-shell .cx5-summary span{font-size:10px}
+.mx2-shell .cx5-summary small{font-size:10px}
+.mx2-shell .cx5-matrix{border-radius:12px}
+.mx2-shell .cx5-matrix-head{padding:13px 15px}
+.mx2-shell .cx5-filterbar{gap:7px;min-width:0}
+.mx2-shell .cx5-table-wrap{max-width:100%;min-width:0;isolation:isolate}
+.mx2-shell .cx5-table-wrap:focus-visible{outline:2px solid #2f8bd9;outline-offset:-2px}
+/* Driver Scorecards: keep resize, focus, density, tier colours and share sheets. */
+.mx2-shell .scorex3-header{border-color:var(--mx-line);border-radius:12px;box-shadow:var(--mx-module-shadow)}
+.mx2-shell .scorex3-kpi-cards article{min-height:78px;padding:11px 14px;border-radius:12px;box-shadow:var(--mx-module-shadow);border-color:var(--mx-line)}
+.mx2-shell .scorex3-kpi-cards span{font-size:10px}
+.mx2-shell .scorex3-kpi-cards small{font-size:10px}
+.mx2-shell .scorex3-kpi-cards strong{font-size:24px}
+.mx2-shell .scorex3-toolbar,.mx2-shell .scorex3-register{border-color:var(--mx-line);border-radius:12px}
+.mx2-shell .scorex3-register-head{gap:8px;flex-wrap:wrap}
+.mx2-shell .scorex3-table-wrap{max-width:100%;min-width:0}
+.mx2-shell .scorex3-toolbar label>span{font-size:10px;letter-spacing:.045em;color:#597085}
+/* Site scorecards retain score calculation, official ranking and standing styles. */
+.mx2-shell .sitecmd-kpis article{min-height:105px;padding:13px 15px;border-radius:12px;border-color:var(--mx-line);box-shadow:var(--mx-module-shadow)}
+.mx2-shell .sitecmd-kpis strong{font-variant-numeric:tabular-nums}
+.mx2-shell .sitecmd-spotlight{border-radius:12px}
+.mx2-shell .sitecmd-tabs{min-width:0;max-width:100%}
+/* IADC, DCR, POD and customer compliance: compact KPI rows and workspaces. */
+.mx2-shell :is(.iadcv3-kpis,.podv2-kpis,.ccv2-kpis){gap:8px;min-width:0}
+.mx2-shell :is(.iadcv3-kpis,.podv2-kpis,.ccv2-kpis) article{border-radius:12px;border-color:var(--mx-line);box-shadow:var(--mx-module-shadow);min-width:0;padding:11px 12px}
+.mx2-shell .iadcv3-kpis article{min-height:74px;gap:8px}
+.mx2-shell .iadcv3-kpis span{font-size:10px}.mx2-shell .iadcv3-kpis small{font-size:10px}
+.mx2-shell .iadcv3-kpis strong{font-size:22px;font-variant-numeric:tabular-nums}
+.mx2-shell .iadcv3-import-panel{border-radius:12px;min-width:0}
+.mx2-shell :is(.iadcv3-toolbar,.ccv2-toolbar,.podv3-filters){gap:7px;min-width:0}
+.mx2-shell :is(.iadcv3-toolbar,.ccv2-toolbar,.podv3-filters) :is(input,select){min-width:0;border-radius:8px}
+.mx2-shell .podv2-kpis article{gap:9px}.mx2-shell .podv2-kpis i{width:36px;height:36px;flex:none;border-radius:9px}
+.mx2-shell .podv2-kpis strong{font-size:24px}
+.mx2-shell .podv3-mobile-card{border-radius:10px;border-color:var(--mx-line);box-shadow:var(--mx-module-shadow)}
+.mx2-shell .podv3-mobile-card .podv3-mobile-top{gap:6px}
+.mx2-shell .mx2-daily-quality{background:transparent!important;padding:16px!important;min-width:0}
+.mx2-shell .mx2-daily-quality-title{font-size:clamp(23px,2.2vw,30px)!important;color:var(--mx-module-text)}
+.mx2-shell .mx2-daily-concessions{padding:0!important;max-width:none!important;min-width:0}
+/* Dispatch: only editor controls; station-specific Wave Plan rendering is untouched. */
+.mx2-shell .waveplan-root .dispatch-tabs{background:#e8eef4;border:1px solid var(--mx-line);padding:3px;border-radius:9px;gap:3px;max-width:100%}
+.mx2-shell .waveplan-root .dispatch-tabs button{color:#435e75;border-radius:6px;min-height:36px;padding:8px 13px;font-size:12px}
+.mx2-shell .waveplan-root .dispatch-tabs button.active{background:#007d83;color:#fff}
+.mx2-shell .waveplan-root .dispatch-settings-grid{gap:9px;min-width:0}
+.mx2-shell .waveplan-root .waveplan-actions{gap:7px;flex-wrap:wrap}
+.mx2-shell .waveplan-root .waveplan-workspace{min-width:0}
+.mx2-shell .waveplan-root .atlas-toolbar{gap:7px;flex-wrap:wrap}
+.mx2-shell .waveplan-root .atlas-table-wrap{max-width:100%;overflow-x:auto}
+/* Driver feedback: preserve copy/WhatsApp and compact mobile implementation. */
+.mx2-shell .feedback-hero{background:linear-gradient(115deg,#102d4d,#0b5168);border-radius:12px;box-shadow:var(--mx-module-shadow);padding:16px 18px}
+.mx2-shell .feedback-hero h1{font-size:clamp(23px,2.2vw,30px);line-height:1.14}
+.mx2-shell .feedback-summary article,.mx2-shell .feedback-toolbar,.mx2-shell .feedback-list-card,.mx2-shell .feedback-message-card{border-color:var(--mx-line);border-radius:12px}
+.mx2-shell .feedback-summary article{box-shadow:var(--mx-module-shadow)}
+.mx2-shell .feedback-list-head{border-bottom-color:var(--mx-line)}
+/* Import queue and reports, without changing parsing or persistence. */
+.mx2-shell :is(.importv2-tabs,.reportv5-tabs){gap:4px;padding:3px;border-radius:9px;max-width:100%;min-width:0}
+.mx2-shell :is(.importv2-tabs,.reportv5-tabs) button{border-radius:6px;min-height:36px}
+.mx2-shell :is(.importv2-tabs,.reportv5-tabs) button.active{background:#007d83;color:#fff}
+.mx2-shell .importv2-drop{border-radius:12px;border-color:#8eb7c5;background:#f2f8fa}
+.mx2-shell :is(.importv2-kpis,.reportv5-kpis) article{border-radius:12px;border-color:var(--mx-line);box-shadow:var(--mx-module-shadow)}
+.mx2-shell .importv2-preview-grid{gap:10px;min-width:0}
+.mx2-shell .importv2-head-actions{gap:6px;flex-wrap:wrap}
+.mx2-shell .importv2-root .table-wrap{max-width:100%;overflow-x:auto}
+/* Investigations and daily mentor matching. */
+.mx2-shell :is(.lor-card,.ndnr-card){border-radius:12px;border-color:var(--mx-line);box-shadow:var(--mx-module-shadow)}
+.mx2-shell :is(.lor-uploads,.ndnr-uploads,.cm-imports){gap:10px;min-width:0}
+.mx2-shell :is(.lor-primary,.ndnr-primary){background:#007d83;border-color:#007d83;color:#fff;border-radius:8px}
+.mx2-shell :is(.lor-drop,.ndnr-drop){border-radius:9px}
+.mx2-shell :is(.lor-table-scroll,.lor-driver-table-wrap,.ndnr-table-wrap,.cm-tablewrap,.mentor-no-trip-table-wrap){max-width:100%;min-width:0;overflow-x:auto}
+.mx2-shell :is(.cm-dashboard,.cm-toolbar,.mentor-report-toolbar){border-radius:12px;border-color:var(--mx-line)}
+.mx2-shell :is(.cm-tabs,.mentor-mode-tabs) button{border-radius:7px}
+.mx2-shell .cm-tabs button.selected,.mx2-shell .mentor-mode-tabs button.active{background:#007d83;color:#fff}
+.mx2-shell .mentor-daily-kpis{gap:8px}
+/* Shared visual language for remaining standard directory/reporting headers. */
+.mx2-shell :is(.pro-filterbar,.scorecard-filter-row,.reportv5-filter-grid){gap:8px;min-width:0}
+.mx2-shell .pro-kpi-grid article{border-radius:12px;border-color:var(--mx-line)}
+.mx2-shell .analystx-hero{border-radius:12px}
+@media(max-width:900px){
+ .mx2-shell .app-main[data-mx-module="dls4-pod-yesterday"],.mx2-shell .app-main[data-mx-module="dcr-yesterday"]{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}
+ .mx2-shell :is(.cx5-summary,.scorex3-kpi-cards,.podv2-kpis,.iadcv3-kpis,.ccv2-kpis){grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .mx2-shell .scorex3-kpi-cards article,.mx2-shell .cx5-summary article{min-height:66px;padding:9px 10px}
+ .mx2-shell .cx5-summary strong,.mx2-shell .scorex3-kpi-cards strong{font-size:22px}
+ .mx2-shell .cx5-kpi-icon{width:30px;height:30px;flex-basis:30px;border-radius:8px;font-size:14px}
+ .mx2-shell .feedback-hero{padding:12px 14px}
+ .mx2-shell .mx2-daily-quality{padding:10px!important}
+ .mx2-shell .app-main[data-mx-module] :is(.cx5-heading,.iadcv3-head,.podv2-head,.ccv2-head,.scorex3-header,.sitecmd-head,.waveplan-heading,.importv2-heading,.lor-heading,.ndnr-heading,.cm-header,.reportv5-heading,.page-heading){gap:9px;flex-wrap:wrap}
+ .mx2-shell .app-main[data-mx-module] :is(.cx5-heading,.iadcv3-head,.podv2-head,.ccv2-head,.scorex3-header,.sitecmd-head,.waveplan-heading,.importv2-heading,.lor-heading,.ndnr-heading,.cm-header,.reportv5-heading,.page-heading) h1{font-size:23px}
+ .mx2-shell .app-main[data-mx-module] :is(.cx5-heading,.iadcv3-head,.podv2-head,.ccv2-head,.sitecmd-head,.waveplan-heading,.importv2-heading,.lor-heading,.ndnr-heading,.cm-header,.reportv5-heading,.page-heading) p{font-size:11px}
+ .mx2-shell .mx2-module-context{min-height:31px;padding-bottom:5px;margin-bottom:8px}
+ .mx2-shell .mx2-module-context .mx2-module-pin{min-height:36px;min-width:36px}
+ .mx2-shell .waveplan-root .dispatch-tabs button{font-size:11px;padding:7px 5px}
+ .mx2-shell :is(.iadcv3-toolbar,.ccv2-toolbar,.cx5-filterbar,.podv3-filters) :is(input,select){font-size:16px;max-width:100%}
+}
+@media(max-width:420px){
+ .mx2-shell .cx5-summary article{gap:7px}
+ .mx2-shell .cx5-summary span{font-size:9px}
+ .mx2-shell .cx5-summary small{font-size:9px}
+ .mx2-shell .iadcv3-kpis article{gap:6px;padding:8px}
+ .mx2-shell .iadcv3-kpis article>i{width:24px;height:24px;flex:none}
+ .mx2-shell .podv2-kpis article{gap:6px;padding:9px}
+ .mx2-shell .podv2-kpis i{width:30px;height:30px}
+ .mx2-shell .podv2-kpis strong{font-size:21px}
+}
+@media print{.mx2-shell .mx2-module-context{display:none!important}}

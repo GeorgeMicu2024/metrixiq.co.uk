@@ -257,11 +257,11 @@ export default function Dls4PodYesterday({ organizationId, site = "DLS4", metric
   }
 
   if (loading) return <div className="panel">Loading daily quality report…</div>;
-  return <section style={{ padding: "clamp(18px, 2.4vw, 38px) clamp(18px, 3vw, 54px)", width: "100%", maxWidth: "none", boxSizing: "border-box", margin: "0 auto", color: "#15283d", background: "linear-gradient(180deg, #f5f9fc 0%, #edf3f8 100%)", minHeight: "100%" }}>
+  return <section className="mx2-daily-quality" style={{ padding: "clamp(18px, 2.4vw, 38px) clamp(18px, 3vw, 54px)", width: "100%", maxWidth: "none", boxSizing: "border-box", margin: "0 auto", color: "#15283d", background: "linear-gradient(180deg, #f5f9fc 0%, #edf3f8 100%)", minHeight: "100%" }}>
     <header style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", alignItems: "center", marginBottom: 24, paddingBottom: 16, borderBottom: "1px solid #dbe6ef" }}>
       <div>
         <small style={{ color: "#64748b", fontWeight: 800 }}>{site} · DAILY QUALITY</small>
-        <h1 style={{ margin: "5px 0", fontSize: 34, letterSpacing: "-0.8px" }}>{isDcr ? "📦" : "📸"} {metricName} Yesterday</h1>
+        <h1 className="mx2-daily-quality-title" style={{ margin: "5px 0", fontSize: 34, letterSpacing: "-0.8px" }}>{isDcr ? "📦" : "📸"} {metricName} Yesterday</h1>
         <p style={{ margin: 0, color: "#64748b" }}>Daily performance · WhatsApp message · driver history</p>
       </div>
       <div style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" }}>

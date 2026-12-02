@@ -61,7 +61,7 @@ export default function DailyConcessionsView({organizationId,site}){
  const [previewImage,setPreviewImage]=useState("");
  useEffect(()=>{if(notice&&date)setPreviewImage(drawReport().toDataURL("image/png"));else setPreviewImage("");},[rows,date,notice]);
  const update=(i,key,value)=>{setRows(old=>old.map((r,j)=>j===i?{...r,[key]:value}:r));setReview(true)};
- return <div style={{padding:24,maxWidth:1500,margin:"0 auto"}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(!busy)ingest(e.dataTransfer.files[0]);}}>
+ return <div className="mx2-daily-concessions" style={{padding:24,maxWidth:1500,margin:"0 auto"}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(!busy)ingest(e.dataTransfer.files[0]);}}>
  <div className="page-heading"><div><span className="page-kicker">{site} · DAILY QUALITY</span><h1>Daily Concessions</h1><p>Upload an Amazon DNR CSV or screenshot to generate a WhatsApp-ready report.</p></div></div>
  <section className="panel" style={{padding:18,display:"flex",gap:12,alignItems:"center",flexWrap:"wrap"}}><input type="date" value={date} onChange={e=>{setDate(e.target.value);setReview(true)}}/><input ref={upload} type="file" accept=".csv,image/*" hidden onChange={e=>{ingest(e.target.files[0]);e.target.value=""}}/><button className="btn primary" disabled={busy} onClick={()=>upload.current.click()}>{busy?"Reading report…":"Import CSV / Screenshot"}</button><button className="btn" disabled={busy||review||!notice||!date} onClick={save}>Save Image</button><span>Drag & drop supported</span></section>
  {error&&<p role="alert" style={{color:red}}>{error}</p>}{notice&&<p>{notice}</p>}
