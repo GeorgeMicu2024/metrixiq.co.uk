@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
@@ -137,6 +139,58 @@ try {
     assert.equal(new URL(page.url()).pathname,"/login");
     assert.deepEqual(oauthRequests,[]);
     console.log("PASS "+viewport.width+"px: deferred sections, lazy auth modal, form validation, focus, password visibility, escape and unconfigured Google OAuth");
+    await context.close();
+  }
+  // Compare source styles on the same real, hydrated homepage DOM. The reference
+  // is the previous browser-validated commit, not a snapshot of the candidate.
+  const baselineCss=execFileSync("git",["show","531d9c89105936521c55fecce2477fe6c5793123:app/marketing-base.css"],{encoding:"utf8"});
+  const candidateCss=readFileSync("app/marketing-base.css","utf8");
+  const sharedCss=readFileSync("app/shared-base.css","utf8");
+  for(const width of [360,390,700,720,721,760,761,800,1000,1001,1100,1101,1180,1181,1400,1401,1440]){
+    const context=await browser.newContext({viewport:{width,height:900},deviceScaleFactor:1});
+    await context.route("**/*",route=>route.request().url().startsWith(origin+"/")?route.continue():route.abort());
+    const page=await context.newPage();
+    await page.goto(origin+"/",{waitUntil:"networkidle"});
+    const compare=async state=>{
+      const result=await page.evaluate(async ({baselineCss,candidateCss,sharedCss})=>{
+        const sheets=Array.from(document.styleSheets).map(sheet=>({sheet,disabled:sheet.disabled}));
+        const style=document.createElement("style");
+        const properties=("display visibility position z-index box-sizing width height min-width min-height max-width max-height top right bottom left margin-top margin-right margin-bottom margin-left padding-top padding-right padding-bottom padding-left border-top-width border-right-width border-bottom-width border-left-width border-top-style border-right-style border-bottom-style border-left-style border-top-color border-right-color border-bottom-color border-left-color border-top-left-radius border-top-right-radius border-bottom-left-radius border-bottom-right-radius color background-color background-image background-position background-size font-family font-size font-weight font-style line-height letter-spacing text-align text-decoration-line text-transform white-space overflow-x overflow-y opacity transform filter box-shadow text-shadow object-fit object-position grid-template-columns grid-template-rows grid-column grid-row align-items align-self justify-content justify-self flex-direction flex-wrap flex-grow flex-shrink flex-basis column-gap row-gap content-visibility contain-intrinsic-size pointer-events cursor content").split(" ");
+        const elements=Array.from(document.body.querySelectorAll("*")).filter(el=>!["SCRIPT","STYLE","LINK","NOSCRIPT"].includes(el.tagName));
+        const snapshot=async css=>{
+          style.textContent=sharedCss+"\n"+css+"\n*,*::before,*::after{transition:none!important;animation:none!important}";
+          await document.fonts.ready;
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          return elements.map(el=>["", "::before","::after"].map(pseudo=>{
+            const computed=getComputedStyle(el,pseudo||null);
+            if(pseudo&&["none","normal"].includes(computed.content))return [computed.content];
+            return properties.map(prop=>computed.getPropertyValue(prop));
+          }));
+        };
+        try{
+          for(const entry of sheets)entry.sheet.disabled=true;
+          document.head.append(style);
+          const baseline=await snapshot(baselineCss);
+          const candidate=await snapshot(candidateCss);
+          const differences=[];let total=0;
+          for(let i=0;i<elements.length;i++)for(let p=0;p<3;p++){
+            const a=baseline[i][p],b=candidate[i][p];
+            if(a.length!==b.length){total++;if(differences.length<12)differences.push({element:elements[i].getAttribute("class")||elements[i].tagName,pseudo:p,property:"pseudo presence"});continue;}
+            for(let j=0;j<a.length;j++)if(a[j]!==b[j]){
+              total++;if(differences.length<12)differences.push({element:elements[i].getAttribute("class")||elements[i].tagName,pseudo:p,property:a.length===1?"content":properties[j],baseline:a[j],candidate:b[j]});
+            }
+          }
+          return {total,differences,elements:elements.length};
+        }finally{style.remove();for(const entry of sheets)entry.sheet.disabled=entry.disabled;}
+      },{baselineCss,candidateCss,sharedCss});
+      assert.ok(result.elements>50,"Expected a complete homepage DOM");
+      assert.equal(result.total,0,"CSS equivalence at "+width+"px ("+state+"): "+JSON.stringify(result.differences));
+    };
+    await compare("homepage");
+    await page.locator(".mk-header .mk-get").click();
+    await page.getByRole("dialog").waitFor();
+    await compare("authentication modal");
+    console.log("PASS CSS equivalence at "+width+"px: homepage and authentication modal");
     await context.close();
   }
   for (const endpoint of ["checkout","portal"]){
