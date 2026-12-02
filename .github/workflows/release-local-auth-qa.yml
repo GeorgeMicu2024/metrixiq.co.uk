@@ -1,0 +1,55 @@
+name: Release local authenticated QA
+on:
+  push:
+    branches: [release/metrixiq-v2]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-local-auth-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  local-auth:
+    if: github.ref == 'refs/heads/release/metrixiq-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      METRIXIQ_QA_DISPOSABLE_LOCAL: "yes"
+      METRIXIQ_QA_LOCAL_DIR: ${{ runner.temp }}/metrixiq-local-db
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v3
+        with:
+          version: "2.98.2"
+      - name: Start fresh local Supabase with repository migrations only
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${SUPABASE_SERVICE_ROLE_KEY:-}"
+          test -z "${STRIPE_SECRET_KEY:-}"
+          mkdir -p "$METRIXIQ_QA_LOCAL_DIR"
+          cd "$METRIXIQ_QA_LOCAL_DIR"
+          supabase init
+          cp -R "$GITHUB_WORKSPACE/supabase/migrations" supabase/
+          test ! -e supabase/.temp/project-ref
+          # Do not use hosted link, remote credentials or repository seed data.
+          supabase start
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Run local authenticated QA with temporary accounts
+        run: node scripts/release-local-fixtures.mjs
+      - name: Destroy disposable local stack
+        if: always()
+        run: |
+          if test -f "$METRIXIQ_QA_LOCAL_DIR/supabase/config.toml"; then
+            cd "$METRIXIQ_QA_LOCAL_DIR"
+            supabase stop --no-backup
+          fi
