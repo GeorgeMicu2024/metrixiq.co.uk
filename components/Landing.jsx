@@ -125,7 +125,7 @@ export default function Landing(){
  const plans=PLAN_CATALOG;
  const planPrice=(plan)=>formatPlanPrice(plan,"month");
  return <main className="marketing mk-home">
-  <header className="mk-header"><Link href="/"><Brand inverse/></Link><nav><a href="#features">Features</a><Link href="/solutions">Solutions</Link><a href="#pricing">Pricing</a><Link href="/resources">Resources</Link><Link href="/about">About</Link></nav><div><LandingAuthTrigger mode="signin" fallbackHref="/login" ctaLocation="homepage_header">Sign in</LandingAuthTrigger><LandingAuthTrigger className="mk-get" mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_header">Start 7-Day Free Trial <b>→</b></LandingAuthTrigger></div></header>
+  <header className="mk-header"><Link href="/"><Brand inverse/></Link><nav><a href="#features">Features</a><Link href="/solutions">Solutions</Link><Link href="/pricing">Pricing</Link><Link href="/resources">Resources</Link><Link href="/about">About</Link></nav><div><LandingAuthTrigger mode="signin" fallbackHref="/login" ctaLocation="homepage_header">Sign in</LandingAuthTrigger><LandingAuthTrigger className="mk-get" mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_header">Start 7-Day Free Trial <b>→</b></LandingAuthTrigger></div></header>
 
   <section className="mk-hero">
     <img
@@ -139,10 +139,10 @@ export default function Landing(){
     <div className="mk-hero-bg"/>
     <div className="mk-hero-amazon-sign" aria-hidden="true"><b>amazon</b><i>⌣</i></div>
     <div className="mk-hero-copy">
-      <span>FLEET OPERATIONS INTELLIGENCE</span>
+      <span>FLEET &amp; DRIVER PERFORMANCE SOFTWARE</span>
       <h1>Turn fleet data into <em>clear action.</em></h1>
       <p>Scorecards, compliance, coaching and multi-site performance in one powerful platform. Give your teams the insights they need to drive safer, more efficient operations.</p>
-      <div className="mk-actions"><LandingAuthTrigger mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_hero">Start 7-Day Free Trial <b>→</b></LandingAuthTrigger><a href="#pricing">View Pricing</a></div>
+      <div className="mk-actions"><LandingAuthTrigger mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_hero">Start 7-Day Free Trial <b>→</b></LandingAuthTrigger><a href="#pricing">View Pricing</a><a className="mk-how-link" href="#how-it-works">See how it works</a></div>
       <div className="mk-benefits mk-trial-benefits">
         <span><i>✓</i><b>No card required</b></span>
         <span><i>✓</i><b>Full platform access for 7 days</b></span>
@@ -178,7 +178,7 @@ export default function Landing(){
     <div className="mk-dashboard-wrap mk-dashboard-wrap-live"><HeroDashboardPreview/></div>
   </section>
 
-  <section className="mk-flow mk-flow-compact">
+  <section id="how-it-works" className="mk-flow mk-flow-compact">
     <div className="mk-flow-compact-title"><span>HOW IT WORKS</span><h2>From report to action.</h2></div>
     <div className="mk-flow-grid">
       {[["01","Import","Bring reports in."],["02","Match","Keep identity consistent."],["03","Analyse","Find trends and exceptions."],["04","Act","Coach and follow up."]].map(x=><article key={x[0]}><b>{x[0]}</b><i/><h3>{x[1]}</h3><p>{x[2]}</p></article>)}
@@ -186,11 +186,15 @@ export default function Landing(){
   </section>
 
   <section className="mk-solution-links mk-solutions-compact">
-    <div className="mk-feature-intro compact"><span>TOP USE CASES</span><h2>Three workflows that cover the core operation.</h2></div>
+    <div className="mk-feature-intro compact"><span>EXPLORE SOLUTIONS</span><h2>Three workflows that cover the core operation.</h2></div>
     <div className="mk-solution-links-grid">{solutionLinks.slice(0,3).map(([href,title,body],index)=><Link href={href} key={href}><i>{String(index+1).padStart(2,"0")}</i><b>{title}</b><p>{body}</p><span>Explore →</span></Link>)}</div>
-    <div className="mk-compact-more"><Link href="/use-cases">View all use cases →</Link></div>
+    <div className="mk-compact-more"><Link href="/use-cases">Explore all use cases →</Link></div>
   </section>
 
+  <section className="mk-qa-resources" aria-label="Operations resources">
+    <div><span>OPERATIONS RESOURCES</span><h2>Practical guidance for delivery teams.</h2><p>Explore scorecard, compliance and operational reporting guides.</p></div>
+    <Link href="/resources">Browse resources →</Link>
+  </section>
   <section id="faq" className="mk-faq mk-faq-compact">
     <div className="mk-feature-intro compact"><span>FAQ</span><h2>Quick answers.</h2></div>
     <div className="mk-faq-grid">{faqs.slice(0,3).map(([q,a])=><details key={q}><summary>{q}<span>＋</span></summary><p>{a}</p></details>)}</div>

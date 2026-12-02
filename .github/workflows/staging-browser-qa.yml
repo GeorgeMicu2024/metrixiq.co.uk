@@ -3,6 +3,8 @@ on:
   push:
     branches:
       - staging/metrixiq-v2
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   browser:
-    if: github.ref == 'refs/heads/staging/metrixiq-v2'
+    if: github.ref == 'refs/heads/staging/metrixiq-v2' || github.head_ref == 'staging/metrixiq-v2'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

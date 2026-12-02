@@ -195,7 +195,7 @@ export default function ExecutiveAnalystV2({ organizationId, siteFilter = "all",
         <h1>Ask MetrixIQ <span>✦</span></h1>
         <p>Understand what changed, find the real scorecard evidence and decide what to check next.</p>
       </div>
-      <div className="analystx-live"><span className="analystx-live-dot"/> Evidence-based · Read-only</div>
+      <div className="analystx-live"><span className="analystx-live-dot"/> Evidence grounded · Read-only</div>
     </header>
 
     {error && <div className="mgrv2-notice error" role="alert">{error}</div>}

@@ -1973,3 +1973,8 @@
     grid-template-columns:1fr!important;
   }
 }
+
+/* Accessible compact links and resource section. */
+.mk-qa-resources{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:24px var(--mk-page-gutter,5%);background:#f3f7fa;border-block:1px solid #dfe8f0;color:#10243d}
+.mk-qa-resources span{font-size:10px;font-weight:800;letter-spacing:.08em;color:#007d83}.mk-qa-resources h2{font-size:clamp(20px,2vw,26px);margin:5px 0}.mk-qa-resources p{font-size:13px;margin:0;color:#536b80}.mk-qa-resources a{color:#007078;font-weight:750;white-space:nowrap;font-size:13px;padding:10px 0}.mk-actions .mk-how-link{font-size:12px;align-self:center;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:760px){.mk-qa-resources{flex-direction:column;align-items:flex-start;gap:8px;padding:18px}.mk-actions{flex-wrap:wrap}.mk-actions .mk-how-link{flex-basis:100%;padding:4px 0}}

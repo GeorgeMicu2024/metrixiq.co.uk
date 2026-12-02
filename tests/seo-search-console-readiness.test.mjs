@@ -97,8 +97,11 @@ test("legacy keyword aliases redirect to canonical public pages without a host r
 test("primary homepage CTAs are conversion tracked after analytics consent", () => {
   const landing = read("components/Landing.jsx");
 
+  const auth = read("components/LandingAuth.jsx");
   assert.ok(landing.includes("TrackedLink"));
-  assert.ok(landing.includes('cta_location: "homepage_header"'));
-  assert.ok(landing.includes('cta_location: "homepage_hero"'));
-  assert.ok(landing.includes('cta_location: "homepage_closing"'));
+  assert.ok(auth.includes('data-track-event="cta_click"'));
+  assert.ok(auth.includes("cta_location: ctaLocation"));
+  assert.ok(landing.includes('ctaLocation="homepage_header"'));
+  assert.ok(landing.includes('ctaLocation="homepage_hero"'));
+  assert.ok(landing.includes('ctaLocation="homepage_closing"'));
 });

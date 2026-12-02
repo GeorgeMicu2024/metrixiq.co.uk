@@ -960,7 +960,7 @@ export default function IadcComplianceView({
                               )
                             }
                           >
-                            Open →
+                            Open Driver 360 →
                           </button>
                           {isDls4Iadc && row.driver_id && <button type="button" className="btn" style={{marginLeft:6}} onClick={() => toggleHiddenDriver(row.driver_id)}>
                             {hiddenDriverIds.includes(String(row.driver_id)) ? "Unhide" : "Hide"}
