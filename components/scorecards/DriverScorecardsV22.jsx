@@ -1826,7 +1826,8 @@ export default function DriverScorecardsV22({
     </>;
   }
 
-  return <div className={`scorex3-root scorex3-dzm1-readability ${tableFocus ? "scorex3-focus-mode" : ""}`}>
+  const dzmReadability = String(period?.site || "").trim().toUpperCase() === "DZM1";
+  return <div className={`scorex3-root ${dzmReadability ? "scorex3-dzm1-readability" : ""} ${tableFocus ? "scorex3-focus-mode" : ""}`}>
     <section className="scorex3-header">
       <div className="scorex3-title">
         <span className="page-kicker">DRIVER SCORECARDS</span>

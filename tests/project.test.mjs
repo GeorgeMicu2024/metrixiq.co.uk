@@ -469,7 +469,8 @@ test("persistence delegates driver metric repository access", () => {
 
   assert.equal(persistence.includes('.from("driver_metrics")'), false);
   assert.ok(persistence.includes("fetchExistingMetricRows"));
-  assert.ok(persistence.includes("upsertDriverMetricRows"));
+  assert.ok(persistence.includes("persistVerifiedMetricRows"));
+  assert.ok(read("lib/persistence/importMetricRows.js").includes("upsertDriverMetricRows"));
   assert.ok(repository.includes("export async function fetchExistingMetricRows"));
   assert.ok(repository.includes("export async function upsertDriverMetricRows"));
 });

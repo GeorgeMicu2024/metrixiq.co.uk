@@ -14,7 +14,7 @@ concurrency:
 jobs:
   browser:
     if: github.ref == 'refs/heads/staging/metrixiq-v2' || github.head_ref == 'staging/metrixiq-v2'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://hsbxqiuvciwalxogqceb.supabase.co

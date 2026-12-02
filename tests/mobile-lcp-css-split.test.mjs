@@ -115,11 +115,13 @@ test("homepage sign-in card keeps complete lightweight form styling", () => {
 test("homepage visual redesign replaces long text walls with operational visuals", () => {
   const landing = read("components/Landing.jsx");
 
-  assert.ok(landing.includes("HeroSignals"));
-  assert.ok(landing.includes("VisualCards"));
+  assert.ok(landing.includes("<HeroDashboardPreview/>"));
+  assert.ok(landing.includes("mk-live-kpis"));
+  assert.ok(landing.includes("mk-live-priorities"));
   assert.ok(landing.includes("mk-network-strip"));
   assert.ok(landing.includes("mk-flow-grid"));
-  assert.ok(landing.includes("mk-resource-art"));
+  assert.ok(landing.includes("mk-qa-resources"));
+  assert.ok(landing.includes('href="/resources"'));
   assert.ok(landing.includes("<details"));
   assert.equal(landing.includes("mk-seo-story"), false);
 });
