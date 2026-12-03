@@ -18,12 +18,14 @@ function colour(n,max){
   return share>=.75?{background:"#b91c1c",color:"#fff"}:share>=.4?{background:"#fca5a5",color:"#7f1d1d"}:share>=.15?{background:"#fed7aa",color:"#7c2d12"}:{background:"#ccfbf1",color:"#115e59"};
 }
 
-export default function DeliveryHeatmap({organizationId,siteFilter="all",allowedSites=[]}){
+export default function DeliveryHeatmap({organizationId,siteFilter="all",allowedSites=[],canReviewConcessions=false}){
   const [end,setEnd]=useState(today);
   const [weeks,setWeeks]=useState(4);
   const [metric,setMetric]=useState("dnr");
   const [search,setSearch]=useState("");
   const [retry,setRetry]=useState(0);
+  const [precision,setPrecision]=useState("district");
+  const detailed=Boolean(canReviewConcessions&&precision==="postcode"&&metric==="dnr");
   const [state,setState]=useState({key:"",loading:true,error:"",rows:[]});
   const [exporting,setExporting]=useState(false);
   const [exportError,setExportError]=useState("");
@@ -48,7 +50,7 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
       .finally(()=>clearTimeout(timeout));
     return()=>{active=false;clearTimeout(timeout);controller.abort();};
   },[organizationId,siteFilter,scopeKey,end,weeks,key,window,metric]);
-  const result=useMemo(()=>state.key===key&&!state.loading&&!state.error&&window?buildDeliveryHeatmap(state.rows,{organizationId,site:siteFilter,allowedSites:scopeKey?scopeKey.split(","):[],end,weeks,metric}):null,[state,key,window,organizationId,siteFilter,scopeKey,end,weeks,metric]);
+  const result=useMemo(()=>state.key===key&&!state.loading&&!state.error&&window?buildDeliveryHeatmap(state.rows,{organizationId,site:siteFilter,allowedSites:scopeKey?scopeKey.split(","):[],end,weeks,metric,includePostcodes:detailed}):null,[state,key,window,organizationId,siteFilter,scopeKey,end,weeks,metric,detailed]);
   const visible=result?.districts.filter(d=>d.district.includes(search.trim().toUpperCase()))||[];
   const max=Math.max(1,...(result?.districts||[]).map(d=>d.current));
   const site=siteFilter==="all"?"All permitted stations":siteFilter;
@@ -77,6 +79,7 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
         <label>Report end <input aria-label="Heatmap report end" type="date" max={today()} value={end} onChange={e=>setEnd(e.target.value)}/></label>
         <label>Period <select aria-label="Heatmap period" value={weeks} onChange={e=>setWeeks(Number(e.target.value))}>{[4,8,12].map(w=><option key={w} value={w}>{w} weeks</option>)}</select></label>
         <label>Feedback <select aria-label="Heatmap feedback type" value={metric} onChange={e=>setMetric(e.target.value)}><option value="all">All negative feedback</option><option value="dnr">DNR concessions</option></select></label>
+        {canReviewConcessions&&metric==="dnr"&&<label>Detail <select aria-label="Heatmap location precision" value={precision} onChange={e=>setPrecision(e.target.value)}><option value="district">District overview</option><option value="postcode">Full postcode review</option></select></label>}
         <input aria-label="Find postcode district" placeholder="Find district…" value={search} onChange={e=>setSearch(e.target.value)}/>
       </div>
       {window&&<p style={{fontSize:12}}>Current: {window.start} – {window.end} · Previous: {window.previousStart} – {window.previousEnd}</p>}
@@ -114,5 +117,15 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
         <p style={{fontSize:12}}>DNR is the default concession metric. Identifiable duplicate shipments are counted once; conflicting locations or dates are excluded. Records without a usable Tracking ID remain event counts. Counts are not delivery failure rates: parcel volumes per district are unavailable. No customer addresses or tracking IDs are shown. Conflicting shipment groups excluded: {result.conflictingShipments}. Unassigned stations are excluded. Feedback is not proof of driver fault.</p>
       </section>
     </div>}
+    {detailed&&result&&<section className="panel" style={panelStyle}>
+      <h2>Full postcode review</h2>
+      <p>{num(result.unitMappedCurrent)} of {num(result.current)} current events have a complete postcode. A postcode can cover multiple properties; these are not verified delivery addresses or customer identities.</p>
+      <p style={{fontSize:12}}>Detailed geographic coordinates and street basemap are not yet available. The district map above remains approximate.</p>
+      <div className="table-wrap"><table className="data-table"><thead><tr><th>Postcode</th><th>Current</th><th>Previous</th><th>Change</th></tr></thead><tbody>
+        {result.postcodeUnits.filter(p=>!search||p.postcode.replace(/\s/g,"").includes(search.trim().toUpperCase().replace(/\s/g,""))).map(p=><tr key={p.postcode}><td><b>{p.postcode}</b></td><td>{p.current}</td><td>{p.previous}</td><td>{p.change>0?"+":""}{p.change}</td></tr>)}
+        {!result.postcodeUnits.length&&<tr><td colSpan={4}>No complete postcodes available.</td></tr>}
+      </tbody></table></div>
+      <p style={{fontSize:12}}>Restricted manager review. Full postcodes are not included in the district PNG export.</p>
+    </section>}
   </>;
 }

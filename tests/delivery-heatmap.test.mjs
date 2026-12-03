@@ -47,3 +47,17 @@ test("DNR fetch filters server-side, propagates cancellation and retains station
   assert.deepEqual(filters,[["organization_id","org-a"],["dnr_concession",true],["site","DZM1"]]);
   await assert.rejects(fetchDeliveryHeatmapEvents(mock,{organizationId:"org-a",end:"2026-12-03",metric:"invalid"}),/Invalid feedback metric/);
 });
+
+test("optional postcode review aggregates units without exposing shipment IDs or addresses",()=>{
+ const scope={organizationId:"org-a",site:"DZM1",end:"2026-12-03",metric:"dnr",includePostcodes:true};
+ const rows=[row("1",{tracking_id:"UK000001"}),row("2",{tracking_id:"UK000001",postal_code:"YO21"}),row("3",{tracking_id:"UK000002",postal_code:"YO21 2CD"}),row("4",{tracking_id:"UK000003",postal_code:"YO21"}),row("5",{tracking_id:"UK000004",postal_code:"YO21 1AB",feedback_date:"2026-11-01"}),row("6",{site:"DLS4"}),row("7",{organization_id:"org-b"})];
+ const r=buildDeliveryHeatmap(rows,scope);
+ assert.equal(r.current,3);assert.equal(r.unitMappedCurrent,2);assert.equal(r.unitMappedPrevious,1);
+ assert.deepEqual(r.postcodeUnits,[{postcode:"YO21 1AB",current:1,previous:1,change:0},{postcode:"YO21 2CD",current:1,previous:0,change:1}]);
+ assert.ok(!JSON.stringify(r).includes("UK000001"));assert.equal(buildDeliveryHeatmap(rows,{...scope,includePostcodes:false}).postcodeUnits,undefined);
+});
+test("conflicting full postcodes within a district are excluded, not assigned arbitrarily",()=>{
+ const rows=[row("1",{tracking_id:"UK000001"}),row("2",{tracking_id:"UK000001",postal_code:"YO21 2CD"})];
+ const r=buildDeliveryHeatmap(rows,{organizationId:"org-a",end:"2026-12-03",metric:"dnr",includePostcodes:true});
+ assert.equal(r.current,0);assert.equal(r.conflictingShipments,1);assert.deepEqual(r.postcodeUnits,[]);
+});
