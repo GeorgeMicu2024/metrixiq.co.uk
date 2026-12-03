@@ -67,7 +67,7 @@ function useLoad(loader, deps = []) {
 
 
 export default function CdfView(props) {
-  const [tab,setTab]=useState("feedback");
+  const [tab,setTab]=useState(props.initialTab==="heatmap"?"heatmap":"feedback");
   const activeTab=tab==="concessions"&&!props.canReviewConcessions?"feedback":tab;
   return <>
     <nav aria-label="Customer feedback sections" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12}}>
