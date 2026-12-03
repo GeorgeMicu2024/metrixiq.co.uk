@@ -1,0 +1,102 @@
+"use client";
+import { useEffect,useMemo,useRef,useState } from "react";
+import { getSupabaseBrowserClient } from "../../lib/supabase/client";
+import { buildDeliveryHeatmap,fetchDeliveryHeatmapEvents,heatmapWindows } from "../../lib/analytics/deliveryHeatmap";
+
+const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const panelStyle={padding:16,marginBottom:12,minWidth:0};
+const num=n=>n.toLocaleString("en-GB");
+function colour(n,max){
+  if(!n)return {background:"#f1f5f9",color:"#475569"};
+  const share=n/Math.max(1,max);
+  return share>=.75?{background:"#b91c1c",color:"#fff"}:share>=.4?{background:"#fca5a5",color:"#7f1d1d"}:share>=.15?{background:"#fed7aa",color:"#7c2d12"}:{background:"#ccfbf1",color:"#115e59"};
+}
+
+export default function DeliveryHeatmap({organizationId,siteFilter="all",allowedSites=[]}){
+  const [end,setEnd]=useState(today);
+  const [weeks,setWeeks]=useState(4);
+  const [metric,setMetric]=useState("all");
+  const [search,setSearch]=useState("");
+  const [state,setState]=useState({key:"",loading:true,error:"",rows:[]});
+  const [exporting,setExporting]=useState(false);
+  const [exportError,setExportError]=useState("");
+  const exportRef=useRef(null);
+  const scopeKey=allowedSites.slice().sort().join(",");
+  const key=JSON.stringify([organizationId,siteFilter,scopeKey,end,weeks]);
+  const window=useMemo(()=>{try{return heatmapWindows(end,weeks);}catch{return null;}},[end,weeks]);
+  useEffect(()=>{
+    let active=true;
+    if(!window||!organizationId)return;
+    setState({key,loading:true,error:"",rows:[]});
+    fetchDeliveryHeatmapEvents(getSupabaseBrowserClient(),{organizationId,site:siteFilter,allowedSites:scopeKey?scopeKey.split(","):[],end,weeks})
+      .then(rows=>{if(active)setState({key,loading:false,error:"",rows});})
+      .catch(error=>{if(active)setState({key,loading:false,error:error?.message||"Feedback could not be loaded.",rows:[]});});
+    return()=>{active=false;};
+  },[organizationId,siteFilter,scopeKey,end,weeks,key,window]);
+  const result=useMemo(()=>state.key===key&&!state.loading&&!state.error&&window?buildDeliveryHeatmap(state.rows,{organizationId,site:siteFilter,allowedSites:scopeKey?scopeKey.split(","):[],end,weeks,metric}):null,[state,key,window,organizationId,siteFilter,scopeKey,end,weeks,metric]);
+  const visible=result?.districts.filter(d=>d.district.includes(search.trim().toUpperCase()))||[];
+  const max=Math.max(1,...(result?.districts||[]).map(d=>d.current));
+  const site=siteFilter==="all"?"All permitted stations":siteFilter;
+  const metricLabel=metric==="dnr"?"Flagged DNR concessions":"All negative feedback";
+  async function saveImage(){
+    if(!exportRef.current||!result||exporting)return;
+    setExportError("");setExporting(true);
+    try{
+      const {toBlob}=await import("html-to-image");
+      const blob=await toBlob(exportRef.current,{pixelRatio:2,backgroundColor:"#fff"});
+      if(!blob)throw new Error("Image export failed.");
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.href=url;a.download="MetrixIQ-Delivery-Heatmap-"+siteFilter+"-"+end+".png";
+      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }catch(error){setExportError(error?.message||"Image export failed.");}
+    finally{setExporting(false);}
+  }
+  return <>
+    <section className="panel" style={panelStyle}>
+      <div className="page-heading" style={{marginBottom:12}}>
+        <div><span className="page-kicker">CUSTOMER EXPERIENCE · GEOGRAPHIC ANALYSIS</span><h1>Delivery Heatmap</h1><p>Feedback concentration by postcode district · {site}</p></div>
+        <button className="btn" disabled={!result||!visible.length||exporting} onClick={saveImage}>{exporting?"Preparing image…":"Save Image"}</button>
+      </div>
+      <div className="table-tools" style={{display:"flex",flexWrap:"wrap",gap:10}}>
+        <label>Report end <input aria-label="Heatmap report end" type="date" max={today()} value={end} onChange={e=>setEnd(e.target.value)}/></label>
+        <label>Period <select aria-label="Heatmap period" value={weeks} onChange={e=>setWeeks(Number(e.target.value))}>{[4,8,12].map(w=><option key={w} value={w}>{w} weeks</option>)}</select></label>
+        <label>Feedback <select aria-label="Heatmap feedback type" value={metric} onChange={e=>setMetric(e.target.value)}><option value="all">All negative feedback</option><option value="dnr">DNR concessions</option></select></label>
+        <input aria-label="Find postcode district" placeholder="Find district…" value={search} onChange={e=>setSearch(e.target.value)}/>
+      </div>
+      {window&&<p style={{fontSize:12}}>Current: {window.start} – {window.end} · Previous: {window.previousStart} – {window.previousEnd}</p>}
+      {!window&&<p role="alert">Select a valid date.</p>}
+      {exportError&&<p role="alert">{exportError}</p>}
+    </section>
+    {window&&(state.key!==key||state.loading)&&<section className="panel" style={panelStyle} role="status">Loading postcode feedback…</section>}
+    {state.key===key&&state.error&&<section className="panel" style={panelStyle} role="alert">{state.error}</section>}
+    {result&&<div ref={exportRef} style={{background:"#fff",color:"#183747",padding:8,minWidth:0}}>
+      <div style={{padding:"10px 6px"}}><b>METRIXIQ · {site} · {metricLabel}</b><div style={{fontSize:12}}>{result.windows.start} – {result.windows.end} compared with {result.windows.previousStart} – {result.windows.previousEnd}</div></div>
+      <section className="ops-kpi-strip">
+        <div><span>Current events</span><strong>{num(result.current)}</strong><small>Recorded feedback</small></div>
+        <div><span>Previous events</span><strong>{num(result.previous)}</strong><small>Equal-length period</small></div>
+        <div><span>Located by district</span><strong>{num(result.mappedCurrent)}</strong><small>{num(result.unmappedCurrent)} missing/invalid postcode</small></div>
+        <div><span>Active districts</span><strong>{num(result.districts.filter(d=>d.current>0).length)}</strong><small>Current period</small></div>
+      </section>
+      <section className="panel" style={panelStyle}>
+        <h2>Postcode district intensity</h2>
+        <p style={{fontSize:12}}>District heat grid · colour reflects current event count relative to the busiest district. Geographic map is not enabled yet.</p>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap",fontSize:12,margin:"12px 0"}}>
+          {[[0,"No events"],[.1,"Lower"],[.25,"Moderate"],[.5,"Higher"],[1,"Highest"]].map(([v,label])=><span key={label} style={{...colour(v,1),padding:"5px 10px",borderRadius:6}}>{label}</span>)}
+        </div>
+        {visible.length?<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(86px,1fr))",gap:7}}>
+          {visible.map(d=><button key={d.district} type="button" aria-label={d.district+" "+d.current+" current events"} onClick={()=>setSearch(search.trim().toUpperCase()===d.district?"":d.district)} style={{...colour(d.current,max),border:0,borderRadius:8,padding:10,cursor:"pointer",textAlign:"left",minWidth:0}}><b>{d.district}</b><div style={{fontSize:20,fontWeight:700}}>{d.current}</div><small>{d.change>0?"+":""}{d.change} vs prev.</small></button>)}
+        </div>:<p>No postcode districts for this selection.</p>}
+        {search&&<button className="btn" onClick={()=>setSearch("")}>Clear district filter</button>}
+      </section>
+      <section className="panel" style={panelStyle}>
+        <h2>District comparison</h2>
+        <div className="table-wrap"><table className="data-table"><thead><tr><th>District</th><th>Current</th><th>Previous</th><th>Change</th></tr></thead><tbody>
+          {visible.map(d=><tr key={d.district}><td><b>{d.district}</b></td><td>{d.current}</td><td>{d.previous}</td><td>{d.change>0?"+":""}{d.change}</td></tr>)}
+          {!visible.length&&<tr><td colSpan={4}>No matching records.</td></tr>}
+        </tbody></table></div>
+        <p style={{fontSize:12}}>Counts are not delivery failure rates: parcel volumes per district are unavailable. No customer addresses or tracking IDs are shown. Unassigned stations are excluded. Feedback is not proof of driver fault.</p>
+      </section>
+    </div>}
+  </>;
+}
