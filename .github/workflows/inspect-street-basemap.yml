@@ -1,0 +1,40 @@
+name: Inspect official street basemap supply
+on:
+  push:
+    branches: [feature/street-level-concessions]
+    paths: ['.github/workflows/inspect-street-basemap.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Inspect official public Zoomstack metadata and download sizes
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/street-metadata"
+          cd "$RUNNER_TEMP/street-metadata"
+          curl -fsS --retry 2 --max-time 60 'https://api.os.uk/downloads/v1/products' -o products.json
+          python3 - <<'PY'
+          import json
+          data=json.load(open("products.json"))
+          if isinstance(data,dict): data=data.get("products",[])
+          for product in data:
+              if "zoomstack" in json.dumps(product).lower():
+                  print(json.dumps(product,indent=2))
+          PY
+          for product in OpenZoomstack OSOpenZoomstack; do
+            if curl -fsS --max-time 30 "https://api.os.uk/downloads/v1/products/$product" -o product.json; then
+              curl -fsS --max-time 30 "https://api.os.uk/downloads/v1/products/$product/downloads" -o downloads.json
+              cat product.json
+              python3 - <<'PY'
+          import json
+          data=json.load(open("downloads.json"))
+          print(json.dumps(data,indent=2))
+          PY
+              exit 0
+            fi
+          done
+          echo "Official product identifier unresolved" >&2
+          exit 1

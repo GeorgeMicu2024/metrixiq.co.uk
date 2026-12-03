@@ -39,3 +39,37 @@ test("DNR heatmap deduplicates identifiable parcels and excludes conflicting loc
   assert.equal(r.conflictingShipments,1);
   assert.equal(r.districts[0].district,"YO21");
 });
+
+test("DNR fetch filters server-side, propagates cancellation and retains station scope",async()=>{
+  const filters=[];const controller=new AbortController();
+  const mock={from(){const q={select(){return q;},eq(k,v){filters.push([k,v]);return q;},gte(){return q;},lte(){return q;},abortSignal(s){assert.equal(s,controller.signal);return q;},order(){return q;},async range(){return {data:[],error:null};}};return q;}};
+  await fetchDeliveryHeatmapEvents(mock,{organizationId:"org-a",site:"DZM1",end:"2026-12-03",metric:"dnr",signal:controller.signal});
+  assert.deepEqual(filters,[["organization_id","org-a"],["dnr_concession",true],["site","DZM1"]]);
+  await assert.rejects(fetchDeliveryHeatmapEvents(mock,{organizationId:"org-a",end:"2026-12-03",metric:"invalid"}),/Invalid feedback metric/);
+});
+
+test("optional postcode review aggregates units without exposing shipment IDs or addresses",()=>{
+ const scope={organizationId:"org-a",site:"DZM1",end:"2026-12-03",metric:"dnr",includePostcodes:true};
+ const rows=[row("1",{tracking_id:"UK000001"}),row("2",{tracking_id:"UK000001",postal_code:"YO21"}),row("3",{tracking_id:"UK000002",postal_code:"YO21 2CD"}),row("4",{tracking_id:"UK000003",postal_code:"YO21"}),row("5",{tracking_id:"UK000004",postal_code:"YO21 1AB",feedback_date:"2026-11-01"}),row("6",{site:"DLS4"}),row("7",{organization_id:"org-b"})];
+ const r=buildDeliveryHeatmap(rows,scope);
+ assert.equal(r.current,3);assert.equal(r.unitMappedCurrent,2);assert.equal(r.unitMappedPrevious,1);
+ assert.deepEqual(r.postcodeUnits,[{postcode:"YO21 1AB",current:1,previous:1,change:0},{postcode:"YO21 2CD",current:1,previous:0,change:1}]);
+ assert.ok(!JSON.stringify(r).includes("UK000001"));assert.equal(buildDeliveryHeatmap(rows,{...scope,includePostcodes:false}).postcodeUnits,undefined);
+});
+test("conflicting full postcodes within a district are excluded, not assigned arbitrarily",()=>{
+ const rows=[row("1",{tracking_id:"UK000001"}),row("2",{tracking_id:"UK000001",postal_code:"YO21 2CD"})];
+ const r=buildDeliveryHeatmap(rows,{organizationId:"org-a",end:"2026-12-03",metric:"dnr",includePostcodes:true});
+ assert.equal(r.current,0);assert.equal(r.conflictingShipments,1);assert.deepEqual(r.postcodeUnits,[]);
+});
+
+test("calendar presets use complete UK calendar weeks/months and support all time",()=>{
+  assert.deepEqual(heatmapWindows("2026-12-03",4,"lastWeek"),{start:"2026-11-23",end:"2026-11-29",previousStart:"2026-11-16",previousEnd:"2026-11-22"});
+  assert.deepEqual(heatmapWindows("2026-12-03",4,"lastMonth"),{start:"2026-11-01",end:"2026-11-30",previousStart:"2026-10-02",previousEnd:"2026-10-31"});
+  assert.equal(heatmapWindows("2024-03-03",4,"lastMonth").end,"2024-02-29");
+  assert.equal(heatmapWindows("2026-12-03",4,"thisYear").start,"2026-01-01");
+  assert.equal(heatmapWindows("2026-12-03",4,"lastYear").end,"2025-12-31");
+  assert.equal(heatmapWindows("2026-12-03",4,"all").previousStart,null);
+  assert.throws(()=>heatmapWindows("2026-12-03",4,"custom","2026-12-04"));
+  const r=buildDeliveryHeatmap([row("old",{feedback_date:"2020-01-01"}),row("new"),row("foreign",{organization_id:"org-b"})],{organizationId:"org-a",end:"2026-12-03",period:"all"});
+  assert.equal(r.current,2);assert.equal(r.previous,0);
+});

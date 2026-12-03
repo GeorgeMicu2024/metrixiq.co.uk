@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { gzipSync, gunzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
 import { chromium } from "playwright";
 import { createClient } from "@supabase/supabase-js";
 
@@ -152,6 +154,63 @@ try {
               assert.match(image.suggestedFilename(),/MetrixIQ-Delivery-Heatmap-DLS4-2026-12-03\.png$/);
               const png=await readFile(await image.path());
               assert.equal(png.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
+              // Only synthetic postcode coordinates: test the actual authenticated UI.
+              if(process.env.METRIXIQ_QA_POSTCODE_MAP==="yes"){
+                const requests=[];
+                const realTilePath=process.env.METRIXIQ_QA_PUBLIC_ROAD_TILE;
+                const realTile=realTilePath?await readFile(realTilePath):null;
+                let realMode=false, publicRoadNames;
+                if(realTile){
+                  assert.equal(createHash("sha256").update(realTile).digest("hex"),"8456e6ba76c16db06f1da871f0c05490e632d890c38cc084107988f591224fa8");
+                  const publicRoadData=JSON.parse(gunzipSync(realTile).toString("utf8"));
+                  assert.equal(publicRoadData.tile,"42-43");
+                  assert.equal(publicRoadData.release,"2026-10");
+                  publicRoadNames=new Set(publicRoadData.roads.map(r=>r[0]).filter(Boolean));
+                  assert.ok(publicRoadNames.size>100);
+                }
+                await page.route("**/geo/codepoint/*.json",async route=>{
+                  const url=new URL(route.request().url());requests.push(url.pathname);
+                  assert.equal(url.pathname,"/geo/codepoint/LS12.json");
+                  await route.fulfill({json:{district:"LS12",release:"2026-11",crs:"EPSG:27700",points:{"LS12 1AB":realMode?[428870,432880,10]:[430000,430000,10]}}});
+                });
+                const streetRequests=[];
+                await page.route("**/geo/streets/*.json.gz",async route=>{
+                  const pathname=new URL(route.request().url()).pathname;
+                  streetRequests.push(pathname);
+                  assert.match(pathname,/^\/geo\/streets\/\d+-\d+\.json\.gz$/);
+                  const tile=pathname.split("/").at(-1).replace(".json.gz","");
+                  const body=realMode&&tile==="42-43"?realTile:gzipSync(JSON.stringify({tile,crs:"EPSG:27700",roads:!realMode&&tile==="43-43"?[["Synthetic QA Street","Local Road",[[430010,430020],[430060,430020]]]]:[]}));
+                  await route.fulfill({body,contentType:"application/gzip"});
+                });
+                await main.getByLabel("Heatmap location precision",{exact:true}).selectOption("postcode");
+                await main.getByRole("button",{name:"LS12 1AB postcode reference: 2 current events",exact:true}).waitFor({timeout:30000});
+                await main.getByRole("button",{name:"LS12 1AB postcode reference: 2 current events",exact:true}).click();
+                await main.getByText(/LS12 1AB · 2 current \/ 0 previous · PQI 10/).waitFor();
+                assert.ok(requests.length>0&&requests.every(r=>r==="/geo/codepoint/LS12.json"));
+                await main.getByRole("button",{name:"Zoom in postcode map",exact:true}).click();
+                await main.getByText("Synthetic QA Street",{exact:true}).waitFor({timeout:30000});
+                assert.ok(streetRequests.length>0,"Street tiles must load using public grid indices");
+                await main.getByRole("button",{name:"Reset postcode map",exact:true}).click();
+                await main.getByLabel("Heatmap location precision",{exact:true}).selectOption("district");
+                assert.equal(await main.getByRole("heading",{name:"Full postcode review",exact:true}).count(),0);
+                if(realTile){
+                  realMode=true;
+                  await main.getByLabel("Heatmap location precision",{exact:true}).selectOption("postcode");
+                  const plot=main.getByRole("group",{name:"Postcode reference location plot",exact:true});
+                  await plot.locator("polyline").first().waitFor({timeout:30000});
+                  await main.getByText("Official street basemap · OS Open Roads",{exact:true}).waitFor();
+                  const labels=await plot.locator("text").allTextContents();
+                  assert.ok(labels.some(label=>publicRoadNames.has(label)),"Official road name must render from compressed public tile");
+                  await main.getByRole("button",{name:"Zoom in postcode map",exact:true}).click();
+                  assert.ok(await plot.locator("polyline").count()>0);
+                  assert.ok(streetRequests.includes("/geo/streets/42-43.json.gz"));
+                  await main.getByLabel("Heatmap location precision",{exact:true}).selectOption("district");
+                  console.log("PASS authenticated real compressed public road tile and named street rendering "+viewport.width+"px");
+                }
+                await page.unroute("**/geo/codepoint/*.json");
+                await page.unroute("**/geo/streets/*.json.gz");
+                console.log("PASS authenticated full postcode map, exact scope, private reference lookup and zoom "+viewport.width+"px");
+              }
               await main.getByRole("button",{name:"Concession Intelligence",exact:true}).click();
               await main.getByLabel("Concession report end",{exact:true}).fill("2026-12-03");
               await main.getByRole("heading",{name:"Destination evidence import",exact:true}).waitFor({timeout:30000});

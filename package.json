@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "bash scripts/prepare-geography.sh",
     "build": "next build",
     "start": "next start",
     "test": "node --test tests/*.test.mjs",

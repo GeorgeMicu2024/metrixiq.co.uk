@@ -1,0 +1,57 @@
+name: Import official national street reference
+on:
+  push:
+    branches: [feature/street-level-concessions]
+    paths: ['.github/workflows/import-street-sample.yml','scripts/build-street-reference.py']
+permissions:
+  contents: read
+jobs:
+  public-road-data:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pyshp==2.3.1 shapely==2.1.2
+      - name: Download public roads and validate official metadata
+        run: |
+          set -euo pipefail
+          base=https://api.os.uk/downloads/v1/products/OpenRoads
+          work="$RUNNER_TEMP/os-roads"
+          mkdir -p "$work"
+          curl -fsS --max-time 60 "$base" -o "$work/product.json"
+          curl -fsS --max-time 60 "$base/downloads" -o "$work/downloads.json"
+          python - "$work" <<'PY'
+          import json,pathlib,sys,urllib.parse
+          p=pathlib.Path(sys.argv[1])
+          product=json.loads((p/"product.json").read_text())
+          data=json.loads((p/"downloads.json").read_text())
+          item=next(x for x in data if "Shapefile" in x.get("format","") and x.get("area")=="GB")
+          assert 0<item["size"]<=900_000_000
+          assert urllib.parse.urlparse(item["url"]).hostname=="api.os.uk"
+          (p/"url").write_text(item["url"])
+          (p/"md5").write_text(item["md5"])
+          (p/"release").write_text(str(product["version"]))
+          print(json.dumps({"release":product["version"],"archiveSize":item["size"]}))
+          PY
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 --max-time 480 --max-filesize 900000000 "$(cat "$work/url")" -o "$work/roads.zip"
+          printf '%s  %s\n' "$(cat "$work/md5")" "$work/roads.zip" | md5sum --check
+          # Entire public road dataset, no operational geographic queries.
+          python scripts/build-street-reference.py "$work/roads.zip" "$RUNNER_TEMP/street-reference" "$(cat "$work/release")" all
+          python - "$work/roads.zip" "$RUNNER_TEMP/street-reference" <<'PY'
+          import pathlib,zipfile,sys
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              names=[n for n in z.namelist() if pathlib.PurePosixPath(n).name.lower()=="licence.txt"]
+              if not names: raise SystemExit("Missing official licence")
+              pathlib.Path(sys.argv[2],"licence.txt").write_bytes(z.read(names[0]))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: street-reference-national
+          path: ${{ runner.temp }}/street-reference
+          retention-days: 7
+          if-no-files-found: error
