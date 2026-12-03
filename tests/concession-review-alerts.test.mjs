@@ -31,3 +31,9 @@ test("invalid and conflicting evidence is excluded, partial data remains explici
  assert.equal(buildConcessionReviewAlerts(null).recentDestinationCount,null);
  assert.throws(()=>buildConcessionReviewAlerts(result,{threshold:1}),/threshold/);
 });
+
+test("manual review ordering uses recent distinct shipments then total count, with active days",()=>{
+ const r={...result,destinationGroups:[group([event(1,"2026-11-10"),event(2,"2026-11-11"),event(3,"2026-12-02")]),group([event(4,"2026-11-30"),event(5,"2026-11-30")])]};
+ const a=buildConcessionReviewAlerts(r,{ready:true,completeEvidence:true});
+ assert.deepEqual(a.destinations.map(x=>[x.recent,x.count,x.activeDays]),[[2,2,1],[1,3,3]]);
+});

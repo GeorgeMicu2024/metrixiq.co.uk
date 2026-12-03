@@ -144,6 +144,16 @@ export default function ConcessionIntelligence({organizationId,siteFilter="all",
         {plan&&<><p>{plan.inserts.length} eligible new references · {plan.alreadySaved} already saved · {plan.conflicting} conflicting · {plan.rejected} rejected · {plan.sessionOnly} session-only address rows</p><label style={{display:"flex",gap:8,alignItems:"start"}}><input type="checkbox" checked={persistConfirmed} disabled={saving||!plan.inserts.length} onChange={e=>setPersistConfirmed(e.target.checked)}/>I confirm these identifiers are opaque stable references from an authorised source, not customer names, addresses or contact details.</label><button className="btn primary" disabled={saving||!persistConfirmed||!plan.inserts.length} onClick={saveReferences}>{saving?"Saving references…":"Save verified references"}</button></>}
         <button className="btn" disabled={saving} onClick={()=>setReload(n=>n+1)}>Reload saved references</button>{saveNotice&&<p role="status">{saveNotice}</p>}
       </section>
+      <section className="panel" style={panel} aria-label="Street concession ranking">
+        <h2>Street concession ranking</h2>
+        <p style={{fontSize:13}}>Reported DNR shipments matched to verified street evidence in this browser session. Street name plus postcode district is a grouping label, not a unique road identifier. No inference from nearby roads, no delivery-volume denominator, and no customer abuse determination.</p>
+        <p><b>{number(result.streetMatchedShipments)} matched shipments</b> of {number(result.uniqueShipments)} distinct DNR shipments · {number(result.ambiguousStreets)} conflicting street records excluded.</p>
+        <div className="table-wrap"><table className="data-table"><thead><tr><th>Street</th><th>District</th><th>Distinct DNR</th><th>Report days</th><th>Latest report</th><th>Stations</th></tr></thead><tbody>
+          {result.streetGroups.filter(g=>g.count>=threshold).slice(0,100).map(g=><tr key={JSON.stringify([g.street,g.district])}><td>{g.street}</td><td>{g.district}</td><td>{g.count}</td><td>{g.activeDays}</td><td>{g.latest}</td><td>{g.sites.join(", ")}</td></tr>)}
+          {!result.streetGroups.some(g=>g.count>=threshold)&&<tr><td colSpan={6}>No repeated streets in verified session evidence at this threshold.</td></tr>}
+        </tbody></table></div>
+        <p style={{fontSize:12}}>Up to 100 groups, ordered by distinct shipments. Saved opaque references and postcode-only reports do not establish a street. No street or house information is persisted by this view.</p>
+      </section>
       <div id="repeat-destination-review"><Groups kind="address" title="Repeat destination tracker" groups={result.destinationGroups} threshold={threshold} description="Only exact destination matches from verified evidence. This list is for authorised manual case review and is not a customer abuse determination."/></div>
       <ConcessionReviewDraft key={JSON.stringify([key,verified,scopedEvidence?.name,threshold,result.destinationGroups.map(g=>[g.label,g.events])])} groups={result.destinationGroups.filter(g=>g.count>=threshold)} period={{start:result.start,end:result.end}}/>
     </>}
