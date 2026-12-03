@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
+import ConcessionReviewDraft from "./ConcessionReviewDraft";
 import {getSupabaseBrowserClient} from "../../lib/supabase/client";
 import {buildConcessionIntelligence,fetchConcessionIntelligence,scorecardDnrRows} from "../../lib/analytics/concessionIntelligence";
 
@@ -88,6 +89,7 @@ export default function ConcessionIntelligence({organizationId,siteFilter="all",
         {verified&&scopedEvidence&&<p style={{fontSize:12}}>Unmatched or invalid evidence rows: {result.rejectedEvidence} · ambiguous shipment evidence: {result.ambiguousEvidence} · conflicting destination references: {result.conflictingDestinations}.</p>}
       </section>
       <Groups kind="address" title="Repeat destination tracker" groups={result.destinationGroups} threshold={threshold} description="Only exact destination matches from verified evidence. This list is for authorised manual case review and is not a customer abuse determination."/>
+      <ConcessionReviewDraft key={JSON.stringify([key,verified,scopedEvidence?.name,result.destinationGroups.map(g=>[g.label,g.events])])} groups={result.destinationGroups.filter(g=>g.count>=threshold)} period={{start:result.start,end:result.end}}/>
     </>}
   </>;
 }
