@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
 import ConcessionReviewDraft from "./ConcessionReviewDraft";
+import {fetchSavedDestinationEvidence,restoreDestinationEvidence,planDestinationEvidenceSave,insertDestinationEvidence} from "../../lib/analytics/destinationEvidenceStore";
 import {getSupabaseBrowserClient} from "../../lib/supabase/client";
 import {buildConcessionIntelligence,fetchConcessionIntelligence,scorecardDnrRows} from "../../lib/analytics/concessionIntelligence";
 
@@ -25,6 +26,9 @@ export default function ConcessionIntelligence({organizationId,siteFilter="all",
   const [data,setData]=useState({key:"",loading:true,error:"",events:[],cards:[],snapshots:[]});
   const [evidence,setEvidence]=useState({key:"",rows:[],name:""}),[verified,setVerified]=useState(false),[fileError,setFileError]=useState("");
   const [fileBusy,setFileBusy]=useState(false);
+  const [storage,setStorage]=useState({key:"",loading:true,error:"",rows:[]});
+  const [persistConfirmed,setPersistConfirmed]=useState(false),[saving,setSaving]=useState(false),[saveNotice,setSaveNotice]=useState("");
+  const [reload,setReload]=useState(0);
   const allowedKey=allowedSites.slice().sort().join(",");
   const scope=useMemo(()=>({organizationId,site:siteFilter==="all"?"all":String(siteFilter).toUpperCase(),allowedSites:allowedKey?allowedKey.split(","):[],end,weeks}),[organizationId,siteFilter,allowedKey,end,weeks]);
   const key=JSON.stringify(scope);
@@ -35,11 +39,34 @@ export default function ConcessionIntelligence({organizationId,siteFilter="all",
     fetchConcessionIntelligence(getSupabaseBrowserClient(),scope).then(r=>{if(active)setData({key,loading:false,error:"",...r});}).catch(e=>{if(active)setData({key,loading:false,error:e?.message||"Could not load concession records.",events:[],cards:[],snapshots:[]});});
     return()=>{active=false;};
   },[scope,key,canReviewConcessions,organizationId,end]);
+  useEffect(()=>{
+    let active=true;
+    setPersistConfirmed(false);setSaveNotice("");
+    if(!canReviewConcessions||!organizationId||!end)return;
+    setStorage({key,loading:true,error:"",rows:[]});
+    fetchSavedDestinationEvidence(getSupabaseBrowserClient(),scope).then(rows=>{if(active)setStorage({key,loading:false,error:"",rows});}).catch(()=>{if(active)setStorage({key,loading:false,error:"Saved reference history unavailable. Local evidence review remains available.",rows:[]});});
+    return()=>{active=false;};
+  },[scope,key,canReviewConcessions,organizationId,end,reload]);
   const ready=canReviewConcessions&&data.key===key&&!data.loading&&!data.error;
-  const result=useMemo(()=>ready?buildConcessionIntelligence(data.events,verified&&evidence.key===key?evidence.rows:[],scope):null,[ready,data,scope,key,evidence,verified]);
+  const storageReady=storage.key===key&&!storage.loading&&!storage.error;
+  const local=verified&&evidence.key===key?evidence.rows:[];
+  const saved=useMemo(()=>ready&&storageReady?restoreDestinationEvidence(data.events,storage.rows,scope):[],[ready,storageReady,data,storage,scope]);
+  const result=useMemo(()=>ready?buildConcessionIntelligence(data.events,[...saved,...local],scope):null,[ready,data,scope,saved,local]);
+  const plan=useMemo(()=>ready&&storageReady&&verified&&evidence.key===key?planDestinationEvidenceSave(data.events,evidence.rows,storage.rows,scope,{verified:true}):null,[ready,storageReady,verified,evidence,key,data,storage,scope]);
+  async function saveReferences(){
+    if(!canReviewConcessions||!persistConfirmed||!plan?.inserts.length||saving||!storageReady)return;
+    setSaving(true);setSaveNotice("");
+    try{
+      const client=getSupabaseBrowserClient();
+      const outcome=await insertDestinationEvidence(client,plan);
+      try{const rows=await fetchSavedDestinationEvidence(client,scope);setStorage({key,loading:false,error:"",rows});}catch{setStorage({key,loading:false,error:"Saved reference history unavailable. Reload before retrying.",rows:[]});}
+      setSaveNotice(outcome.saved+" references saved."+(outcome.error?" "+outcome.error:""));
+    }catch{setSaveNotice("Could not save the references. Reload before retrying.");}
+    finally{setSaving(false);setPersistConfirmed(false);}
+  }
   async function loadFile(file){
     if(!file||!canReviewConcessions)return;
-    setFileError("");setVerified(false);setEvidence({key:"",rows:[],name:""});setFileBusy(true);
+    setFileError("");setVerified(false);setPersistConfirmed(false);setSaveNotice("");setEvidence({key:"",rows:[],name:""});setFileBusy(true);
     try{
       if(!/\.(csv|xlsx)$/i.test(file.name)||file.size>5*1024*1024)throw Error("Choose a CSV or XLSX file up to 5 MB.");
       const XLSX=await import("xlsx");
@@ -75,7 +102,7 @@ export default function ConcessionIntelligence({organizationId,siteFilter="all",
       <section className="ops-kpi-strip">
         <div><span>Distinct DNR shipments</span><strong>{number(result.uniqueShipments)}</strong><small>{result.start} to {result.end}</small></div>
         <div><span>Repeated postcode areas</span><strong>{result.postcodeGroups.filter(g=>g.count>=threshold).length}</strong><small>Not individual properties</small></div>
-        <div><span>Destination evidence matches</span><strong>{number(result.matchedEvidence)}</strong><small>From verified local file</small></div>
+        <div><span>Destination evidence matches</span><strong>{number(result.matchedEvidence)}</strong><small>Saved and verified local evidence</small></div>
         <div><span>Repeated destinations</span><strong>{result.destinationGroups.filter(g=>g.count>=threshold).length}</strong><small>Manual investigation required</small></div>
       </section>
       <section className="panel" style={panel}><h2>Source coverage</h2><p style={{fontSize:13}}>All imported station scorecards and weekly driver snapshots are read separately from detailed shipment evidence. No DPMO values or weekly totals are added to the shipment count. Weekly snapshots do not establish the property or an unambiguous reporting year.</p><div style={{display:"flex",gap:16,flexWrap:"wrap"}}><b>{number(cards.length)} station scorecards</b><b>{number(data.snapshots.length)} weekly driver snapshot rows</b><b>{number(result.missingPostcode)} DNR shipments without full postcode</b><b>{number(result.conflictingShipments)} conflicting shipment records excluded</b><b>{number(result.missingTracking)} records without usable Tracking ID</b></div>
@@ -84,12 +111,17 @@ export default function ConcessionIntelligence({organizationId,siteFilter="all",
       <section className="panel" style={panel}><h2>Destination evidence import</h2><p style={{fontSize:13}}>Match a legitimately obtained address-level report to existing DNR shipments. The file must include tracking_id, site, postcode and either destination_id (a verified stable delivery destination reference) or premise, street and unit where applicable. Exact matches only; conflicting evidence is excluded.</p>
         <input aria-label="Import destination evidence" type="file" accept=".csv,.xlsx" disabled={fileBusy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";loadFile(f);}}/>
         {fileBusy&&<p role="status">Reading evidence file…</p>}{fileError&&<p role="alert">{fileError}</p>}
-        {scopedEvidence&&<><p>{scopedEvidence.name} · {scopedEvidence.rows.length} rows loaded</p><label style={{display:"flex",alignItems:"start",gap:8}}><input type="checkbox" checked={verified} onChange={e=>setVerified(e.target.checked)}/>I have verified the source is authorised for investigation and identifies the complete delivery destination, including the correct flat/unit where applicable.</label><button className="btn" onClick={()=>{setEvidence({key:"",rows:[],name:""});setVerified(false);}}>Clear evidence file</button></>}
-        <p style={{fontSize:12}}>Evidence stays in this browser session; no full address data is saved or sent to a geocoding service. Refresh, switching workspace or leaving this module clears the file. Persistent restricted evidence storage is not implemented.</p>
+        {scopedEvidence&&<><p>{scopedEvidence.name} · {scopedEvidence.rows.length} rows loaded</p><label style={{display:"flex",alignItems:"start",gap:8}}><input type="checkbox" checked={verified} onChange={e=>{setVerified(e.target.checked);setPersistConfirmed(false);}}/>I have verified the source is authorised for investigation and identifies the complete delivery destination, including the correct flat/unit where applicable.</label><button className="btn" onClick={()=>{setEvidence({key:"",rows:[],name:""});setVerified(false);setPersistConfirmed(false);}}>Clear evidence file</button></>}
+        <p style={{fontSize:12}}>The original file and structured addresses remain in this browser session. Only verified opaque destination references linked to DNR evidence can be saved for up to 90 days; no full address is stored or sent to a geocoding service. Expired records are hidden; physical deletion still requires an approved retention process.</p>
         {verified&&scopedEvidence&&<p style={{fontSize:12}}>Unmatched or invalid evidence rows: {result.rejectedEvidence} · ambiguous shipment evidence: {result.ambiguousEvidence} · conflicting destination references: {result.conflictingDestinations}.</p>}
       </section>
+      <section className="panel" style={panel}><h2>Saved destination references</h2>
+        {storage.key!==key||storage.loading?<p role="status">Loading saved references…</p>:storage.error?<p role="alert">{storage.error}</p>:<p>{saved.length} saved references matched to current shipment evidence.</p>}
+        {plan&&<><p>{plan.inserts.length} eligible new references · {plan.alreadySaved} already saved · {plan.conflicting} conflicting · {plan.rejected} rejected · {plan.sessionOnly} session-only address rows</p><label style={{display:"flex",gap:8,alignItems:"start"}}><input type="checkbox" checked={persistConfirmed} disabled={saving||!plan.inserts.length} onChange={e=>setPersistConfirmed(e.target.checked)}/>I confirm these identifiers are opaque stable references from an authorised source, not customer names, addresses or contact details.</label><button className="btn primary" disabled={saving||!persistConfirmed||!plan.inserts.length} onClick={saveReferences}>{saving?"Saving references…":"Save verified references"}</button></>}
+        <button className="btn" disabled={saving} onClick={()=>setReload(n=>n+1)}>Reload saved references</button>{saveNotice&&<p role="status">{saveNotice}</p>}
+      </section>
       <Groups kind="address" title="Repeat destination tracker" groups={result.destinationGroups} threshold={threshold} description="Only exact destination matches from verified evidence. This list is for authorised manual case review and is not a customer abuse determination."/>
-      <ConcessionReviewDraft key={JSON.stringify([key,verified,scopedEvidence?.name,result.destinationGroups.map(g=>[g.label,g.events])])} groups={result.destinationGroups.filter(g=>g.count>=threshold)} period={{start:result.start,end:result.end}}/>
+      <ConcessionReviewDraft key={JSON.stringify([key,verified,scopedEvidence?.name,threshold,result.destinationGroups.map(g=>[g.label,g.events])])} groups={result.destinationGroups.filter(g=>g.count>=threshold)} period={{start:result.start,end:result.end}}/>
     </>}
   </>;
 }
