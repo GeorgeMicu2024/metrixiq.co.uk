@@ -1,7 +1,7 @@
 name: Release local authenticated QA
 on:
   push:
-    branches: [release/metrixiq-v2, release/metrixiq-v2.1]
+    branches: [release/metrixiq-v2, release/metrixiq-v2.1, feature/delivery-heatmap]
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,12 +10,13 @@ concurrency:
   cancel-in-progress: true
 jobs:
   local-auth:
-    if: github.ref == 'refs/heads/release/metrixiq-v2' || github.ref == 'refs/heads/release/metrixiq-v2.1'
+    if: github.ref == 'refs/heads/release/metrixiq-v2' || github.ref == 'refs/heads/release/metrixiq-v2.1' || github.ref == 'refs/heads/feature/delivery-heatmap'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
       METRIXIQ_QA_DISPOSABLE_LOCAL: "yes"
       NEXT_TELEMETRY_DISABLED: "1"
+      METRIXIQ_QA_CONCESSIONS: ${{ github.ref == 'refs/heads/feature/delivery-heatmap' && 'yes' || 'no' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,6 +42,9 @@ jobs:
           mkdir -p supabase/migrations
           test "$(find "$GITHUB_WORKSPACE/qa/supabase-baseline" -maxdepth 1 -type f -name '*.sql' | wc -l)" -eq 11
           cp "$GITHUB_WORKSPACE"/qa/supabase-baseline/*.sql supabase/migrations/
+          if test "$METRIXIQ_QA_CONCESSIONS" = yes; then
+            cp "$GITHUB_WORKSPACE/qa/concession-destination-evidence.sql" supabase/migrations/20261203155000_concession_destination_evidence.sql
+          fi
           # The staging replay already incorporates historical migrations.
           # Never combine it with the incremental production migration folder.
           test ! -e supabase/.temp/project-ref
