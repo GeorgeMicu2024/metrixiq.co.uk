@@ -179,7 +179,7 @@ export default function ImportCenterV2({
     const started=performance.now();
     try{
       // Destination-bearing reports are separated before the ordinary ingestion path.
-      if(importableFiles.some(f=>/\\.(csv|xlsx)$/i.test(f.name)&&f.size<=5*1024*1024)){
+      if(importableFiles.some(f=>/\.(csv|xlsx)$/i.test(f.name)&&f.size<=5*1024*1024)){
         const XLSX=await import("xlsx");
         const scan=await scanDestinationEvidenceFiles(importableFiles,XLSX,{allowedSites:siteFilter==="all"?allowedSiteScope:[siteFilter]});
         if(currentEvidenceScope.current!==evidenceScope){setPhase("idle");setMessage("Workspace scope changed. Analyse the queue again.");return;}
