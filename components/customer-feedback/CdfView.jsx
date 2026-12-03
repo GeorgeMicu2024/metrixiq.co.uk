@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import { fetchCdfWorkspaceData } from "../../lib/data/cdf";
 import DeliveryHeatmap from "./DeliveryHeatmap";
+import ConcessionIntelligence from "./ConcessionIntelligence";
 import { displayDriverName } from "../../lib/identity";
 import { ErrorBox as ErrorPanel, Loading as LoadingPanel } from "../operations/OperationalShared";
 
@@ -67,12 +68,14 @@ function useLoad(loader, deps = []) {
 
 export default function CdfView(props) {
   const [tab,setTab]=useState("feedback");
+  const activeTab=tab==="concessions"&&!props.canReviewConcessions?"feedback":tab;
   return <>
     <nav aria-label="Customer feedback sections" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12}}>
-      <button className={tab==="feedback"?"btn primary":"btn"} aria-pressed={tab==="feedback"} onClick={()=>setTab("feedback")}>CDF Feedback</button>
-      <button className={tab==="heatmap"?"btn primary":"btn"} aria-pressed={tab==="heatmap"} onClick={()=>setTab("heatmap")}>Delivery Heatmap</button>
+      <button className={activeTab==="feedback"?"btn primary":"btn"} aria-pressed={activeTab==="feedback"} onClick={()=>setTab("feedback")}>CDF Feedback</button>
+      <button className={activeTab==="heatmap"?"btn primary":"btn"} aria-pressed={activeTab==="heatmap"} onClick={()=>setTab("heatmap")}>Delivery Heatmap</button>
+      {props.canReviewConcessions&&<button className={activeTab==="concessions"?"btn primary":"btn"} aria-pressed={activeTab==="concessions"} onClick={()=>setTab("concessions")}>Concession Intelligence</button>}
     </nav>
-    {tab==="heatmap"?<DeliveryHeatmap {...props}/>:<CdfFeedback {...props}/>}
+    {activeTab==="heatmap"?<DeliveryHeatmap {...props}/>:activeTab==="concessions"?<ConcessionIntelligence key={JSON.stringify([props.organizationId,props.siteFilter,(props.allowedSites||[]).slice().sort()])} {...props}/>:<CdfFeedback {...props}/>}
   </>;
 }
 
