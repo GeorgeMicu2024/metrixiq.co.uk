@@ -1,0 +1,93 @@
+"use client";
+import {useEffect,useMemo,useState} from "react";
+import {getSupabaseBrowserClient} from "../../lib/supabase/client";
+import {buildConcessionIntelligence,fetchConcessionIntelligence,scorecardDnrRows} from "../../lib/analytics/concessionIntelligence";
+
+function londonDate(){
+  const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const val=t=>p.find(v=>v.type===t).value;
+  return val("year")+"-"+val("month")+"-"+val("day");
+}
+const panel={padding:16,marginBottom:12,minWidth:0};
+const number=n=>n.toLocaleString("en-GB");
+function Groups({title,groups,threshold,description,kind}){
+  return <section className="panel" style={panel}>
+    <h2>{title}</h2><p style={{fontSize:13}}>{description}</p>
+    <div className="table-wrap"><table className="data-table"><thead><tr><th>{kind==="address"?"Destination":"Postcode"}</th><th>DNR shipments</th><th>Known drivers</th><th>Stations</th><th>Review</th></tr></thead><tbody>
+      {groups.filter(g=>g.count>=threshold).map(g=><tr key={g.label+"|"+g.postcodes.join(",")}><td><details><summary style={{cursor:"pointer",overflowWrap:"anywhere"}}><b>{g.label}</b></summary><div style={{fontSize:12,marginTop:8}}>{g.events.map(e=><div key={e.tracking}>{e.date} · {e.site} · {e.tracking}</div>)}</div></details></td><td>{g.count}</td><td>{g.driverCount}</td><td>{g.sites.join(", ")}</td><td><span style={{color:"#92400e"}}>Review evidence</span></td></tr>)}
+      {!groups.some(g=>g.count>=threshold)&&<tr><td colSpan={5}>No repeated records meet this threshold.</td></tr>}
+    </tbody></table></div>
+  </section>;
+}
+export default function ConcessionIntelligence({organizationId,siteFilter="all",allowedSites=[],canReviewConcessions=false}){
+  const [end,setEnd]=useState(londonDate),[weeks,setWeeks]=useState(12),[threshold,setThreshold]=useState(2);
+  const [data,setData]=useState({key:"",loading:true,error:"",events:[],cards:[],snapshots:[]});
+  const [evidence,setEvidence]=useState({key:"",rows:[],name:""}),[verified,setVerified]=useState(false),[fileError,setFileError]=useState("");
+  const [fileBusy,setFileBusy]=useState(false);
+  const allowedKey=allowedSites.slice().sort().join(",");
+  const scope=useMemo(()=>({organizationId,site:siteFilter==="all"?"all":String(siteFilter).toUpperCase(),allowedSites:allowedKey?allowedKey.split(","):[],end,weeks}),[organizationId,siteFilter,allowedKey,end,weeks]);
+  const key=JSON.stringify(scope);
+  useEffect(()=>{
+    let active=true;
+    if(!canReviewConcessions||!organizationId||!end)return;
+    setData({key,loading:true,error:"",events:[],cards:[],snapshots:[]});
+    fetchConcessionIntelligence(getSupabaseBrowserClient(),scope).then(r=>{if(active)setData({key,loading:false,error:"",...r});}).catch(e=>{if(active)setData({key,loading:false,error:e?.message||"Could not load concession records.",events:[],cards:[],snapshots:[]});});
+    return()=>{active=false;};
+  },[scope,key,canReviewConcessions,organizationId,end]);
+  const ready=canReviewConcessions&&data.key===key&&!data.loading&&!data.error;
+  const result=useMemo(()=>ready?buildConcessionIntelligence(data.events,verified&&evidence.key===key?evidence.rows:[],scope):null,[ready,data,scope,key,evidence,verified]);
+  async function loadFile(file){
+    if(!file||!canReviewConcessions)return;
+    setFileError("");setVerified(false);setEvidence({key:"",rows:[],name:""});setFileBusy(true);
+    try{
+      if(!/\.(csv|xlsx)$/i.test(file.name)||file.size>5*1024*1024)throw Error("Choose a CSV or XLSX file up to 5 MB.");
+      const XLSX=await import("xlsx");
+      const book=XLSX.read(await file.arrayBuffer(),{type:"array"});
+      const sheet=book.Sheets[book.SheetNames[0]];
+      const raw=XLSX.utils.sheet_to_json(sheet,{header:1,defval:"",raw:false});
+      if(raw.length<2||raw.length>10001)throw Error("Evidence file must have between 1 and 10,000 data rows.");
+      const headers=raw[0].map(v=>String(v).trim().toLowerCase());
+      if(new Set(headers).size!==headers.length||!["tracking_id","site","postcode"].every(h=>headers.includes(h))||!(headers.includes("destination_id")||["premise","street"].every(h=>headers.includes(h))))throw Error("Required headers: tracking_id, site, postcode and destination_id OR premise, street (unit optional).");
+      const fields=["tracking_id","site","postcode","destination_id","premise","street","unit"];
+      const rows=raw.slice(1).map(r=>Object.fromEntries(fields.map(h=>[h,String(r[headers.indexOf(h)]??"").trim()])));
+      setEvidence({key,rows,name:file.name});
+    }catch(e){setFileError(e?.message||"Could not read evidence file.");}
+    finally{setFileBusy(false);}
+  }
+  if(!canReviewConcessions)return null;
+  const cards=ready?scorecardDnrRows(data.cards):[];
+  const scopedEvidence=evidence.key===key?evidence:null;
+  return <>
+    <section className="panel" style={panel}>
+      <div className="page-heading"><div><span className="page-kicker">CUSTOMER EXPERIENCE · EVIDENCE REVIEW</span><h1>Concession Intelligence</h1><p>Historical DNR reports, repeated postcode areas and destination evidence · {siteFilter==="all"?"All permitted stations":siteFilter}</p></div></div>
+      <div className="table-tools" style={{display:"flex",gap:12,flexWrap:"wrap"}}>
+        <label>Report end <input aria-label="Concession report end" type="date" value={end} max={londonDate()} onChange={e=>{setEnd(e.target.value);setVerified(false);setEvidence({key:"",rows:[],name:""});}}/></label>
+        <label>Period <select aria-label="Concession analysis period" value={weeks} onChange={e=>{setWeeks(Number(e.target.value));setVerified(false);setEvidence({key:"",rows:[],name:""});}}>{[4,8,12].map(w=><option key={w} value={w}>{w} weeks</option>)}</select></label>
+        <label>Review threshold <select aria-label="Repeat concession threshold" value={threshold} onChange={e=>setThreshold(Number(e.target.value))}>{[2,3,5,10].map(n=><option key={n} value={n}>{n}+ shipments</option>)}</select></label>
+      </div>
+      <p style={{fontSize:12}}>Repeated claims are investigation leads, not findings of fraud or driver fault. Do not refuse deliveries or restrict customers automatically.</p>
+    </section>
+    {!end&&<section className="panel" style={panel}>Select a report end date.</section>}
+    {end&&(data.key!==key||data.loading)&&<section className="panel" role="status" style={panel}>Loading concession evidence…</section>}
+    {data.key===key&&data.error&&<section className="panel" role="alert" style={panel}>{data.error}</section>}
+    {result&&<>
+      <section className="ops-kpi-strip">
+        <div><span>Distinct DNR shipments</span><strong>{number(result.uniqueShipments)}</strong><small>{result.start} to {result.end}</small></div>
+        <div><span>Repeated postcode areas</span><strong>{result.postcodeGroups.filter(g=>g.count>=threshold).length}</strong><small>Not individual properties</small></div>
+        <div><span>Destination evidence matches</span><strong>{number(result.matchedEvidence)}</strong><small>From verified local file</small></div>
+        <div><span>Repeated destinations</span><strong>{result.destinationGroups.filter(g=>g.count>=threshold).length}</strong><small>Manual investigation required</small></div>
+      </section>
+      <section className="panel" style={panel}><h2>Source coverage</h2><p style={{fontSize:13}}>All imported station scorecards and weekly driver snapshots are read separately from detailed shipment evidence. No DPMO values or weekly totals are added to the shipment count. Weekly snapshots do not establish the property or an unambiguous reporting year.</p><div style={{display:"flex",gap:16,flexWrap:"wrap"}}><b>{number(cards.length)} station scorecards</b><b>{number(data.snapshots.length)} weekly driver snapshot rows</b><b>{number(result.missingPostcode)} DNR shipments without full postcode</b><b>{number(result.conflictingShipments)} conflicting shipment records excluded</b><b>{number(result.missingTracking)} records without usable Tracking ID</b></div>
+      <details style={{marginTop:12}}><summary>All imported station scorecards — DNR DPMO</summary><div className="table-wrap"><table className="data-table"><thead><tr><th>Station</th><th>Year / week</th><th>DNR DPMO</th></tr></thead><tbody>{cards.map(c=><tr key={c.id}><td>{c.site}</td><td>{c.year} · W{c.week}</td><td>{c.dpmo===null?"—":number(c.dpmo)}</td></tr>)}{!cards.length&&<tr><td colSpan={3}>No imported scorecards in scope.</td></tr>}</tbody></table></div></details></section>
+      <Groups kind="postcode" title="Repeat postcode review" groups={result.postcodeGroups} threshold={threshold} description="A full postcode can cover multiple homes and businesses. These are postcode-level clusters only, never a customer or address identification."/>
+      <section className="panel" style={panel}><h2>Destination evidence import</h2><p style={{fontSize:13}}>Match a legitimately obtained address-level report to existing DNR shipments. The file must include tracking_id, site, postcode and either destination_id (a verified stable delivery destination reference) or premise, street and unit where applicable. Exact matches only; conflicting evidence is excluded.</p>
+        <input aria-label="Import destination evidence" type="file" accept=".csv,.xlsx" disabled={fileBusy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";loadFile(f);}}/>
+        {fileBusy&&<p role="status">Reading evidence file…</p>}{fileError&&<p role="alert">{fileError}</p>}
+        {scopedEvidence&&<><p>{scopedEvidence.name} · {scopedEvidence.rows.length} rows loaded</p><label style={{display:"flex",alignItems:"start",gap:8}}><input type="checkbox" checked={verified} onChange={e=>setVerified(e.target.checked)}/>I have verified the source is authorised for investigation and identifies the complete delivery destination, including the correct flat/unit where applicable.</label><button className="btn" onClick={()=>{setEvidence({key:"",rows:[],name:""});setVerified(false);}}>Clear evidence file</button></>}
+        <p style={{fontSize:12}}>Evidence stays in this browser session; no full address data is saved or sent to a geocoding service. Refresh, switching workspace or leaving this module clears the file. Persistent restricted evidence storage is not implemented.</p>
+        {verified&&scopedEvidence&&<p style={{fontSize:12}}>Unmatched or invalid evidence rows: {result.rejectedEvidence} · ambiguous shipment evidence: {result.ambiguousEvidence} · conflicting destination references: {result.conflictingDestinations}.</p>}
+      </section>
+      <Groups kind="address" title="Repeat destination tracker" groups={result.destinationGroups} threshold={threshold} description="Only exact destination matches from verified evidence. This list is for authorised manual case review and is not a customer abuse determination."/>
+    </>}
+  </>;
+}
