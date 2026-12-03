@@ -48,10 +48,10 @@ const pricingFaqSchema = {
     },
     {
       "@type": "Question",
-      name: "Which plan includes full platform access?",
+      name: "What does the Business plan add?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "The Business plan includes full platform access and the broadest MetrixIQ capability.",
+        text: "Business includes everything in Professional, plus a multi-company portfolio view with cross-site benchmarking, enterprise settings for KPI policies and branding, and developer access.",
       },
     },
   ],
@@ -138,7 +138,7 @@ export default function PricingPage() {
           <div>
             <article>
               <h3>Can I start without paying?</h3>
-              <p>Yes. The Free plan gives small teams access to core fleet visibility before moving into more advanced workflows.</p>
+              <p>Yes. Every new account gets 7 days of full access with no card required. After the trial you can stay on the Free plan, which covers the dashboard, drivers and core performance, for as long as you like.</p>
             </article>
             <article>
               <h3>Can I move between plans?</h3>

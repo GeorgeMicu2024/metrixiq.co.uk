@@ -20,7 +20,7 @@ export default function LandingPricing() {
         <div>
           <span>TRANSPARENT PRICING</span>
           <h2 id="homepage-pricing-title">Simple pricing for every operation</h2>
-          <p>Choose the plan that fits your fleet. Upgrade or cancel anytime.</p>
+          <p>Every new account gets 7 days of full access, free and with no card. After that, keep using the Free plan for as long as you like, or choose a paid plan. Upgrade, downgrade or cancel anytime.</p>
         </div>
         <div className="mk-home-pricing-controls">
           <div className="mk-home-cycle" aria-label="Billing cycle">
@@ -72,9 +72,9 @@ export default function LandingPricing() {
         <div className="mk-home-activation-intro"><b>Get started in minutes</b><span>From sign-up to insights in under 5 minutes.</span></div>
         <div className="mk-home-step"><i>1</i><span><b>Create account</b><small>Sign up with your work email</small></span></div>
         <em>›</em>
-        <div className="mk-home-step"><i>2</i><span><b>Start free trial or choose plan</b><small>Get instant access to the platform</small></span></div>
+        <div className="mk-home-step"><i>2</i><span><b>Try every feature for 7 days</b><small>Free, no card required</small></span></div>
         <em>›</em>
-        <div className="mk-home-step"><i>3</i><span><b>Activate in Stripe</b><small>Secure and simple checkout</small></span></div>
+        <div className="mk-home-step"><i>3</i><span><b>Keep Free or choose a plan</b><small>Paid plans use secure Stripe checkout</small></span></div>
       </div>
 
       <div className="mk-home-trust-row">
