@@ -628,12 +628,12 @@ test("billing catalogue matches the live MetrixIQ Stripe pricing", () => {
   const professional = PLAN_CATALOG.find((plan) => plan.key === "business");
   const business = PLAN_CATALOG.find((plan) => plan.key === "full");
 
-  assert.equal(formatPlanPrice(starter, "month"), "£29");
-  assert.equal(formatPlanPrice(starter, "year"), "£290");
-  assert.equal(formatPlanPrice(professional, "month"), "£69");
-  assert.equal(formatPlanPrice(professional, "year"), "£690");
-  assert.equal(formatPlanPrice(business, "month"), "£149");
-  assert.equal(formatPlanPrice(business, "year"), "£1,490");
+  assert.equal(formatPlanPrice(starter, "month"), "£79");
+  assert.equal(formatPlanPrice(starter, "year"), "£590");
+  assert.equal(formatPlanPrice(professional, "month"), "£149");
+  assert.equal(formatPlanPrice(professional, "year"), "£1,299");
+  assert.equal(formatPlanPrice(business, "month"), "£299");
+  assert.equal(formatPlanPrice(business, "year"), "£2,799");
 
   const billing = read("components/billing/BillingProView.jsx");
   assert.ok(billing.includes("PLAN_CATALOG"));
