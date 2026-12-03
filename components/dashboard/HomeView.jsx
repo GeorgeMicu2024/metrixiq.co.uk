@@ -5,6 +5,8 @@ import { avg, fmt } from "./utils";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import { fetchSiteCards } from "../../lib/data/scorecardData";
 import OperationsOverviewV2 from "./OperationsOverviewV2";
+import DashboardPreferences,{useDashboardPreferences} from "./DashboardPreferences";
+import { matchesScorecardPeriod } from "../../lib/dashboard/scorecardPeriod";
 
 const safe=(n)=>n==null||n===""?null:Number.isFinite(Number(n))?Number(n):null;
 function metric(v,type){return v==null||Number.isNaN(Number(v))?"—":fmt(v,type)}
@@ -18,6 +20,8 @@ function historyMetric(rows,site,key){
 }
 
 export default function HomeView({organizationId,session,drivers=[],kpis={},history=[],metricRows=[],refreshKey=0,siteFilter="all",sites=[],commandCenter,dataWarning="",onNavigate,canOpen=()=>true}){
+ const preferences=useDashboardPreferences(session?.user?.id||session?.id,organizationId);
+ const available=id=>id==="imports"?canOpen("imports"):["trend","sites","history"].includes(id)?canOpen("site-scorecards"):true;
  const scope=siteFilter==="all"?"All Sites":siteFilter;
  const first=session?.name?.trim()?.split(/\s+/)?.[0]||"Manager";
  const mentorAvg=safe(kpis.ementor??kpis.fico);
@@ -73,16 +77,7 @@ export default function HomeView({organizationId,session,drivers=[],kpis={},hist
   return {label:standing||"—",cls:"neutral"};
  };
  const normalizeSite=(value)=>String(value||"").trim().toUpperCase();
- const weekLabelForCard=(card)=>`W${Number(card?.week)||String(card?.week_label||"").replace(/\D/g,"")}`;
- const scorecardRowsFor=(card)=>metricRows.filter(row=>{
-  const rowSite=normalizeSite(row?.site||row?.drivers?.site||row?.raw_data?.activity_site);
-  const rowWeek=String(row?.week_label||"").trim().toUpperCase();
-  const cardWeek=weekLabelForCard(card).toUpperCase();
-  if(rowSite!==normalizeSite(card?.site))return false;
-  if(rowWeek===cardWeek)return true;
-  const endYear=String(row?.period_end||"").slice(0,4);
-  return Number(endYear)===Number(card?.year)&&Number(String(rowWeek).replace(/\D/g,""))===Number(card?.week);
- });
+ const scorecardRowsFor=(card)=>metricRows.filter(row=>matchesScorecardPeriod(row,card));
  const metricAliases={
   dcr:["dcr"],
   dsc_dpmo:["dsc_dpmo","dsc"],
@@ -150,13 +145,14 @@ export default function HomeView({organizationId,session,drivers=[],kpis={},hist
   ["◆","Atlas","Process tracking IDs & send to drivers","daily-dispatch","cyan"],
  ];
  return <div className="homev2 homev2-minimal">{dataWarning&&<div className="mgrv2-notice error">{dataWarning}</div>}
-  <OperationsOverviewV2 key={organizationId+":"+siteFilter} organizationId={organizationId} scope={scope} siteFilter={siteFilter} first={first} greeting={greet()} drivers={drivers} kpis={kpis} cards={visibleSiteScorecards} commandCenter={commandCenter} refreshKey={refreshKey} canOpen={canOpen} onNavigate={onNavigate}/>
-  <details className="mx2-detail"><summary>Detailed scorecard history and site metrics</summary>
+  <DashboardPreferences preferences={preferences} available={available}/>
+  <OperationsOverviewV2 preferences={preferences.values} key={organizationId+":"+siteFilter} organizationId={organizationId} scope={scope} siteFilter={siteFilter} first={first} greeting={greet()} drivers={drivers} kpis={kpis} cards={visibleSiteScorecards} commandCenter={commandCenter} refreshKey={refreshKey} canOpen={canOpen} onNavigate={onNavigate}/>
+  {preferences.values.history&&canOpen("site-scorecards")&&<details className="mx2-detail"><summary>Detailed scorecard history and site metrics</summary>
   <section className="homev2-weekly">
    <article className="panel scoretrend-panel"><div className="homev2-title scoretrend-title"><div><h2>Trending Scorecards</h2><small>Weekly trend — Overall Score (Last 6 weeks)</small></div><button onClick={()=>onNavigate("site-scorecards")}>View Details</button></div>{scorecardTrend.length?<div className="scoretrend-scroll"><div className="scoretrend-grid">{scorecardTrend.map(item=>{const values=item.points.map(p=>p.score),min=Math.min(...values),max=Math.max(...values),range=Math.max(1,max-min);return <div className={`scoretrend-card ${item.color}`} key={item.site}><div className="scoretrend-card-head"><b><i className="dot"/>{item.site}</b><span><strong>{item.current.score.toFixed(2)}</strong><em className={item.tier.cls}>{item.tier.label}</em></span><small className={item.delta==null?"flat":item.delta>=0?"up":"down"}>{item.delta==null?"—":`${item.delta>=0?"▲ +":"▼ "}${item.delta.toFixed(1)}`} <u>vs. previous week</u></small></div><div className="scoretrend-chart">{item.points.map((p,index)=>{const height=24+((p.score-min)/range)*58;return <div className="scoretrend-point" key={`${p.year}-${p.week}`}><span style={{height:`${height}%`}}><i/><b>{p.score.toFixed(1)}</b></span><small>W{p.week}</small></div>})}</div></div>})}</div></div>:<div className="homev2-trend-empty">Import historical DSP scorecards to build weekly site trends.</div>}</article>
   </section>
   <section className="homev2-grid">
-   <article className="panel homev2-sites siteperf-card"><div className="homev2-title siteperf-title"><h2>Site Performance <small>({latestSitePerformance.label})</small></h2><button onClick={()=>onNavigate("site-scorecards")}>View Details</button></div><div className="siteperf-scroll" role="region" aria-label="Site performance table" tabIndex="0"><div className="siteperf-table"><div className="siteperf-head"><span>Site</span><span>Overall Score</span><span>DCR <small>(≥ 98.6%)</small></span><span>DSC DPMO <small>(≤ 1,363.69)</small></span><span>LoR DPMO <small>(≤ 130)</small></span><span>Contact Compliance <small>(≥ 95%)</small></span></div>{latestSitePerformance.rows.length===0?<div className="homev2-sites-empty"><b>No weekly site scorecard data</b><small>Import a DSP Scorecard PDF to populate site performance.</small></div>:latestSitePerformance.rows.map((card,i)=>{const tier=siteTier(card.standing);return <button className="siteperf-row" key={card.id||`${card.site}-${card.year}-${card.week}`} onClick={()=>onNavigate("site-scorecards")}><b className={`siteperf-site ${siteColor(card.site)}`}><i className="dot"/>{card.site||"—"}</b><span className={`siteperf-score ${tier.cls}`}><strong>{safe(card.overall_score)==null?"—":Number(card.overall_score).toFixed(2)}</strong>{tier.label!=="—"&&<em>{tier.label}</em>}</span><span className={`siteperf-metric ${safe(sourceMetric(card,"dcr"))!=null&&safe(sourceMetric(card,"dcr"))>=98.6?"good":"bad"}`}>{siteMetric(card,"dcr","pct")}</span><span className={`siteperf-metric ${safe(sourceMetric(card,"dsc_dpmo"))!=null&&safe(sourceMetric(card,"dsc_dpmo"))<=1363.69?"good":"bad"}`}>{siteMetric(card,"dsc_dpmo","dpmo")}</span><span className={`siteperf-metric ${safe(sourceMetric(card,"lor"))!=null&&safe(sourceMetric(card,"lor"))<=130?"good":"bad"}`}>{siteMetric(card,"lor","dpmo")}</span><span className={`siteperf-metric ${safe(sourceMetric(card,"cc"))!=null&&safe(sourceMetric(card,"cc"))>=95?"good":"bad"}`}>{siteMetric(card,"cc","pct")}</span></button>})}</div></div>
+   <article className="panel homev2-sites siteperf-card"><div className="homev2-title siteperf-title"><h2>Site Performance <small>({latestSitePerformance.label})</small></h2><button onClick={()=>onNavigate("site-scorecards")}>View Details</button></div><div className="siteperf-scroll" role="region" aria-label="Site performance table" tabIndex="0"><div className="siteperf-table"><div className="siteperf-head"><span>Site</span><span>Overall Score</span><span>DCR <small>(≥ 98.6%)</small></span><span>DSC DPMO <small>(≤ 1,363.69)</small></span><span>LoR DPMO <small>(≤ 130)</small></span><span>Contact Compliance <small>(≥ 95%)</small></span></div>{latestSitePerformance.rows.length===0?<div className="homev2-sites-empty"><b>No weekly site scorecard data</b><small>Import a DSP Scorecard PDF to populate site performance.</small></div>:latestSitePerformance.rows.map((card,i)=>{const tier=siteTier(card.standing);return <button className="siteperf-row" key={card.id||`${card.site}-${card.year}-${card.week}`} onClick={()=>onNavigate("site-scorecards")}><b className={`siteperf-site ${siteColor(card.site)}`}><i className="dot"/>{card.site||"—"}</b><span className={`siteperf-score ${tier.cls}`}><strong>{safe(card.overall_score)==null?"—":Number(card.overall_score).toFixed(2)}</strong>{tier.label!=="—"&&<em>{tier.label}</em>}</span><span className={`siteperf-metric ${safe(sourceMetric(card,"dcr"))==null?"":safe(sourceMetric(card,"dcr"))>=98.6?"good":"bad"}`}>{siteMetric(card,"dcr","pct")}</span><span className={`siteperf-metric ${safe(sourceMetric(card,"dsc_dpmo"))==null?"":safe(sourceMetric(card,"dsc_dpmo"))<=1363.69?"good":"bad"}`}>{siteMetric(card,"dsc_dpmo","dpmo")}</span><span className={`siteperf-metric ${safe(sourceMetric(card,"lor"))==null?"":safe(sourceMetric(card,"lor"))<=130?"good":"bad"}`}>{siteMetric(card,"lor","dpmo")}</span><span className={`siteperf-metric ${safe(sourceMetric(card,"cc"))==null?"":safe(sourceMetric(card,"cc"))>=95?"good":"bad"}`}>{siteMetric(card,"cc","pct")}</span></button>})}</div></div>
     <div className="homev2-tier-history">
      <div className="homev2-tier-heading"><div><h3>Weekly Tier History</h3><p>Number of scorecard results by tier · Last 6 stored weeks per site</p></div><span>Based on saved DSP scorecards</span></div>
      {scorecardTrend.length?<div className="homev2-tier-grid">{scorecardTrend.map(item=>{
@@ -171,6 +167,6 @@ export default function HomeView({organizationId,session,drivers=[],kpis={},hist
      })}</div>:<p className="homev2-tier-empty">No historical scorecards available yet.</p>}
     </div></article>
   </section>
-  </details>
+  </details>}
  </div>;
 }

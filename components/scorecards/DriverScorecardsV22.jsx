@@ -17,6 +17,7 @@ import {
   fetchDriverScorecardConcessionSnapshots,
 } from "../../lib/data/concessions";
 import { EmptyPanel, ErrorPanel, LoadingPanel, useLoad } from "./ScorecardPrimitives";
+import RouteCapacityPlanner from "./RouteCapacityPlanner";
 
 // Keep the precision from the MyDCSL calculation (e.g. 85.33 and 70.67).
 // Do not add trailing decimals to whole-number scores.
@@ -1964,6 +1965,7 @@ export default function DriverScorecardsV22({
     </section>
 
     {period && !historicalLoaded && <div className="panel" style={{padding:16,marginBottom:12}}>{archiveStatus.key===archiveScope+"::"+historicalKey && archiveStatus.error ? <><span role="alert">{archiveStatus.error}</span> <button className="btn" onClick={()=>setArchiveRetry(x=>x+1)}>Retry selected week</button></> : <span>Loading drivers for {historicalWeek} · {historicalSite}…</span>}</div>}
+    {historicalLoaded&&period?.site&&period.site!=="UNASSIGNED"&&enrichedRows.length>0&&<RouteCapacityPlanner key={organizationId+":"+period.key} site={period.site} period={period.year+" "+period.weekLabel} rows={[...new Map(enrichedRows.filter(row=>driverKey(row)).map(row=>[driverKey(row),{id:driverKey(row),name:displayDriverName(row.drivers),score:num(row.displayScore),tier:row.sourceRank?.label}])).values()]}/>}
     <section className="scorex3-register">
       <div className="scorex3-register-head">
         <div>

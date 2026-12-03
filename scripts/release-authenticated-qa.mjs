@@ -48,6 +48,8 @@ try {
       assert.ok(!foreign.error && foreign.data.length===0,"Cross-tenant RLS violation");
       const deniedAdmin=await client.rpc("admin_list_accounts");
       assert.ok(deniedAdmin.error,"Ordinary user must not read the platform account directory");
+      const deniedMonitor=await client.rpc("admin_monitor_snapshot");
+      assert.ok(deniedMonitor.error,"Ordinary user must not read platform monitor analytics");
       const permissions=await client.rpc("get_my_effective_permissions",{p_organization_id:fixture.org});
       assert.ok(!permissions.error && permissions.data,"Effective permissions must resolve");
       if(fixture.role==="VIEWER") { assert.equal(permissions.data.view_billing,false,"Viewer fixture must not manage billing"); assert.equal(permissions.data.manage_imports,false,"Viewer fixture must not manage imports"); }
@@ -72,6 +74,21 @@ try {
           await page.locator(".app-shell.mx2-shell").waitFor({timeout:30000});
           const dimensions=await page.evaluate(()=>({window:innerWidth,document:document.documentElement.scrollWidth}));
           assert.ok(dimensions.document<=dimensions.window+2,"Authenticated shell horizontal overflow");
+          const dashboard=page.locator("main[data-mx-module='dashboard']");
+          await dashboard.getByText("Customise dashboard",{exact:true}).click();
+          const briefingToggle=dashboard.getByRole("checkbox",{name:"Daily briefing",exact:true});
+          await briefingToggle.waitFor();
+          await dashboard.getByRole("heading",{name:"Daily Briefing",exact:true}).waitFor();
+          await briefingToggle.uncheck();
+          assert.equal(await dashboard.getByRole("heading",{name:"Daily Briefing",exact:true}).count(),0);
+          await page.reload();
+          await dashboard.getByText("Customise dashboard",{exact:true}).click();
+          await briefingToggle.waitFor();
+          assert.equal(await briefingToggle.isChecked(),false,"Dashboard preference must persist through reload");
+          assert.equal(await dashboard.getByRole("heading",{name:"Daily Briefing",exact:true}).count(),0);
+          await dashboard.getByRole("button",{name:"Reset dashboard layout",exact:true}).click();
+          await dashboard.getByRole("heading",{name:"Daily Briefing",exact:true}).waitFor();
+          console.log("PASS daily briefing visibility, dashboard preference persistence and reset "+fixture.role+" "+viewport.width+"px");
           if(viewport.width<600) await page.getByRole("button",{name:"Toggle navigation"}).click();
           assert.equal(await page.locator(".sidebar").getByText("Super Admin",{exact:true}).count(),0,"Ordinary fixtures must not see Super Admin");
           // Open the collapsed administration group before checking visibility.
@@ -93,7 +110,7 @@ try {
             assert.equal(permissions.data.view_scorecards,true,"Manager fixture must have scorecard permission");
             assert.equal(permissions.data.view_reports,true,"Manager fixture must have report permission");
             assert.equal(permissions.data.view_billing,true,"Manager fixture must have billing permission");
-            for(const id of ["imports","site-scorecards","driver-scorecards","intelligence","billing","reports"]){
+            for(const id of ["imports","site-scorecards","driver-scorecards","performance","evidence","intelligence","billing","reports"]){
               await page.goto(origin+"/app?view="+id);
               await page.locator("main[data-mx-module='"+id+"']").waitFor({timeout:30000});
               if(id==="imports"){
@@ -139,7 +156,7 @@ try {
                 assert.equal(preSave.count,0,"Analysis must not persist the report");
                 await main.getByRole("button",{name:"Save approved files",exact:true}).click();
                 await main.getByText(/Saved \d+ metric \/ daily records/).waitFor({timeout:60000});
-                const record=await client.from("imports").select("id,site").eq("organization_id",fixture.org).eq("file_name",validName).single();
+                const record=await client.from("imports").select("id,site,period_end").eq("organization_id",fixture.org).eq("file_name",validName).single();
                 assert.ok(!record.error && record.data,"Approved import must persist exactly one record");
                 assert.equal(record.data.site,site,"Import must be routed to the detected station");
                 const driver=await client.from("drivers").select("id,site").eq("organization_id",fixture.org).eq("trid",trid).single();
@@ -150,6 +167,19 @@ try {
                 const cross=await client.from("driver_metrics").select("id").eq("organization_id",fixture.org).eq("driver_id",driver.data.id).neq("site",site);
                 assert.ok(!cross.error && cross.data.length===0,"Imported metric must not leak to another site");
                 console.log("PASS valid IADC analyse, approve, persist and site isolation "+site+" "+viewport.width+"px");
+                await main.getByRole("button",{name:"History & Rollback",exact:true}).click();
+                await main.getByText("Smart Import Monitor",{exact:true}).click();
+                const monitor=main.locator("details").filter({hasText:"Smart Import Monitor"});
+                const station=monitor.getByLabel("Monitor station",{exact:true});
+                await station.locator("option[value='"+site+"']").waitFor({state:"attached"});
+                if(await station.isEnabled())await station.selectOption(site);
+                assert.equal(await station.inputValue(),site);
+                await monitor.getByLabel("Expected report end",{exact:true}).fill(record.data.period_end);
+                const iadc=monitor.getByRole("row").filter({has:page.getByRole("cell",{name:"IADC",exact:true})});
+                await iadc.getByRole("cell",{name:"recorded",exact:true}).waitFor({timeout:30000});
+                await monitor.getByRole("row").filter({has:page.getByRole("cell",{name:"POD",exact:true})}).getByRole("cell",{name:"not found in history",exact:true}).waitFor();
+                console.log("PASS smart import monitor recorded and absent report coverage "+site+" "+viewport.width+"px");
+
 
               }
               if(id==="reports"){
@@ -183,6 +213,87 @@ try {
                 await main.getByRole("button",{name:"Print / Save PDF",exact:true}).first().click();
                 assert.equal(await page.evaluate(()=>window.__qaPrintCalls),1,"Print control must call browser print");
                 console.log("PASS report CSV contents, station isolation, saved snapshot and print action "+site+" "+viewport.width+"px");
+              }
+              if(id==="driver-scorecards"){
+                const main=page.locator("main[data-mx-module='driver-scorecards']");
+                const station=viewport.width===1440?"DZM1":"DLS4";
+                const periodSelect=main.getByLabel("Select scorecard period",{exact:true});
+                await periodSelect.locator("option").filter({hasText:"2026 · W47 · "+station}).waitFor({state:"attached",timeout:30000});
+                await periodSelect.selectOption({label:"2026 · W47 · "+station});
+                await main.getByText("Route Capacity & Allocation Planner",{exact:true}).click();
+                const planner=main.locator("details").filter({hasText:"Route Capacity & Allocation Planner"});
+                const driverName=station==="DZM1"?"Synthetic Planner Alpha":"Synthetic Planner Beta";
+                await planner.getByLabel("Routes per operating day",{exact:true}).fill("1");
+                await planner.getByLabel("Operating days",{exact:true}).fill("4");
+                await planner.getByLabel("Maximum days per driver",{exact:true}).fill("4");
+                await planner.getByLabel("Available days for "+driverName,{exact:true}).fill("3");
+                await planner.getByLabel("Proposed days for "+driverName,{exact:true}).fill("4");
+                await planner.getByText("1 proposals exceed limits or need review",{exact:true}).waitFor();
+                await planner.getByLabel("Proposed days for "+driverName,{exact:true}).fill("3");
+                await planner.getByText("All entries reviewed",{exact:true}).waitFor();
+                assert.ok(!(await planner.innerText()).includes(station==="DZM1"?"Synthetic Planner Beta":"Synthetic Planner Alpha"),"Planner must not mix stations");
+                await planner.getByRole("button",{name:"Reset draft",exact:true}).click();
+                assert.equal(await planner.getByLabel("Routes per operating day",{exact:true}).inputValue(),"");
+                console.log("PASS capacity planner availability, limits, station isolation and reset "+viewport.width+"px");
+              }
+              if(id==="performance"){
+                const main=page.locator("main[data-mx-module='performance']");
+                const station=viewport.width===1440?"DZM1":"DLS4";
+                await main.getByRole("heading",{name:"WhatsApp Message Center",exact:true}).waitFor({timeout:30000});
+                const period=main.locator(".feedback-toolbar select").first();
+                const option=period.locator("option").filter({hasText:station+" · W47 · 2026"});
+                await option.waitFor({state:"attached",timeout:30000});
+                await period.selectOption(await option.getAttribute("value"));
+                await main.getByRole("combobox",{name:"Message language",exact:true}).selectOption("ro");
+                const draft=main.getByLabel("Edit individual feedback message",{exact:true});
+                assert.match(await draft.inputValue(),/Salut, Synthetic/);
+                assert.match(await draft.inputValue(),new RegExp("W47 2026 · "+station));
+                await draft.fill("Synthetic individual draft for QA");
+                const link=main.locator(".feedback-message-card a.feedback-share-main");
+                assert.equal(await link.getAttribute("href"),"https://wa.me/?text="+encodeURIComponent("Synthetic individual draft for QA"));
+                await main.getByRole("button",{name:"Reset text",exact:true}).click();
+                assert.match(await draft.inputValue(),/Salut, Synthetic/);
+                await main.getByRole("combobox",{name:"Message language",exact:true}).selectOption("en");
+                assert.match(await draft.inputValue(),/Hi Synthetic/);
+                await main.getByText("Team message · "+station+" · W47 2026",{exact:true}).click();
+                const team=main.getByLabel("Edit team message",{exact:true});
+                assert.match(await team.inputValue(),/Drivers in report: 1/);
+                assert.doesNotMatch(await team.inputValue(),/Synthetic Planner|A1QAFBK/);
+                const downloadPromise=page.waitForEvent("download");
+                await main.getByRole("button",{name:/Export TXT/}).click();
+                const download=await downloadPromise;
+                const txt=await readFile(await download.path(),"utf8");
+                assert.match(txt,/Hi Synthetic/);
+                assert.ok(!txt.includes(station==="DZM1"?"Synthetic Planner Beta":"Synthetic Planner Alpha"));
+                console.log("PASS bilingual individual feedback, editable WhatsApp link, anonymised team draft and TXT export "+viewport.width+"px");
+              }
+              if(id==="evidence"){
+                const main=page.locator("main[data-mx-module='evidence']");
+                await main.getByRole("heading",{name:"Operational Investigations",exact:true}).waitFor({timeout:30000});
+                await main.getByText("Exemption & Scorecard Appeal Builder",{exact:true}).click();
+                const builder=main.locator("details").filter({hasText:"Exemption & Scorecard Appeal Builder"});
+                const copy=builder.getByRole("button",{name:"Copy appeal draft",exact:true});
+                assert.equal(await copy.isDisabled(),true,"Incomplete appeal cannot be exported or copied as ready");
+                await builder.getByLabel("Appeal metric",{exact:true}).selectOption("PSB");
+                const station=builder.getByLabel("Appeal station",{exact:true});
+                if(await station.isEnabled())await station.fill("DZM1");
+                const site=await station.inputValue();
+                await builder.getByLabel("Appeal reporting week",{exact:true}).fill("2026-W47");
+                await builder.getByLabel("Observed discrepancy",{exact:true}).fill("Synthetic reported discrepancy.");
+                await builder.getByLabel("Appeal evidence references",{exact:true}).fill("Synthetic verified report REF-QA.");
+                await builder.getByLabel("Requested review",{exact:true}).fill("Please review the reported metric.");
+                await builder.getByText("Required fields supplied. Verify accuracy and eligibility before submitting.",{exact:true}).waitFor();
+                assert.equal(await copy.isEnabled(),true);
+                const downloadPromise=page.waitForEvent("download");
+                await builder.getByRole("button",{name:"Export TXT",exact:true}).click();
+                const download=await downloadPromise;
+                assert.match(download.suggestedFilename(),new RegExp("MetrixIQ-Appeal-PSB-"+site+"-2026-W47\\.txt"));
+                const text=await readFile(await download.path(),"utf8");
+                assert.match(text,/Synthetic verified report REF-QA/);
+                assert.match(text,/whether a correction or exemption is applicable/);
+                await builder.getByRole("button",{name:"Reset draft",exact:true}).click();
+                assert.equal(await copy.isDisabled(),true);
+                console.log("PASS exemption evidence requirements, text export and reset "+viewport.width+"px");
               }
               await page.getByRole("button",{name:"Return to overview"}).click();
               await page.locator("main[data-mx-module='dashboard']").waitFor({timeout:30000});
@@ -230,6 +341,14 @@ try {
           await page.goto(origin+"/app?view=admin");
           const main=page.locator("main[data-mx-module='admin']");
           await main.getByRole("heading",{name:"Super Admin · Platform Monitor",exact:true}).waitFor({timeout:30000});
+          await main.getByText("Platform Analytics · recent activity",{exact:true}).click();
+          await main.getByLabel("Analytics activity window",{exact:true}).selectOption("30");
+          await main.getByRole("heading",{name:"Trial follow-up",exact:true}).waitFor();
+          await main.getByRole("heading",{name:"Recent report types",exact:true}).waitFor();
+          const analytics=main.locator("details").filter({hasText:"Platform Analytics · recent activity"});
+          await analytics.getByRole("table").waitFor({timeout:30000});
+          assert.ok(!(await analytics.innerText()).includes(fixtures[0].email),"Analytics must remain aggregated");
+          console.log("PASS platform analytics range selector, trial summary and aggregate report types "+viewport.width+"px");
           const search=main.getByLabel("Search platform accounts",{exact:true});
           await search.fill(fixtures[0].email);
           await main.getByRole("status").filter({hasText:/1 matching accounts/}).waitFor({timeout:30000});

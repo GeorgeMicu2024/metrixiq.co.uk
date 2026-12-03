@@ -14,6 +14,7 @@ import { compareDriverScorecardRank } from "../../lib/scorecards/driverRanking";
 import { calculateDriverScorecard } from "../../lib/scorecards/driverScoreFormula";
 import {
   buildDriverFeedback,
+  buildGroupFeedback,
   collectFeedbackPeriods,
   driverFeedbackIssues,
   scorecardActivitySite,
@@ -81,6 +82,8 @@ export default function DriverFeedbackView({
   const [filter, setFilter] = useState("all");
   const [detail, setDetail] = useState("short");
   const [tone, setTone] = useState("professional");
+  const [language,setLanguage]=useState("en");
+  const [groupEdit,setGroupEdit]=useState({key:"",text:""});
   const [editedFor, setEditedFor] = useState("");
   const [editedMessage, setEditedMessage] = useState("");
   const [notice, setNotice] = useState("");
@@ -167,11 +170,15 @@ export default function DriverFeedbackView({
   }, [drivers, filter, search]);
 
   const selectedRow = filtered.find((row) => driverId(row) === selectedId) || filtered[0] || null;
-  const selectedKey = selectedRow ? period?.key + "::" + driverId(selectedRow) + "::" + tone + "::" + detail : "";
   const generated = selectedRow
-    ? buildDriverFeedback(selectedRow, { site: period.site, weekLabel: period.weekLabel, tone, detail })
+    ? buildDriverFeedback(selectedRow, { site: period.site, weekLabel: period.weekLabel+" "+(period.year||""), tone, detail, language })
     : null;
+  const messageKeyFor = row => organizationId+"::"+period?.key+"::"+driverId(row)+"::"+tone+"::"+detail+"::"+language+"::"+messageFor(row);
+  const selectedKey = selectedRow ? messageKeyFor(selectedRow) : "";
   const draft = editedFor === selectedKey ? editedMessage : generated?.message || "";
+  const groupGenerated=period?buildGroupFeedback(drivers,{site:period.site,weekLabel:period.weekLabel+" "+(period.year||""),language}):"";
+  const groupKey=organizationId+"::"+period?.key+"::"+language+"::"+groupGenerated;
+  const groupDraft=groupEdit.key===groupKey?groupEdit.text:groupGenerated;
   const attentionCount = drivers.filter((row) => row.issueCount > 0).length;
   const needData = drivers.filter((row) => row.displayScore == null).length;
   const onTrackCount = drivers.filter((row) => !row.issueCount && row.displayScore != null).length;
@@ -193,7 +200,7 @@ export default function DriverFeedbackView({
   }
 
   function messageFor(row) {
-    return buildDriverFeedback(row, { site: period.site, weekLabel: period.weekLabel, tone, detail }).message;
+    return buildDriverFeedback(row, { site: period.site, weekLabel: period.weekLabel+" "+(period.year||""), tone, detail, language }).message;
   }
 
   function downloadMessages() {
@@ -219,7 +226,7 @@ export default function DriverFeedbackView({
       <header className="feedback-hero">
         <div>
           <span className="feedback-kicker">METRIXIQ · DRIVER COACHING</span>
-          <h1>Driver Feedback</h1>
+          <h1>WhatsApp Message Center</h1>
           <p>Personal WhatsApp-ready messages based on each driver's actual weekly scorecard. Review and edit before sending.</p>
         </div>
         <button type="button" className="feedback-refresh" onClick={() => { setRefreshTick((value) => value + 1); setNotice(""); }}>
@@ -261,6 +268,8 @@ export default function DriverFeedbackView({
             <article><span>MISSING SCORES</span><strong>{needData}</strong><small>Not treated as driver errors</small></article>
           </section>
 
+          <section className="feedback-toolbar" aria-label="Message language"><label><span>MESSAGE LANGUAGE</span><select aria-label="Message language" value={language} onChange={e=>{setLanguage(e.target.value);setNotice("");}}><option value="en">English</option><option value="ro">Română</option></select></label></section>
+          <details className="panel mx2-detail" style={{padding:14,marginBottom:14}}><summary>Team message · {period.site} · {period.weekLabel} {period.year}</summary><p className="feedback-message-hint">Aggregate summary of all drivers in the selected scorecard period, without names or individual scores. Search filters affect individual messages only.</p><textarea aria-label="Edit team message" style={{width:"100%",boxSizing:"border-box"}} value={groupDraft} onChange={e=>setGroupEdit({key:groupKey,text:e.target.value})} rows={8}/><div className="feedback-actions"><button type="button" className="feedback-copy-main" onClick={()=>copyMessage(groupDraft,period.site+" team")} disabled={!groupDraft.trim()}>Copy team message</button>{groupDraft.trim()&&<a className="feedback-share-main" href={"https://wa.me/?text="+encodeURIComponent(groupDraft)} target="_blank" rel="noopener noreferrer">Open WhatsApp</a>}<button type="button" onClick={()=>setGroupEdit({key:"",text:""})}>Reset team message</button></div><p className="feedback-whatsapp-hint">Review the draft and select the correct group yourself. Nothing is sent automatically.</p></details>
           <div className="feedback-workspace">
             <section ref={listRef} className="feedback-list-card" aria-label="Drivers">
               <div className="feedback-list-head">
@@ -271,7 +280,7 @@ export default function DriverFeedbackView({
               <div className="feedback-list">
                 {filtered.length ? filtered.map((row) => {
                   const active = selectedRow && driverId(row) === driverId(selectedRow);
-                  const rowKey = period.key + "::" + driverId(row) + "::" + tone + "::" + detail;
+                  const rowKey = messageKeyFor(row);
                   const copied = copiedKeys.has(rowKey);
                   return (
                     <div className={"feedback-driver" + (active ? " selected" : "")} key={driverId(row)}>

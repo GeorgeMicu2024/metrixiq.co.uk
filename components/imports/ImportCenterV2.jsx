@@ -9,6 +9,7 @@ import {
   summarizePreflight,
 } from "../../lib/imports/preflight";
 import { buildImportIntelligence } from "../../lib/imports/analysisSummary";
+import { inspectImportHistory } from "../../lib/imports/historyMonitor";
 import { normalizeSiteCode } from "../../lib/analyzer/core";
 import { dateFromFileName, prepareMentorAnalysis, weekInputFromDate } from "../../lib/imports/mentorPeriod";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
@@ -102,6 +103,13 @@ export default function ImportCenterV2({
   const [actions,setActions]=useState({});
   const [history,setHistory]=useState([]);
   const [historyLoading,setHistoryLoading]=useState(false);
+  const [historyError,setHistoryError]=useState("");
+  const [historyReady,setHistoryReady]=useState(false);
+  const [monitorSite,setMonitorSite]=useState("");
+  const [expectedEnd,setExpectedEnd]=useState("");
+  const scopedSites=sites.map(normalizeSiteCode).filter(site=>site&&(!allowedSiteScope.length||allowedSiteScope.map(normalizeSiteCode).includes(site)));
+  const selectedMonitorSite=siteFilter!=="all"?normalizeSiteCode(siteFilter):scopedSites.includes(monitorSite)?monitorSite:scopedSites[0]||"";
+  const monitor=historyReady&&!historyError&&!historyLoading?inspectImportHistory(history,{site:selectedMonitorSite,expectedEnd,allowedSites:allowedSiteScope}):null;
   const [busyImport,setBusyImport]=useState("");
   const today=()=>new Date().toISOString().slice(0,10);
   const [mentorMode,setMentorMode]=useState(initialMentorMode==="weekly"?"weekly":"daily");
@@ -126,9 +134,9 @@ export default function ImportCenterV2({
 
   async function loadHistory(){
     if(!organizationId)return;
-    setHistoryLoading(true);
-    try{setHistory(await fetchImportHistoryV2(getSupabaseBrowserClient(),organizationId,100));}
-    catch(e){setMessage(e?.message||"Could not load import history.");}
+    setHistoryLoading(true);setHistoryError("");setHistoryReady(false);
+    try{setHistory(await fetchImportHistoryV2(getSupabaseBrowserClient(),organizationId,100));setHistoryReady(true);}
+    catch(e){setHistoryError(e?.message||"Could not load import history.");setHistory([]);setMessage(e?.message||"Could not load import history.");}
     finally{setHistoryLoading(false);}
   }
   useEffect(()=>{loadHistory();},[organizationId]);
@@ -338,6 +346,14 @@ export default function ImportCenterV2({
 
     {tab==="history"&&<section className="panel importv2-history">
       <div className="panel-head"><div><h2>Import history</h2><p>Every stored source file with rollback controls. Merged evidence is preserved when removal would be unsafe.</p></div><button className="btn ghost" onClick={loadHistory}>Refresh</button></div>
+      <details className="mx2-detail"><summary>Smart Import Monitor</summary>
+        <div className="panel-head"><div><h3>Report coverage by station</h3><p>Review the latest 100 stored imports. Choose the expected report end date; absence here does not prove a report was never uploaded.</p></div></div>
+        <div className="importv2-head-actions" style={{flexWrap:"wrap"}}><label>Station <select aria-label="Monitor station" value={selectedMonitorSite} onChange={e=>setMonitorSite(e.target.value)} disabled={siteFilter!=="all"}>{!scopedSites.length&&<option value="">No station</option>}{scopedSites.map(site=><option key={site} value={site}>{site}</option>)}</select></label><label>Expected report end <input type="date" aria-label="Expected report end" value={expectedEnd} onChange={e=>setExpectedEnd(e.target.value)}/></label></div>
+        {historyError?<p role="alert">Import history unavailable. Refresh before checking coverage.</p>:!monitor?<p className="mx2-caption">Select an available station or wait for import history to load.</p>:<>
+          <div className="importv2-kpis"><article><span>Records in scope</span><strong>{monitor.records}</strong></article><article><span>Needs review</span><strong>{monitor.review}</strong><small>Failed, unrecognised or empty evidence</small></article><article><span>Possible duplicate groups</span><strong>{monitor.possibleDuplicates}</strong><small>Matching name, size, report type and period</small></article></div>
+          <div className="table-wrap"><table className="data-table"><thead><tr><th>Report family</th><th>Latest recorded end</th><th>Selected period</th></tr></thead><tbody>{monitor.reports.map(row=><tr key={row.label}><td>{row.label}</td><td>{row.latest||"—"}</td><td>{row.status}</td></tr>)}</tbody></table></div><p className="mx2-caption">Coverage is based on recognised non-empty import audit records, not a guarantee of metric completeness. Report families may contain daily or weekly data; select the appropriate end date. Generic or unclassified reports (including unclassified DCR) are not inferred.</p>
+        </>}
+      </details>
       <div className="table-wrap"><table className="data-table"><thead><tr><th>Imported</th><th>File</th><th>Detected report</th><th>Period</th><th>Status</th><th>Mode</th><th>Action</th></tr></thead><tbody>
         {history.map((item)=><tr key={item.id}><td>{importDate(item.created_at)}</td><td><b>{item.file_name}</b><small className="history-date">{item.file_size_bytes?Math.round(item.file_size_bytes/1024)+" KB":"—"}</small></td><td>{item.detected_report_type||"—"}</td><td>{item.period_start||"—"} → {item.period_end||"—"}</td><td><span className={"import-status "+(item.metadata?.rolled_back?"read":item.status)}>{item.metadata?.rolled_back?"rolled back":item.status}</span></td><td>{item.metadata?.import_mode||"standard"}</td><td><button className="btn ghost compact" disabled={!canManage||busyImport===item.id||item.metadata?.rolled_back} onClick={()=>rollback(item)}>{busyImport===item.id?"Checking…":"Rollback"}</button></td></tr>)}
         {!historyLoading&&!history.length&&<tr><td colSpan="7"><div className="mgrv2-empty">No imports recorded yet.</div></td></tr>}
