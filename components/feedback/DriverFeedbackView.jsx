@@ -170,13 +170,14 @@ export default function DriverFeedbackView({
   }, [drivers, filter, search]);
 
   const selectedRow = filtered.find((row) => driverId(row) === selectedId) || filtered[0] || null;
-  const selectedKey = selectedRow ? period?.key + "::" + driverId(selectedRow) + "::" + tone + "::" + detail + "::" + language : "";
   const generated = selectedRow
     ? buildDriverFeedback(selectedRow, { site: period.site, weekLabel: period.weekLabel+" "+(period.year||""), tone, detail, language })
     : null;
+  const messageKeyFor = row => organizationId+"::"+period?.key+"::"+driverId(row)+"::"+tone+"::"+detail+"::"+language+"::"+messageFor(row);
+  const selectedKey = selectedRow ? messageKeyFor(selectedRow) : "";
   const draft = editedFor === selectedKey ? editedMessage : generated?.message || "";
-  const groupKey=organizationId+"::"+period?.key+"::"+language+"::"+drivers.map(row=>driverId(row)+":"+row.displayScore+":"+row.issueCount).join("|");
   const groupGenerated=period?buildGroupFeedback(drivers,{site:period.site,weekLabel:period.weekLabel+" "+(period.year||""),language}):"";
+  const groupKey=organizationId+"::"+period?.key+"::"+language+"::"+groupGenerated;
   const groupDraft=groupEdit.key===groupKey?groupEdit.text:groupGenerated;
   const attentionCount = drivers.filter((row) => row.issueCount > 0).length;
   const needData = drivers.filter((row) => row.displayScore == null).length;
@@ -279,7 +280,7 @@ export default function DriverFeedbackView({
               <div className="feedback-list">
                 {filtered.length ? filtered.map((row) => {
                   const active = selectedRow && driverId(row) === driverId(selectedRow);
-                  const rowKey = period.key + "::" + driverId(row) + "::" + tone + "::" + detail + "::" + language;
+                  const rowKey = messageKeyFor(row);
                   const copied = copiedKeys.has(rowKey);
                   return (
                     <div className={"feedback-driver" + (active ? " selected" : "")} key={driverId(row)}>
