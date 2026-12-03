@@ -193,6 +193,19 @@ try {
                 await main.getByRole("radiogroup",{name:"Heatmap location precision",exact:true}).getByRole("radio",{name:"Streets",exact:true}).click();
                 await main.getByRole("button",{name:"LS12 1AB postcode reference: 2 current events",exact:true}).waitFor({timeout:30000});
                 await main.getByText("Synthetic QA Street",{exact:true}).waitFor({timeout:30000});
+                if(process.env.GITHUB_REF==="refs/heads/feature/concession-density-map"){
+                  const layer=main.getByRole("radiogroup",{name:"Concession map layer",exact:true});
+                  assert.equal(await layer.getByRole("radio",{name:"Heat map",exact:true}).getAttribute("aria-checked"),"true");
+                  const image=main.getByTestId("concession-density-layer");
+                  await image.waitFor({state:"attached",timeout:30000});
+                  assert.match(await image.getAttribute("href"),/^data:image\/png;base64,/);
+                  await main.getByText("2 concessions in view · 1 postcode locations",{exact:true}).waitFor();
+                  await layer.getByRole("radio",{name:"Pins",exact:true}).click();
+                  assert.equal(await image.count(),0);
+                  await layer.getByRole("radio",{name:"Heat map",exact:true}).click();
+                  await image.waitFor({state:"attached"});
+                  console.log("PASS current-period additive concession density "+viewport.width+"px");
+                }
                 await main.getByRole("button",{name:"LS12 1AB postcode reference: 2 current events",exact:true}).click();
                 await main.getByText(/LS12 1AB · 2 current \/ 0 previous · PQI 10/).waitFor();
                 assert.ok(requests.length>0&&requests.every(r=>r==="/geo/codepoint/LS12.json"));
