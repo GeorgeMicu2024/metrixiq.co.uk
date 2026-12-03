@@ -154,7 +154,7 @@ export function PlatformAdminView() {
         </div>
       </div>
 
-      <PlatformMonitorDashboard refreshKey={monitorRefreshKey} />
+      <PlatformMonitorDashboard refreshKey={monitorRefreshKey} accounts={accounts} accountsLoading={loading} accountsError={error} />
       <AppPerformanceMonitor />
       <section className="saas-admin-summary">
         <article><span>REGISTERED USERS</span><strong>{summary.uniqueUsers}</strong><small>All accounts</small></article>
