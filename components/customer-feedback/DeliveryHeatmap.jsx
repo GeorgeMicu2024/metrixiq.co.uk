@@ -1,5 +1,6 @@
 "use client";
 import { useEffect,useMemo,useRef,useState } from "react";
+import GeographicHeatmap from "./GeographicHeatmap";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import { buildDeliveryHeatmap,fetchDeliveryHeatmapEvents,heatmapWindows } from "../../lib/analytics/deliveryHeatmap";
 
@@ -78,9 +79,10 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
         <div><span>Located by district</span><strong>{num(result.mappedCurrent)}</strong><small>{num(result.unmappedCurrent)} missing/invalid postcode</small></div>
         <div><span>Active districts</span><strong>{num(result.districts.filter(d=>d.current>0).length)}</strong><small>Current period</small></div>
       </section>
+      <GeographicHeatmap districts={visible} onSelect={setSearch}/>
       <section className="panel" style={panelStyle}>
         <h2>Postcode district intensity</h2>
-        <p style={{fontSize:12}}>District heat grid · colour reflects current event count relative to the busiest district. Geographic map is not enabled yet.</p>
+        <p style={{fontSize:12}}>District heat grid · colour reflects current event count relative to the busiest district.</p>
         <div style={{display:"flex",gap:8,flexWrap:"wrap",fontSize:12,margin:"12px 0"}}>
           {[[0,"No events"],[.1,"Lower"],[.25,"Moderate"],[.5,"Higher"],[1,"Highest"]].map(([v,label])=><span key={label} style={{...colour(v,1),padding:"5px 10px",borderRadius:6}}>{label}</span>)}
         </div>
