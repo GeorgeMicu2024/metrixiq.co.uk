@@ -56,3 +56,11 @@
 @media(max-width:700px){
   .mx2-shell .homev2-minimal .mx2-intro p,.mx2-shell .homev2-minimal .mx2-kicker,.mx2-shell .homev2-minimal .mx2-period label,.mx2-shell .homev2-minimal .mx2-period small{color:#43566a}
 }
+
+/* Mobile drawer: scroll only its navigation, never the page beneath it. */
+@media(max-width:900px){
+  .mx2-shell .sidebar.open{overscroll-behavior:none}
+  .mx2-shell .sidebar.open .sidebar-brand{flex-shrink:0}
+  .mx2-shell .sidebar.open .app-nav{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+  .mx2-shell .mobile-overlay{touch-action:none;overscroll-behavior:none}
+}

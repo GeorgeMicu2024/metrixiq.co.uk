@@ -4,7 +4,12 @@ import GeographicHeatmap from "./GeographicHeatmap";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import { buildDeliveryHeatmap,fetchDeliveryHeatmapEvents,heatmapWindows } from "../../lib/analytics/deliveryHeatmap";
 
-const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+// Locale output varies on Safari. Build a date-input-safe ISO value from parts.
+const today=()=>{
+  const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const get=type=>parts.find(p=>p.type===type).value;
+  return get("year")+"-"+get("month")+"-"+get("day");
+};
 const panelStyle={padding:16,marginBottom:12,minWidth:0};
 const num=n=>n.toLocaleString("en-GB");
 function colour(n,max){

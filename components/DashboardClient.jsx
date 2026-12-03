@@ -98,6 +98,45 @@ export default function DashboardClient() {
   const [performanceError, setPerformanceError] = useState("");
   const [analysis, setAnalysis] = useState(null);
   const [mobile, setMobile] = useState(false);
+  // A fixed backdrop alone does not prevent iOS Safari from scrolling the page.
+  // Freeze the document at its current position, then restore it on close.
+  useEffect(() => {
+    if (!mobile) return;
+    const media = window.matchMedia("(max-width: 900px)");
+    if (!media.matches) { setMobile(false); return; }
+    const html = document.documentElement;
+    const body = document.body;
+    const x = window.scrollX, y = window.scrollY;
+    const changes = [
+      [html, "overflow", "hidden"],
+      [html, "overscroll-behavior", "none"],
+      [body, "position", "fixed"],
+      [body, "top", `-${y}px`],
+      [body, "left", `-${x}px`],
+      [body, "width", "100%"],
+      [body, "overflow", "hidden"],
+    ];
+    const previous = changes.map(([node, name]) => [node, name, node.style.getPropertyValue(name), node.style.getPropertyPriority(name)]);
+    for (const [node, name, value] of changes) node.style.setProperty(name, value);
+    const onResize = () => { if (!media.matches) setMobile(false); };
+    const onKey = event => { if (event.key === "Escape") setMobile(false); };
+    media.addEventListener("change", onResize);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      media.removeEventListener("change", onResize);
+      window.removeEventListener("keydown", onKey);
+      for (const [node, name, value, priority] of previous) {
+        if (value) node.style.setProperty(name, value, priority);
+        else node.style.removeProperty(name);
+      }
+      const behavior = html.style.getPropertyValue("scroll-behavior");
+      const priority = html.style.getPropertyPriority("scroll-behavior");
+      html.style.setProperty("scroll-behavior", "auto");
+      window.scrollTo(x, y);
+      if (behavior) html.style.setProperty("scroll-behavior", behavior, priority);
+      else html.style.removeProperty("scroll-behavior");
+    };
+  }, [mobile]);
   const [authLoading, setAuthLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [commandCenterError, setCommandCenterError] = useState("");
@@ -755,7 +794,8 @@ export default function DashboardClient() {
     case "pod": view = <PodQualityView organizationId={workspace?.organization?.id} onOpenDriver={openDriver} onImported={imported} siteFilter={siteFilter} refreshKey={operationalRefreshKey} />; break;
     case "dcr": view = <IadcView organizationId={workspace?.organization?.id} onOpenDriver={openDriver} onImport={() => navigate("imports")} siteFilter={siteFilter} metric="dcr" refreshKey={operationalRefreshKey} />; break;
     case "cc": view = <CustomerComplianceView organizationId={workspace?.organization?.id} onOpenDriver={openDriver} onImported={imported} siteFilter={siteFilter} refreshKey={operationalRefreshKey} />; break;
-    case "cdf": view = <CdfView key={workspace?.organization?.id} organizationId={workspace?.organization?.id} onImport={() => navigate("imports")} siteFilter={siteFilter} allowedSites={allowedSiteScope} canReviewConcessions={Boolean(platformAdmin || permissions?.manage_incidents)} />; break;
+    case "concession-heatmap":
+    case "cdf": view = <CdfView key={workspace?.organization?.id+":"+active} initialTab={active==="concession-heatmap"?"heatmap":"feedback"} organizationId={workspace?.organization?.id} onImport={() => navigate("imports")} siteFilter={siteFilter} allowedSites={allowedSiteScope} canReviewConcessions={Boolean(platformAdmin || permissions?.manage_incidents)} />; break;
     case "mentor": view = <MentorView organizationId={workspace?.organization?.id} onOpenDriver={openDriver} onImport={(intent) => { setImportIntent(intent || null); navigate("imports"); }} onSiteFilterChange={setSiteFilter} siteFilter={siteFilter} refreshKey={operationalRefreshKey} />; break;
     case "daily-concessions": view = <DailyConcessionsView key={workspace?.organization?.id+":"+siteFilter} organizationId={workspace?.organization?.id} site={siteFilter} />; break;
     case "concessions": view = <ConcessionsView organizationId={workspace?.organization?.id} onOpenDriver={openDriver} siteFilter={siteFilter} onSiteFilterChange={setSiteFilter} refreshKey={operationalRefreshKey} drivers={drivers} />; break;
@@ -805,7 +845,7 @@ export default function DashboardClient() {
   const headerYearStart = new Date(Date.UTC(headerWeekDate.getUTCFullYear(), 0, 1));
   const headerWeek = Math.ceil((((headerWeekDate - headerYearStart) / 86400000) + 1) / 7);
 
-  return <div className="app-shell mx2-shell" style={{"--miq-accent":branding?.accent_color||"#66E3CE","--miq-secondary":branding?.secondary_color||"#9B90FF"}}><aside className={(mobile ? "sidebar open" : "sidebar")+(sidebarCompact?" compact":"")}><div className="sidebar-brand"><Brand inverse branding={branding} /><button className="sidebar-collapse" aria-label={sidebarCompact?"Expand navigation":"Collapse navigation"} onClick={()=>setSidebarCompact(v=>!v)}>{sidebarCompact?"»":"«"}</button><button className="mobile-close" aria-label="Close navigation" onClick={() => setMobile(false)}>×</button></div><nav className="app-nav">{favoriteItems.length>0&&<><small className="nav-section">FAVORITES</small>{favoriteItems.map(([id,label])=><div key={"fav-"+id}><button onClick={()=>{navigate(id);setSelectedDriver(null);setMobile(false);}} className={active===id?"active":""}><span>{icon[id]}</span><i>{label}</i><em>★</em></button></div>)}</>}{NAV_GROUPS.map(group=>{const visible=group.items.filter(([id])=>(!["dls4-pod-yesterday","dcr-yesterday"].includes(id) || siteFilter !== "all") && canAccessNav(id === "dls4-pod-yesterday" ? "pod" : id === "dcr-yesterday" ? "dcr" : id,access,platformAdmin,session?.role,permissions));if(!visible.length)return null;const isQuick=group.label==="QUICK ACCESS";const {displayed,hasExtra}=isQuick?quickAccessPresentation(visible,quickAccessExpanded,active):{displayed:visible,hasExtra:false};const contains=visible.some(([id])=>id===active);const closed=group.label!=="QUICK ACCESS"&&collapsedGroups[group.label]&&!contains;return <section className="nav-group" key={group.label}>{group.label==="QUICK ACCESS"?<small className="nav-section">QUICK ACCESS</small>:<button className="nav-group-toggle" aria-expanded={!closed} onClick={()=>setCollapsedGroups(v=>{const allClosed=Object.fromEntries(NAV_GROUPS.filter(g=>g.label!=="QUICK ACCESS").map(g=>[g.label,true]));return v[group.label]?{...allClosed,[group.label]:false}:allClosed;})}><b>{group.label}</b><span>{closed?"⌄":"⌃"}</span></button>}{!closed&&displayed.map(([id,label])=><div key={id}><button onClick={()=>{navigate(id);setSelectedDriver(null);setMobile(false);}} className={active===id?"active":""}><span>{icon[id]}</span><i>{label}</i>{id==="mobile-manager"&&<em>MOBILE</em>}</button></div>)}{hasExtra&&<div className="nav-quick-more"><button type="button" aria-expanded={quickAccessExpanded} aria-label={quickAccessExpanded?"Show fewer quick access modules":"Show more quick access modules"} onClick={()=>setQuickAccessExpanded(v=>!v)}><span aria-hidden="true">{quickAccessExpanded?"−":"+"}</span><i>{quickAccessExpanded?"Show less":"Show more"}</i></button></div>}</section>})}</nav></aside>{mobile && <button className="mobile-overlay" onClick={() => setMobile(false)} aria-label="Close navigation" />}<div className="app-body"><header className="topbar topbar-mockup topbar-premium">
+  return <div className="app-shell mx2-shell" style={{"--miq-accent":branding?.accent_color||"#66E3CE","--miq-secondary":branding?.secondary_color||"#9B90FF"}}><aside className={(mobile ? "sidebar open" : "sidebar")+(sidebarCompact?" compact":"")}><div className="sidebar-brand"><Brand inverse branding={branding} /><button className="sidebar-collapse" aria-label={sidebarCompact?"Expand navigation":"Collapse navigation"} onClick={()=>setSidebarCompact(v=>!v)}>{sidebarCompact?"»":"«"}</button><button className="mobile-close" aria-label="Close navigation" onClick={() => setMobile(false)}>×</button></div><nav className="app-nav">{favoriteItems.length>0&&<><small className="nav-section">FAVORITES</small>{favoriteItems.map(([id,label])=><div key={"fav-"+id}><button onClick={()=>{navigate(id);setSelectedDriver(null);setMobile(false);}} className={active===id?"active":""}><span aria-hidden="true">{icon[id]}</span><i>{label}</i><em>★</em></button></div>)}</>}{NAV_GROUPS.map(group=>{const visible=group.items.filter(([id])=>(!["dls4-pod-yesterday","dcr-yesterday"].includes(id) || siteFilter !== "all") && canAccessNav(id === "dls4-pod-yesterday" ? "pod" : id === "dcr-yesterday" ? "dcr" : id,access,platformAdmin,session?.role,permissions));if(!visible.length)return null;const isQuick=group.label==="QUICK ACCESS";const {displayed,hasExtra}=isQuick?quickAccessPresentation(visible,quickAccessExpanded,active):{displayed:visible,hasExtra:false};const contains=visible.some(([id])=>id===active);const closed=group.label!=="QUICK ACCESS"&&collapsedGroups[group.label]&&!contains;return <section className="nav-group" key={group.label}>{group.label==="QUICK ACCESS"?<small className="nav-section">QUICK ACCESS</small>:<button className="nav-group-toggle" aria-expanded={!closed} onClick={()=>setCollapsedGroups(v=>{const allClosed=Object.fromEntries(NAV_GROUPS.filter(g=>g.label!=="QUICK ACCESS").map(g=>[g.label,true]));return v[group.label]?{...allClosed,[group.label]:false}:allClosed;})}><b>{group.label}</b><span>{closed?"⌄":"⌃"}</span></button>}{!closed&&displayed.map(([id,label])=><div key={id}><button onClick={()=>{navigate(id);setSelectedDriver(null);setMobile(false);}} className={active===id?"active":""}><span aria-hidden="true">{icon[id]}</span><i>{label}</i>{id==="mobile-manager"&&<em>MOBILE</em>}</button></div>)}{hasExtra&&<div className="nav-quick-more"><button type="button" aria-expanded={quickAccessExpanded} aria-label={quickAccessExpanded?"Show fewer quick access modules":"Show more quick access modules"} onClick={()=>setQuickAccessExpanded(v=>!v)}><span aria-hidden="true">{quickAccessExpanded?"−":"+"}</span><i>{quickAccessExpanded?"Show less":"Show more"}</i></button></div>}</section>})}</nav></aside>{mobile && <button className="mobile-overlay" onClick={() => setMobile(false)} aria-label="Close navigation" />}<div className="app-body"><header className="topbar topbar-mockup topbar-premium">
   <div className="topbar-primary">
     <button className="menu-btn topbar-menu" onClick={() => { if (window.innerWidth <= 900) setMobile(true); else setSidebarCompact(value=>!value); }} aria-label="Toggle navigation">☰</button>
     <label className="site-switcher site-switcher-mockup site-switcher-premium" aria-label="Active site selector">
