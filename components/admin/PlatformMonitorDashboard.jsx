@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import { fetchPlatformMonitor } from "../../lib/data/platformMonitor";
+import PlatformAnalytics from "./PlatformAnalytics";
 
 const TABS = [
   ["online", "Online now"],
@@ -13,7 +14,7 @@ const TABS = [
 const stamp = (date) => date ? new Date(date).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "—";
 const person = (row) => row.full_name || row.uploaded_by_name || row.email || row.uploaded_by_email || "Unknown user";
 
-export function PlatformMonitorDashboard({ refreshKey = 0 }) {
+export function PlatformMonitorDashboard({ refreshKey = 0, accounts, accountsLoading, accountsError }) {
   const [snapshot, setSnapshot] = useState(null);
   const [tab, setTab] = useState("online");
   const [search, setSearch] = useState("");
@@ -40,14 +41,14 @@ export function PlatformMonitorDashboard({ refreshKey = 0 }) {
     return () => { alive = false; clearInterval(timer); document.removeEventListener("visibilitychange", poll); };
   }, [refreshKey]);
 
-  const metrics = snapshot?.metrics || {};
+  const metrics = error ? {} : snapshot?.metrics || {};
   const counts = [
-    ["Online now", metrics.online_now ?? 0, "Active in the last 2 minutes"],
-    ["Registered users", metrics.registered_users ?? 0, "Unique accounts"],
-    ["Active trials", metrics.active_trials ?? 0, "7-day full access"],
-    ["Stripe paid", metrics.stripe_paid ?? 0, "Active billing subscriptions"],
-    ["Manual plans", metrics.manual_active ?? 0, "Active without Stripe"],
-    ["Workspaces", metrics.workspaces ?? 0, "Total organisations"],
+    ["Online now", metrics.online_now ?? "—", "Active in the last 2 minutes"],
+    ["Registered users", metrics.registered_users ?? "—", "Unique accounts"],
+    ["Active trials", metrics.active_trials ?? "—", "7-day full access"],
+    ["Stripe paid", metrics.stripe_paid ?? "—", "Active billing subscriptions"],
+    ["Manual plans", metrics.manual_active ?? "—", "Active without Stripe"],
+    ["Workspaces", metrics.workspaces ?? "—", "Total organisations"],
   ];
   const rows = useMemo(() => {
     const all = snapshot?.[tab] || [];
@@ -65,6 +66,7 @@ export function PlatformMonitorDashboard({ refreshKey = 0 }) {
     <div className="pm-metrics">
       {counts.map(([label, value, detail]) => <article key={label} className="pm-metric"><span>{label}</span><strong>{loading && !snapshot ? "…" : value}</strong><small>{detail}</small></article>)}
     </div>
+    <PlatformAnalytics snapshot={snapshot} error={error} accounts={accounts} accountsLoading={accountsLoading} accountsError={accountsError}/>
     <div className="pm-tabs" role="tablist" aria-label="Monitor activity">
       {TABS.map(([id, label]) => <button type="button" role="tab" aria-selected={tab===id} className={tab===id ? "selected" : ""} key={id} onClick={() => { setTab(id); setSearch(""); }}>
         {label}<small>{(snapshot?.[id] || []).length}</small>
