@@ -152,6 +152,26 @@ try {
               assert.match(image.suggestedFilename(),/MetrixIQ-Delivery-Heatmap-DLS4-2026-12-03\.png$/);
               const png=await readFile(await image.path());
               assert.equal(png.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
+              // Only synthetic postcode coordinates: test the actual authenticated UI.
+              if(process.env.METRIXIQ_QA_POSTCODE_MAP==="yes"){
+                const requests=[];
+                await page.route("**/geo/codepoint/*.json",async route=>{
+                  const url=new URL(route.request().url());requests.push(url.pathname);
+                  assert.equal(url.pathname,"/geo/codepoint/LS12.json");
+                  await route.fulfill({json:{district:"LS12",release:"2026-11",crs:"EPSG:27700",points:{"LS12 1AB":[430000,430000,10]}}});
+                });
+                await main.getByLabel("Heatmap location precision",{exact:true}).selectOption("postcode");
+                await main.getByRole("button",{name:"LS12 1AB postcode reference: 2 current events",exact:true}).waitFor({timeout:30000});
+                await main.getByRole("button",{name:"LS12 1AB postcode reference: 2 current events",exact:true}).click();
+                await main.getByText(/LS12 1AB · 2 current \/ 0 previous · PQI 10/).waitFor();
+                assert.ok(requests.length>0&&requests.every(r=>r==="/geo/codepoint/LS12.json"));
+                await main.getByRole("button",{name:"Zoom in postcode map",exact:true}).click();
+                await main.getByRole("button",{name:"Reset postcode map",exact:true}).click();
+                await main.getByLabel("Heatmap location precision",{exact:true}).selectOption("district");
+                assert.equal(await main.getByRole("heading",{name:"Full postcode review",exact:true}).count(),0);
+                await page.unroute("**/geo/codepoint/*.json");
+                console.log("PASS authenticated full postcode map, exact scope, private reference lookup and zoom "+viewport.width+"px");
+              }
               await main.getByRole("button",{name:"Concession Intelligence",exact:true}).click();
               await main.getByLabel("Concession report end",{exact:true}).fill("2026-12-03");
               await main.getByRole("heading",{name:"Destination evidence import",exact:true}).waitFor({timeout:30000});

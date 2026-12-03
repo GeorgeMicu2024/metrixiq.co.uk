@@ -1,7 +1,7 @@
 name: Release local authenticated QA
 on:
   push:
-    branches: [release/metrixiq-v2, release/metrixiq-v2.1, feature/delivery-heatmap, design/sidebar-simplified, release/concessions-heatmap]
+    branches: [release/metrixiq-v2, release/metrixiq-v2.1, feature/delivery-heatmap, design/sidebar-simplified, release/concessions-heatmap, feature/street-level-concessions]
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,13 +10,14 @@ concurrency:
   cancel-in-progress: true
 jobs:
   local-auth:
-    if: github.ref == 'refs/heads/release/metrixiq-v2' || github.ref == 'refs/heads/release/metrixiq-v2.1' || github.ref == 'refs/heads/feature/delivery-heatmap' || github.ref == 'refs/heads/design/sidebar-simplified' || github.ref == 'refs/heads/release/concessions-heatmap'
+    if: github.ref == 'refs/heads/release/metrixiq-v2' || github.ref == 'refs/heads/release/metrixiq-v2.1' || github.ref == 'refs/heads/feature/delivery-heatmap' || github.ref == 'refs/heads/design/sidebar-simplified' || github.ref == 'refs/heads/release/concessions-heatmap' || github.ref == 'refs/heads/feature/street-level-concessions'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
       METRIXIQ_QA_DISPOSABLE_LOCAL: "yes"
       NEXT_TELEMETRY_DISABLED: "1"
-      METRIXIQ_QA_CONCESSIONS: ${{ (github.ref == 'refs/heads/feature/delivery-heatmap' || github.ref == 'refs/heads/release/concessions-heatmap') && 'yes' || 'no' }}
+      METRIXIQ_QA_CONCESSIONS: ${{ (github.ref == 'refs/heads/feature/delivery-heatmap' || github.ref == 'refs/heads/release/concessions-heatmap' || github.ref == 'refs/heads/feature/street-level-concessions') && 'yes' || 'no' }}
+      METRIXIQ_QA_POSTCODE_MAP: ${{ github.ref == 'refs/heads/feature/street-level-concessions' && 'yes' || 'no' }}
     steps:
       - uses: actions/checkout@v4
         with:
