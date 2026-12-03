@@ -160,16 +160,27 @@ try {
                   assert.equal(url.pathname,"/geo/codepoint/LS12.json");
                   await route.fulfill({json:{district:"LS12",release:"2026-11",crs:"EPSG:27700",points:{"LS12 1AB":[430000,430000,10]}}});
                 });
+                const streetRequests=[];
+                await page.route("**/geo/streets/*.json.gz",async route=>{
+                  const pathname=new URL(route.request().url()).pathname;
+                  streetRequests.push(pathname);
+                  assert.match(pathname,/^\/geo\/streets\/\d+-\d+\.json\.gz$/);
+                  const tile=pathname.split("/").at(-1).replace(".json.gz","");
+                  await route.fulfill({json:{tile,crs:"EPSG:27700",roads:tile==="43-43"?[["Synthetic QA Street","Local Road",[[430010,430020],[430060,430020]]]]:[]}});
+                });
                 await main.getByLabel("Heatmap location precision",{exact:true}).selectOption("postcode");
                 await main.getByRole("button",{name:"LS12 1AB postcode reference: 2 current events",exact:true}).waitFor({timeout:30000});
                 await main.getByRole("button",{name:"LS12 1AB postcode reference: 2 current events",exact:true}).click();
                 await main.getByText(/LS12 1AB · 2 current \/ 0 previous · PQI 10/).waitFor();
                 assert.ok(requests.length>0&&requests.every(r=>r==="/geo/codepoint/LS12.json"));
                 await main.getByRole("button",{name:"Zoom in postcode map",exact:true}).click();
+                await main.getByText("Synthetic QA Street",{exact:true}).waitFor({timeout:30000});
+                assert.ok(streetRequests.length>0,"Street tiles must load using public grid indices");
                 await main.getByRole("button",{name:"Reset postcode map",exact:true}).click();
                 await main.getByLabel("Heatmap location precision",{exact:true}).selectOption("district");
                 assert.equal(await main.getByRole("heading",{name:"Full postcode review",exact:true}).count(),0);
                 await page.unroute("**/geo/codepoint/*.json");
+                await page.unroute("**/geo/streets/*.json.gz");
                 console.log("PASS authenticated full postcode map, exact scope, private reference lookup and zoom "+viewport.width+"px");
               }
               await main.getByRole("button",{name:"Concession Intelligence",exact:true}).click();
