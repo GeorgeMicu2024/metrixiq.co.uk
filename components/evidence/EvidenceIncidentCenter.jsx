@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import ExemptionBuilder from "./ExemptionBuilder";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import {
   addIncidentNote,
@@ -179,6 +180,8 @@ export default function EvidenceIncidentCenter({
       <div><button className="btn ghost" onClick={load}>Refresh evidence</button><button className="btn primary" disabled={!canManage} onClick={()=>setNewOpen(true)}>+ New incident</button></div>
     </div>
     {error&&<div className="mgrv2-notice error">{error}</div>}{notice&&<div className="mgrv2-notice good">{notice}</div>}
+
+    {canManage&&<ExemptionBuilder key={organizationId+":"+siteFilter} siteFilter={siteFilter} incidents={incidents}/>}
 
     <section className="incidentv4-kpis">
       <article className={highCount?"bad":""}><span>Open incidents</span><strong>{openCount}</strong><small>{highCount} high / critical</small></article>
