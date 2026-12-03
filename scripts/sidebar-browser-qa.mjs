@@ -41,6 +41,16 @@ try {
     await page.goto(origin+"/app",{waitUntil:"domcontentloaded"});
     await page.locator(".app-shell .app-nav").waitFor({state:"attached",timeout:20000});
     const openMenu=async()=>{if(width<=900) await page.getByRole("button",{name:"Toggle navigation",exact:true}).click();};
+    const contrast=await page.locator(".homev2-minimal").evaluate(root=>{
+      const rgb=value=>(value.match(/[\d.]+/g)||[]).slice(0,3).map(Number);
+      const luminance=channels=>channels.map(v=>{const s=v/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+      const base=luminance(rgb(getComputedStyle(root).backgroundColor));
+      return [".mx2-intro h1",".mx2-intro p",".mx2-kicker",".mx2-period label",".mx2-period small"].map(selector=>{
+        const fg=luminance(rgb(getComputedStyle(root.querySelector(selector)).color));
+        return {selector,ratio:(Math.max(base,fg)+.05)/(Math.min(base,fg)+.05)};
+      });
+    });
+    for(const item of contrast) assert.ok(item.ratio>=4.5,"Home overview contrast at "+width+"px: "+JSON.stringify(item));
     await openMenu();
     const sidebar=page.locator(".sidebar .app-nav");
     const quick=sidebar.locator(".nav-group").filter({has:page.locator(".nav-section",{hasText:"QUICK ACCESS"})});
