@@ -121,8 +121,8 @@ export default function Landing(){
       <div className="mk-actions"><LandingAuthTrigger mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_hero">Start 7-Day Free Trial <b>→</b></LandingAuthTrigger><a href="#pricing">View Pricing</a><a className="mk-how-link" href="#how-it-works">See how it works</a></div>
       <div className="mk-benefits mk-trial-benefits">
         <span><i>✓</i><b>No card required</b></span>
-        <span><i>✓</i><b>Full platform access for 7 days</b></span>
-        <span><i>✓</i><b>Cancel anytime</b></span>
+        <span><i>✓</i><b>Every feature free for 7 days</b></span>
+        <span><i>✓</i><b>Then stay on Free or pick a plan</b></span>
       </div>
     </div>
     <div className="mk-hero-product-preview" aria-label="MetrixIQ product preview"><HeroDashboardPreview/></div>
