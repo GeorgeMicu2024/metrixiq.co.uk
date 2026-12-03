@@ -16,7 +16,7 @@ function colour(n,max){
 export default function DeliveryHeatmap({organizationId,siteFilter="all",allowedSites=[]}){
   const [end,setEnd]=useState(today);
   const [weeks,setWeeks]=useState(4);
-  const [metric,setMetric]=useState("all");
+  const [metric,setMetric]=useState("dnr");
   const [search,setSearch]=useState("");
   const [state,setState]=useState({key:"",loading:true,error:"",rows:[]});
   const [exporting,setExporting]=useState(false);
@@ -97,7 +97,7 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
           {visible.map(d=><tr key={d.district}><td><b>{d.district}</b></td><td>{d.current}</td><td>{d.previous}</td><td>{d.change>0?"+":""}{d.change}</td></tr>)}
           {!visible.length&&<tr><td colSpan={4}>No matching records.</td></tr>}
         </tbody></table></div>
-        <p style={{fontSize:12}}>Counts are not delivery failure rates: parcel volumes per district are unavailable. No customer addresses or tracking IDs are shown. Unassigned stations are excluded. Feedback is not proof of driver fault.</p>
+        <p style={{fontSize:12}}>DNR is the default concession metric. Identifiable duplicate shipments are counted once; conflicting locations or dates are excluded. Records without a usable Tracking ID remain event counts. Counts are not delivery failure rates: parcel volumes per district are unavailable. No customer addresses or tracking IDs are shown. Conflicting shipment groups excluded: {result.conflictingShipments}. Unassigned stations are excluded. Feedback is not proof of driver fault.</p>
       </section>
     </div>}
   </>;
