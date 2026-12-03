@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {fullPostcode,buildConcessionIntelligence,scorecardDnrRows} from "../lib/analytics/concessionIntelligence.js";
+const scope={organizationId:"org-a",site:"all",allowedSites:["DZM1"],end:"2026-12-03",weeks:12};
+const event=(id,patch={})=>({tracking_id:"UK00000"+id,id:"event"+id,organization_id:"org-a",site:"DZM1",feedback_date:"2026-11-20",postal_code:"YO21 1AB",driver_id:"driver-"+id,dnr_concession:true,...patch});
+const evidence=(id,patch={})=>({tracking_id:"UK00000"+id,site:"DZM1",postcode:"YO21 1AB",premise:"1",street:"Synthetic Test Street",unit:"",...patch});
+test("same postcode does not establish same destination, and shipment duplicates count once",()=>{
+  const events=[event(1),event(1,{id:"duplicate"}),event(2),event(3,{organization_id:"org-b"}),event(4,{site:"DLS4"}),event(5,{dnr_concession:false}),event(6,{feedback_date:"2025-12-03"}),event(7,{postal_code:"YO21"})];
+  const r=buildConcessionIntelligence(events,[],scope);
+  assert.equal(r.uniqueShipments,3);
+  assert.equal(r.missingPostcode,1);
+  assert.equal(r.postcodeGroups[0].count,2);
+  assert.equal(r.destinationGroups.length,0);
+});
+test("exact matching addresses group together but distinct flat units remain separate",()=>{
+  const events=[event(1),event(2),event(3),event(4)];
+  const rows=[evidence(1,{unit:"Flat A"}),evidence(2,{unit:" flat  a "}),evidence(3,{unit:"Flat B"}),evidence(4,{site:"DLS4"})];
+  const r=buildConcessionIntelligence(events,rows,scope);
+  assert.equal(r.matchedEvidence,3);
+  assert.equal(r.rejectedEvidence,1);
+  assert.equal(r.destinationGroups.length,1);
+  assert.equal(r.destinationGroups[0].count,2);
+  assert.equal(r.destinationGroups[0].driverCount,2);
+  assert.match(r.destinationGroups[0].label,/FLAT A/);
+  assert.equal(r.postcodeGroups[0].count,4);
+});
+test("conflicting shipment and destination evidence never silently produces a match",()=>{
+  const r=buildConcessionIntelligence([event(1),event(1,{postal_code:"LS12 1AB"}),event(2),event(3)], [evidence(2,{destination_id:"A-123"}),evidence(2,{destination_id:"B-456"}),evidence(3,{postcode:"LS12 1AB"})],scope);
+  assert.equal(r.conflictingShipments,1);
+  assert.equal(r.ambiguousEvidence,1);
+  assert.equal(r.matchedEvidence,0);
+  assert.equal(r.rejectedEvidence,1);
+  assert.equal(r.destinationGroups.length,0);
+});
+test("same reference at two different postcodes is inconsistent",()=>{
+  const r=buildConcessionIntelligence([event(1),event(2,{postal_code:"LS12 1AB"})],[evidence(1,{destination_id:"ID-ONE"}),evidence(2,{destination_id:"ID-ONE",postcode:"LS12 1AB"})],scope);
+  assert.equal(r.conflictingDestinations,1);
+  assert.equal(r.matchedEvidence,0);
+});
+test("full postcode normalization never treats a district as a property",()=>{
+  assert.equal(fullPostcode(" yo211ab "), "YO21 1AB");
+  assert.equal(fullPostcode("YO21"), "");
+});
+test("scorecard DPMO stays a source metric and missing values remain unknown",()=>{
+  const rows=scorecardDnrRows([{id:"1",year:2026,week:48,site:"DZM1",metrics:{dnr_dpmo:{value:"1,200"}}},{id:"2",year:2026,week:47,site:"DZM1",metrics:{}},{id:"3",year:2026,week:46,site:"DLS4",metrics:{dnr_dpmo:{value:0}}}]);
+  assert.deepEqual(rows.map(r=>r.dpmo),[1200,null,0]);
+});
