@@ -90,6 +90,28 @@ try {
           await dashboard.getByRole("heading",{name:"Daily Briefing",exact:true}).waitFor();
           console.log("PASS daily briefing visibility, dashboard preference persistence and reset "+fixture.role+" "+viewport.width+"px");
           if(viewport.width<600) await page.getByRole("button",{name:"Toggle navigation"}).click();
+          // Verify the actual signed-in navigation, not a mocked session.
+          const quick=page.locator(".app-nav .nav-group").filter({has:page.locator(".nav-section",{hasText:"QUICK ACCESS"})});
+          const quickLabels=()=>quick.locator(":scope > div:not(.nav-quick-more) button i").allTextContents();
+          const primary=["Home","Daily Dispatch","Site Scorecards","Driver Scorecards","AI Analyst"];
+          const initiallyVisible=await quickLabels();
+          assert.ok(initiallyVisible.includes("Home"),"Signed-in user must have Home");
+          assert.ok(initiallyVisible.every(label=>primary.includes(label)),"Unexpected shortcut while collapsed");
+          const more=quick.getByRole("button",{name:"Show more quick access modules"});
+          if(fixture.role==="MANAGER") assert.ok(await more.isVisible(),"Manager must be able to reveal secondary shortcuts");
+          if(await more.count()){
+            await more.click();
+            const expanded=await quickLabels();
+            assert.ok(expanded.length>initiallyVisible.length);
+            if(fixture.role==="MANAGER"){
+              assert.ok(expanded.includes("CHECK LOR")&&expanded.includes("NDNR")&&expanded.includes("Driver Feedback"));
+              assert.equal(expanded.indexOf("NDNR"),expanded.indexOf("CHECK LOR")+1);
+              assert.equal(expanded.indexOf("Driver Feedback"),expanded.indexOf("Driver Scorecards")+1);
+            }
+            await quick.getByRole("button",{name:"Show fewer quick access modules"}).click();
+            assert.deepEqual(await quickLabels(),initiallyVisible);
+          }
+          console.log("PASS real authenticated sidebar disclosure "+fixture.role+" "+viewport.width+"px");
           assert.equal(await page.locator(".sidebar").getByText("Super Admin",{exact:true}).count(),0,"Ordinary fixtures must not see Super Admin");
           // Open the collapsed administration group before checking visibility.
           const adminGroup=page.locator(".app-nav .nav-group-toggle").filter({hasText:"ADMINISTRATION"});

@@ -34,3 +34,25 @@
 .mx2-demo-banner{display:grid;gap:5px;padding:10px 12px;background:#fff7e5;border:1px solid #e9d5a8;color:#785319;font-size:11px;border-radius:9px;margin-bottom:14px}
 .mx2-demo-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px}.mx2-demo-top label{white-space:nowrap;font-size:12px;font-weight:750}.mx2-demo-top input,.mx2-demo-top select{border:1px solid #dce5ed;border-radius:8px;background:#f7f9fc;padding:8px;font-size:13px;color:#14334e;min-width:0}.mx2-demo-top input{flex:1;max-width:300px}.mx2-demo-login{color:#006d75;font-size:12px;font-weight:750;text-decoration:none;white-space:nowrap}.mx2-demo-menu-label{padding:16px 17px 5px;font-size:10px;color:#8bacc3;letter-spacing:.12em;font-weight:750}.mx2-demo-shell .app-nav details summary{padding:10px 12px;font-size:10px;letter-spacing:.08em;cursor:pointer;color:#b2c6d7}
 @media(max-width:600px){.mx2-demo-top{padding:8px;gap:6px}.mx2-demo-top label span,.mx2-demo-top input{display:none}.mx2-demo-top select{font-size:16px}.mx2-demo-login{font-size:11px}.mx2-demo-banner{margin-bottom:10px}}
+
+/* Quiet navigation: preserve the navy palette and provide clear touch targets. */
+.mx2-shell .sidebar .app-nav .nav-group{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+.mx2-shell .sidebar .app-nav .nav-quick-more>button{background:transparent;border:0;box-shadow:none;color:#a6b8ca;min-height:36px}
+.mx2-shell .sidebar .app-nav .nav-quick-more>button:hover{color:#fff;background:#ffffff0d}
+.mx2-shell .sidebar .app-nav button:focus-visible{outline:2px solid #66e3ce;outline-offset:-2px}
+@media(max-width:900px){
+  .mx2-shell .sidebar:not(.compact) .app-nav{padding:12px 12px calc(22px + env(safe-area-inset-bottom))}
+  .mx2-shell .sidebar:not(.compact) .app-nav .nav-group>div>button,.mx2-shell .sidebar:not(.compact) .app-nav>div>button{min-height:44px;padding:8px 12px}
+  .mx2-shell .sidebar:not(.compact) .app-nav .nav-group-toggle{min-height:44px!important}
+}
+
+/* Home's navy desktop/tablet canvas needs light text outside white KPI cards. */
+@media(min-width:701px){
+  .mx2-shell .homev2-minimal .mx2-intro h1{color:#f1f7fc}
+  .mx2-shell .homev2-minimal .mx2-intro p,.mx2-shell .homev2-minimal .mx2-kicker,.mx2-shell .homev2-minimal .mx2-period label,.mx2-shell .homev2-minimal .mx2-period small{color:#b8cddd}
+}
+
+/* Mobile Home uses a light canvas: keep secondary copy above WCAG AA. */
+@media(max-width:700px){
+  .mx2-shell .homev2-minimal .mx2-intro p,.mx2-shell .homev2-minimal .mx2-kicker,.mx2-shell .homev2-minimal .mx2-period label,.mx2-shell .homev2-minimal .mx2-period small{color:#43566a}
+}
