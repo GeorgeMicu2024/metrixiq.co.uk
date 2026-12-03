@@ -98,6 +98,9 @@ export default function ImportCenterV2({
   const [evidenceBatch,setEvidenceBatch]=useState([]);
   const [evidenceIndex,setEvidenceIndex]=useState(0);
   const [evidenceNotice,setEvidenceNotice]=useState("");
+  const evidenceScope=JSON.stringify([organizationId,siteFilter,allowedSiteScope.slice().sort(),canReviewConcessions]);
+  const currentEvidenceScope=useRef(evidenceScope);
+  currentEvidenceScope.current=evidenceScope;
   const [phase,setPhase]=useState("idle");
   const [operationDetail,setOperationDetail]=useState("");
   const [lastDuration,setLastDuration]=useState(null);
@@ -123,7 +126,7 @@ export default function ImportCenterV2({
   const [activitySite,setActivitySite]=useState(()=>siteFilter!=="all"?siteFilter:"");
   const [mentorWeek,setMentorWeek]=useState(()=>initialMentorWeek||weekInputFromDate(initialMentorDate||today()));
 
-  useEffect(()=>{if(siteFilter!=="all")setActivitySite(siteFilter);setEvidenceBatch([]);setEvidenceIndex(0);setEvidenceNotice("");},[siteFilter,organizationId]);
+  useEffect(()=>{if(siteFilter!=="all")setActivitySite(siteFilter);setEvidenceBatch([]);setEvidenceIndex(0);setEvidenceNotice("");},[siteFilter,organizationId,evidenceScope]);
   useEffect(()=>{
     if(initialMentorMode==="weekly"||initialMentorMode==="daily")setMentorMode(initialMentorMode);
     if(initialMentorDate){setMentorDate(initialMentorDate);if(!initialMentorWeek)setMentorWeek(weekInputFromDate(initialMentorDate));}
@@ -179,6 +182,7 @@ export default function ImportCenterV2({
       if(importableFiles.some(f=>/\\.(csv|xlsx)$/i.test(f.name)&&f.size<=5*1024*1024)){
         const XLSX=await import("xlsx");
         const scan=await scanDestinationEvidenceFiles(importableFiles,XLSX,{allowedSites:siteFilter==="all"?allowedSiteScope:[siteFilter]});
+        if(currentEvidenceScope.current!==evidenceScope){setPhase("idle");setMessage("Workspace scope changed. Analyse the queue again.");return;}
         if(scan.routed.length||scan.errors.length){
           const routedFiles=new Set([...scan.routed,...scan.errors].map(x=>fileFingerprint(x.file)));
           setFiles(current=>current.filter(f=>!routedFiles.has(fileFingerprint(f))));
