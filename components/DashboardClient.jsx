@@ -795,7 +795,8 @@ export default function DashboardClient() {
     canAccessNav(id, access, platformAdmin, session?.role, permissions) &&
     (!globalSearch.trim() || label.toLowerCase().includes(globalSearch.trim().toLowerCase()) || id.includes(globalSearch.trim().toLowerCase()))
   );
-  const favoriteItems = nav.filter(([id]) => favorites.includes(id) && canAccessNav(id, access, platformAdmin, session?.role, permissions));
+  const quickAccessIds = new Set(NAV_GROUPS.find(group => group.label === "QUICK ACCESS")?.items.map(([id]) => id) || []);
+  const favoriteItems = nav.filter(([id]) => !quickAccessIds.has(id) && favorites.includes(id) && canAccessNav(id, access, platformAdmin, session?.role, permissions));
   const headerDate = now.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short" });
   const headerWeekDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
   headerWeekDate.setUTCDate(headerWeekDate.getUTCDate() + 4 - (headerWeekDate.getUTCDay() || 7));
