@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import { fetchCdfWorkspaceData } from "../../lib/data/cdf";
+import DeliveryHeatmap from "./DeliveryHeatmap";
 import { displayDriverName } from "../../lib/identity";
 import { ErrorBox as ErrorPanel, Loading as LoadingPanel } from "../operations/OperationalShared";
 
@@ -64,7 +65,18 @@ function useLoad(loader, deps = []) {
 }
 
 
-export default function CdfView({ organizationId, onImport, siteFilter = "all" }) {
+export default function CdfView(props) {
+  const [tab,setTab]=useState("feedback");
+  return <>
+    <nav aria-label="Customer feedback sections" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12}}>
+      <button className={tab==="feedback"?"btn primary":"btn"} aria-pressed={tab==="feedback"} onClick={()=>setTab("feedback")}>CDF Feedback</button>
+      <button className={tab==="heatmap"?"btn primary":"btn"} aria-pressed={tab==="heatmap"} onClick={()=>setTab("heatmap")}>Delivery Heatmap</button>
+    </nav>
+    {tab==="heatmap"?<DeliveryHeatmap {...props}/>:<CdfFeedback {...props}/>}
+  </>;
+}
+
+function CdfFeedback({ organizationId, onImport, siteFilter = "all" }) {
   const load = useLoad(
     () => fetchCdfWorkspaceData(getSupabaseBrowserClient(), organizationId),
     [organizationId]
