@@ -3,7 +3,7 @@ import { buildPageMetadata } from "../../lib/seo/site";
 
 export const metadata = buildPageMetadata({
   title: "Security",
-  description: "Learn about the security principles used to protect MetrixIQ workspaces, roles, operational data and platform access.",
+  description: "How MetrixIQ protects workspaces, roles and operational data, and where it is stored: UK-hosted database and London application servers.",
   path: "/security",
 });
 
@@ -40,6 +40,28 @@ export default function SecurityPage() {
           <article className="public-card">
             <h3>Controlled integrations</h3>
             <p>Integration credentials and machine-facing access are handled separately from normal end-user workspace data.</p>
+          </article>
+        </div>
+      </section>
+
+      <section>
+        <h2>Where your data is stored</h2>
+        <div className="public-grid">
+          <article className="public-card">
+            <h3>Database in the United Kingdom</h3>
+            <p>Workspace data, imported reports and driver records are stored in a managed database hosted in London, United Kingdom.</p>
+          </article>
+          <article className="public-card">
+            <h3>Application servers in London</h3>
+            <p>The servers that process your requests and imports run in London, close to the database, so workspace data is handled in the UK.</p>
+          </article>
+          <article className="public-card">
+            <h3>Encrypted in transit and at rest</h3>
+            <p>All traffic uses HTTPS with strict transport security, and the database is encrypted at rest.</p>
+          </article>
+          <article className="public-card">
+            <h3>Limited third-party services</h3>
+            <p>Card payments are handled by Stripe, so MetrixIQ never stores card details. Optional analytics loads only after consent. Technical error reports exclude names, e-mail addresses and report data.</p>
           </article>
         </div>
       </section>

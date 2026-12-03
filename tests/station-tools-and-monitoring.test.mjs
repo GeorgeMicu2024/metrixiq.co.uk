@@ -77,3 +77,11 @@ test("synced settings use private saved_views rows", () => {
   assert.ok(mentor.includes('key:"check-mentor-approvals:"+siteFilter'));
   assert.equal(mentor.includes("localStorage.setItem"), false);
 });
+
+test("security page states where data is stored and servers run in London", () => {
+  const page = fs.readFileSync("app/security/page.jsx", "utf8");
+  assert.ok(page.includes("Where your data is stored"));
+  assert.ok(page.includes("hosted in London, United Kingdom"));
+  const vercel = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
+  assert.deepEqual(vercel.regions, ["lhr1"]);
+});
