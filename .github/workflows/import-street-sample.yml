@@ -1,4 +1,4 @@
-name: Import official street reference pilot
+name: Import official national street reference
 on:
   push:
     branches: [feature/street-level-concessions]
@@ -8,7 +8,7 @@ permissions:
 jobs:
   public-road-data:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,8 +40,8 @@ jobs:
           PY
           curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 --max-time 480 --max-filesize 900000000 "$(cat "$work/url")" -o "$work/roads.zip"
           printf '%s  %s\n' "$(cat "$work/md5")" "$work/roads.zip" | md5sum --check
-          # Public test grid cells only, unrelated to actual concession records.
-          python scripts/build-street-reference.py "$work/roads.zip" "$RUNNER_TEMP/street-reference" "$(cat "$work/release")" 43-43 48-51
+          # Entire public road dataset, no operational geographic queries.
+          python scripts/build-street-reference.py "$work/roads.zip" "$RUNNER_TEMP/street-reference" "$(cat "$work/release")" all
           python - "$work/roads.zip" "$RUNNER_TEMP/street-reference" <<'PY'
           import pathlib,zipfile,sys
           with zipfile.ZipFile(sys.argv[1]) as z:
@@ -51,7 +51,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: street-reference-pilot
+          name: street-reference-national
           path: ${{ runner.temp }}/street-reference
           retention-days: 7
           if-no-files-found: error
