@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
 import ConcessionReviewDraft from "./ConcessionReviewDraft";
+import {buildConcessionReviewAlerts} from "../../lib/analytics/concessionReviewAlerts";
 import {extractDestinationEvidence} from "../../lib/analytics/destinationEvidenceImport";
 import {fetchSavedDestinationEvidence,restoreDestinationEvidence,planDestinationEvidenceSave,insertDestinationEvidence} from "../../lib/analytics/destinationEvidenceStore";
 import {getSupabaseBrowserClient} from "../../lib/supabase/client";
@@ -58,6 +59,7 @@ export default function ConcessionIntelligence({organizationId,siteFilter="all",
   const local=verified&&evidence.key===key?evidence.rows:[];
   const saved=useMemo(()=>ready&&storageReady?restoreDestinationEvidence(data.events,storage.rows,scope):[],[ready,storageReady,data,storage,scope]);
   const result=useMemo(()=>ready?buildConcessionIntelligence(data.events,[...saved,...local],scope):null,[ready,data,scope,saved,local]);
+  const alerts=useMemo(()=>buildConcessionReviewAlerts(result,{threshold,ready,completeEvidence:storageReady}),[result,threshold,ready,storageReady]);
   const plan=useMemo(()=>ready&&storageReady&&verified&&evidence.key===key?planDestinationEvidenceSave(data.events,evidence.rows,storage.rows,scope,{verified:true}):null,[ready,storageReady,verified,evidence,key,data,storage,scope]);
   async function saveReferences(){
     if(!canReviewConcessions||!persistConfirmed||!plan?.inserts.length||saving||!storageReady)return;
@@ -108,9 +110,28 @@ export default function ConcessionIntelligence({organizationId,siteFilter="all",
         <div><span>Destination evidence matches</span><strong>{number(result.matchedEvidence)}</strong><small>Saved and verified local evidence</small></div>
         <div><span>Repeated destinations</span><strong>{result.destinationGroups.filter(g=>g.count>=threshold).length}</strong><small>Manual investigation required</small></div>
       </section>
+      <section className="panel" style={panel} aria-label="Repeat concession review alerts">
+        <div className="panel-head"><div><h2>Smart review alerts</h2><p style={{fontSize:13}}>Review leads within the selected period. Recent means the last seven days ending on the selected report date. No automatic abuse classification.</p></div></div>
+        {alerts.status==="partial"&&<p role="status">Saved destination evidence is not fully available. Review counts may be incomplete.</p>}
+        <div className="ops-kpi-strip">
+          <div><span>Verified destination review leads</span><strong>{alerts.destinations.length}</strong><small>{alerts.recentDestinationCount} with recent reported concessions</small></div>
+          <div><span>Postcode area review leads</span><strong>{alerts.postcodeAreas.length}</strong><small>{alerts.recentPostcodeCount} with recent reported concessions · not individual properties</small></div>
+        </div>
+        <details style={{marginTop:12}}><summary>Review alert activity</summary>
+          <div className="table-wrap"><table className="data-table"><thead><tr><th>Evidence level</th><th>Distinct DNR</th><th>Recent 7 days</th><th>Latest report</th><th>Stations</th></tr></thead><tbody>
+            {[...alerts.destinations,...alerts.postcodeAreas].slice(0,30).map((a,i)=><tr key={i}><td>{a.kind==="destination"?"Verified destination":"Postcode area only"}</td><td>{a.count}</td><td>{a.recent}</td><td>{a.latest}</td><td>{a.sites.join(", ")}</td></tr>)}
+            {!alerts.destinations.length&&!alerts.postcodeAreas.length&&<tr><td colSpan={5}>No review leads in the available evidence at this threshold.</td></tr>}
+          </tbody></table></div>
+          <p style={{fontSize:12}}>Showing up to 30 groups. Use the corresponding detailed review tables below for shipment evidence. Alerts are calculated in this view and are not stored, sent externally or used to refuse delivery.</p>
+        </details>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>
+          <button className="btn" onClick={()=>document.getElementById("repeat-destination-review")?.scrollIntoView({behavior:"smooth",block:"start"})}>Review verified destinations</button>
+          <button className="btn" onClick={()=>document.getElementById("repeat-postcode-review")?.scrollIntoView({behavior:"smooth",block:"start"})}>Review postcode areas</button>
+        </div>
+      </section>
       <section className="panel" style={panel}><h2>Source coverage</h2><p style={{fontSize:13}}>All imported station scorecards and weekly driver snapshots are read separately from detailed shipment evidence. No DPMO values or weekly totals are added to the shipment count. Weekly snapshots do not establish the property or an unambiguous reporting year.</p><div style={{display:"flex",gap:16,flexWrap:"wrap"}}><b>{number(cards.length)} station scorecards</b><b>{number(data.snapshots.length)} weekly driver snapshot rows</b><b>{number(result.missingPostcode)} DNR shipments without full postcode</b><b>{number(result.conflictingShipments)} conflicting shipment records excluded</b><b>{number(result.missingTracking)} records without usable Tracking ID</b></div>
       <details style={{marginTop:12}}><summary>All imported station scorecards — DNR DPMO</summary><div className="table-wrap"><table className="data-table"><thead><tr><th>Station</th><th>Year / week</th><th>DNR DPMO</th></tr></thead><tbody>{cards.map(c=><tr key={c.id}><td>{c.site}</td><td>{c.year} · W{c.week}</td><td>{c.dpmo===null?"—":number(c.dpmo)}</td></tr>)}{!cards.length&&<tr><td colSpan={3}>No imported scorecards in scope.</td></tr>}</tbody></table></div></details></section>
-      <Groups kind="postcode" title="Repeat postcode review" groups={result.postcodeGroups} threshold={threshold} description="A full postcode can cover multiple homes and businesses. These are postcode-level clusters only, never a customer or address identification."/>
+      <div id="repeat-postcode-review"><Groups kind="postcode" title="Repeat postcode review" groups={result.postcodeGroups} threshold={threshold} description="A full postcode can cover multiple homes and businesses. These are postcode-level clusters only, never a customer or address identification."/></div>
       <section className="panel" style={panel}><h2>Destination evidence import</h2><p style={{fontSize:13}}>Match a legitimately obtained address-level report to existing DNR shipments. The importer recognises explicit detailed report columns such as Tracking ID, Shipment ID, Station, Postcode, Destination Reference, House Number, Street and Flat. Compatible sheets are processed automatically; weekly totals cannot identify a property. Exact matches only; conflicting evidence is excluded.</p>
         <input aria-label="Import destination evidence" type="file" accept=".csv,.xlsx" disabled={fileBusy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";loadFile(f);}}/>
         {fileBusy&&<p role="status">Reading evidence file…</p>}{fileError&&<p role="alert">{fileError}</p>}
@@ -123,7 +144,7 @@ export default function ConcessionIntelligence({organizationId,siteFilter="all",
         {plan&&<><p>{plan.inserts.length} eligible new references · {plan.alreadySaved} already saved · {plan.conflicting} conflicting · {plan.rejected} rejected · {plan.sessionOnly} session-only address rows</p><label style={{display:"flex",gap:8,alignItems:"start"}}><input type="checkbox" checked={persistConfirmed} disabled={saving||!plan.inserts.length} onChange={e=>setPersistConfirmed(e.target.checked)}/>I confirm these identifiers are opaque stable references from an authorised source, not customer names, addresses or contact details.</label><button className="btn primary" disabled={saving||!persistConfirmed||!plan.inserts.length} onClick={saveReferences}>{saving?"Saving references…":"Save verified references"}</button></>}
         <button className="btn" disabled={saving} onClick={()=>setReload(n=>n+1)}>Reload saved references</button>{saveNotice&&<p role="status">{saveNotice}</p>}
       </section>
-      <Groups kind="address" title="Repeat destination tracker" groups={result.destinationGroups} threshold={threshold} description="Only exact destination matches from verified evidence. This list is for authorised manual case review and is not a customer abuse determination."/>
+      <div id="repeat-destination-review"><Groups kind="address" title="Repeat destination tracker" groups={result.destinationGroups} threshold={threshold} description="Only exact destination matches from verified evidence. This list is for authorised manual case review and is not a customer abuse determination."/></div>
       <ConcessionReviewDraft key={JSON.stringify([key,verified,scopedEvidence?.name,threshold,result.destinationGroups.map(g=>[g.label,g.events])])} groups={result.destinationGroups.filter(g=>g.count>=threshold)} period={{start:result.start,end:result.end}}/>
     </>}
   </>;
