@@ -55,12 +55,13 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
       // Start with a genuinely scrollable page at a nonzero document position.
       await page.locator(".app-body").evaluate(el=>{el.style.minHeight="2000px";});
       await page.evaluate(()=>window.scrollTo({top:160,behavior:"instant"}));
-      await page.getByRole("button",{name:"Toggle navigation",exact:true}).scrollIntoViewIfNeeded();
+      await page.waitForFunction(()=>window.scrollY>0);
       const before=await page.evaluate(()=>window.scrollY);
       assert.ok(before>0,"Regression fixture must start away from the top");
       const background=()=>page.locator(".app-body").evaluate(el=>el.getBoundingClientRect().top);
       const original=await background();
-      await openMenu();
+      // Dispatch the existing toggle without Playwright scrolling its target into view.
+      await page.getByRole("button",{name:"Toggle navigation",exact:true}).evaluate(el=>el.click());
       await page.waitForFunction(()=>document.body.style.position==="fixed");
       assert.ok(Math.abs(await background()-original)<=1,"Opening must preserve the background position");
       const nav=page.locator(".sidebar .app-nav");
@@ -83,6 +84,8 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
       await page.locator(".mobile-overlay").click({position:{x:width-12,y:height/2}});
       await page.waitForFunction(()=>document.body.style.position!=="fixed");
       assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-before)<=1,"Closing must restore original scroll position");
+      // Separately verify the normal pointer interaction at the top of the page.
+      await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
       await openMenu();
       await nav.getByRole("button",{name:/QUALITY & COMPLIANCE/i}).click();
       await nav.getByRole("button",{name:"Show fewer quick access modules"}).click();
