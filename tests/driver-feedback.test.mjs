@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   buildDriverFeedback,
+  buildGroupFeedback,
   collectFeedbackPeriods,
   driverFeedbackIssues,
   isDriverScorecardCohortRow,
@@ -137,4 +138,31 @@ test("Driver Feedback retains its original messaging controls and loads recent w
   assert.match(view, /prepareFeedbackRows/);
   assert.match(view, /setArchive/);
   assert.match(css, /\.feedback-page/);
+});
+
+test("Romanian feedback preserves actual metrics, station and reporting year",()=>{
+ const draft=buildDriverFeedback({...base,fico:788,concessions:2},{language:"ro",site:"DZM1",weekLabel:"W43 2026",tone:"firm",detail:"detailed"});
+ assert.match(draft.message,/Salut, George/);
+ assert.match(draft.message,/W43 2026 · DZM1/);
+ assert.match(draft.message,/FICO: 788/);
+ assert.match(draft.message,/Concesii: 2/);
+ assert.match(draft.message,/nu reprezintă automat vina/);
+ assert.doesNotMatch(draft.message,/Action:/);
+ assert.equal(draft.score,buildDriverFeedback({...base,fico:788,concessions:2}).score);
+});
+test("team drafts aggregate a single station without exposing driver identities",()=>{
+ const rows=[{...base,fico:788,concessions:2},{...base,driver_id:"driver-b",drivers:{full_name:"Alex Example"},fico:780},{...base,site:"DLS4",drivers:{full_name:"Outside Example"},concessions:15}];
+ const en=buildGroupFeedback(rows,{site:"DZM1",weekLabel:"W43 2026"});
+ const ro=buildGroupFeedback(rows,{site:"DZM1",weekLabel:"W43 2026",language:"ro"});
+ assert.match(en,/Drivers in report: 2/);
+ assert.match(en,/FICO: 2 drivers/);
+ assert.match(en,/Concessions: 1 drivers/);
+ assert.match(ro,/Șoferi în raport: 2/);
+ assert.doesNotMatch(en+ro,/George|Alex|Outside|TRID-A|DLS4/);
+});
+test("team drafts distinguish missing scores from flagged performance",()=>{
+ const row={site:"DZM1",drivers:{full_name:"Missing Example"}};
+ const result=buildGroupFeedback([row],{site:"DZM1",weekLabel:"W43 2026"});
+ assert.match(result,/Areas to review: 0 drivers/);
+ assert.match(result,/Insufficient score data: 1/);
 });
