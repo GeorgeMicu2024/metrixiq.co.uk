@@ -31,3 +31,11 @@ test("loads all pages with organisation, dates and site restrictions",async()=>{
   assert.equal(calls.filter(c=>c[0]==="in"&&c[1]==="site"&&c[2][0]==="DZM1").length,2);
   await assert.rejects(fetchDeliveryHeatmapEvents(mock,{organizationId:"org-a",site:"DLS4",allowedSites:["DZM1"],end:"2026-12-03"}),/outside/);
 });
+
+test("DNR heatmap deduplicates identifiable parcels and excludes conflicting locations",()=>{
+  const rows=[row("1",{tracking_id:"UK000001"}),row("2",{tracking_id:"uk000001"}),row("3",{tracking_id:"UK000002"}),row("4",{tracking_id:"UK000002",postal_code:"LS12 1AA"})];
+  const r=buildDeliveryHeatmap(rows,{organizationId:"org-a",site:"DZM1",end:"2026-12-03",weeks:4,metric:"dnr"});
+  assert.equal(r.current,1);
+  assert.equal(r.conflictingShipments,1);
+  assert.equal(r.districts[0].district,"YO21");
+});
