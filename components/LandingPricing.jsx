@@ -27,7 +27,7 @@ export default function LandingPricing() {
             <button type="button" className={cycle === "month" ? "active" : ""} onClick={() => setCycle("month")}>Monthly</button>
             <button type="button" className={cycle === "year" ? "active" : ""} onClick={() => setCycle("year")}>Annual</button>
           </div>
-          <span className="mk-home-save">◇ <b>Save 2 months</b> with annual billing</span>
+          <span className="mk-home-save">◇ <b>Save up to 38%</b> with annual billing</span>
         </div>
       </div>
 
