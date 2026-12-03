@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 
 // UI-only integration fixture: no real authentication or database calls.
 const origin = "http://127.0.0.1:3000";
@@ -11,11 +11,11 @@ const expiry = Math.floor(Date.now()/1000)+3600;
 const b64 = value => Buffer.from(JSON.stringify(value)).toString("base64url");
 const token = b64({alg:"HS256",typ:"JWT"})+"."+b64({sub:user.id,role:"authenticated",aud:"authenticated",exp:expiry})+".synthetic-only";
 const session={access_token:token,refresh_token:"synthetic-only",token_type:"bearer",expires_at:expiry,expires_in:3600,user};
-const browser=await chromium.launch({headless:true});
 await mkdir("qa-artifacts",{recursive:true});
-try {
-  for (const width of [390,1440]) {
-    const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:"block"});
+for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromium",chromium,1440,900],["webkit",webkit,390,650]]) {
+  const browser=await type.launch({headless:true});
+  try {
+    const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",...(engine==="webkit"?{isMobile:true,hasTouch:true,deviceScaleFactor:3}:{})});
     const permissions={view_dashboard:true,view_driver_data:true,view_scorecards:true,view_reports:true};
     await context.addInitScript(value=>{localStorage.setItem("sb-hsbxqiuvciwalxogqceb-auth-token",JSON.stringify(value));},session);
     await context.routeWebSocket("**/*", socket=>socket.close());
@@ -51,7 +51,45 @@ try {
       });
     });
     for(const item of contrast) assert.ok(item.ratio>=4.5,"Home overview contrast at "+width+"px: "+JSON.stringify(item));
-    await openMenu();
+    if(width<=900){
+      // Start with a genuinely scrollable page at a nonzero document position.
+      await page.locator(".app-body").evaluate(el=>{el.style.minHeight="2000px";});
+      await page.evaluate(()=>window.scrollTo({top:160,behavior:"instant"}));
+      await page.getByRole("button",{name:"Toggle navigation",exact:true}).scrollIntoViewIfNeeded();
+      const before=await page.evaluate(()=>window.scrollY);
+      assert.ok(before>0,"Regression fixture must start away from the top");
+      const background=()=>page.locator(".app-body").evaluate(el=>el.getBoundingClientRect().top);
+      const original=await background();
+      await openMenu();
+      await page.waitForFunction(()=>document.body.style.position==="fixed");
+      assert.ok(Math.abs(await background()-original)<=1,"Opening must preserve the background position");
+      const nav=page.locator(".sidebar .app-nav");
+      const more=nav.getByRole("button",{name:"Show more quick access modules"});
+      await more.click();
+      await nav.getByRole("button",{name:/QUALITY & COMPLIANCE/i}).click();
+      await nav.evaluate(el=>{el.scrollTop=0;});
+      const box=await nav.boundingBox();
+      assert.ok(box,"Drawer must be visible");
+      assert.ok(await nav.evaluate(el=>el.scrollHeight>el.clientHeight),"Drawer must be independently scrollable");
+      await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+      await page.mouse.wheel(0,360);
+      await page.waitForFunction(()=>document.querySelector(".sidebar .app-nav").scrollTop>0);
+      await nav.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+      await page.mouse.wheel(0,900);
+      await page.mouse.move(width-12,height/2);
+      await page.mouse.wheel(0,900);
+      await page.waitForTimeout(200);
+      assert.ok(Math.abs(await background()-original)<=1,"Drawer and backdrop scroll must not move the background");
+      await page.locator(".mobile-overlay").click({position:{x:width-12,y:height/2}});
+      await page.waitForFunction(()=>document.body.style.position!=="fixed");
+      assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-before)<=1,"Closing must restore original scroll position");
+      await openMenu();
+      await nav.getByRole("button",{name:/QUALITY & COMPLIANCE/i}).click();
+      await nav.getByRole("button",{name:"Show fewer quick access modules"}).click();
+      console.log("PASS mobile scroll isolation, drawer scroll, backdrop and restored position "+engine);
+    }else{
+      await openMenu();
+    }
     const sidebar=page.locator(".sidebar .app-nav");
     const quick=sidebar.locator(".nav-group").filter({has:page.locator(".nav-section",{hasText:"QUICK ACCESS"})});
     const labels=()=>quick.locator(":scope > div:not(.nav-quick-more) button i").allTextContents();
@@ -72,10 +110,10 @@ try {
       const height=await quick.locator(":scope > div:not(.nav-quick-more) button").first().evaluate(el=>el.getBoundingClientRect().height);
       assert.ok(height>=43.5,"Mobile shortcut must retain a 44px touch target, got "+height);
     }
-    await page.screenshot({path:"qa-artifacts/sidebar-"+width+"-collapsed.png"});
+    await page.screenshot({path:"qa-artifacts/sidebar-"+engine+"-"+width+"-collapsed.png"});
     await more.click();
-    await page.screenshot({path:"qa-artifacts/sidebar-"+width+"-expanded.png"});
-    console.log("PASS synthetic authenticated sidebar: "+width+"px, disclosure, order, role restriction");
+    await page.screenshot({path:"qa-artifacts/sidebar-"+engine+"-"+width+"-expanded.png"});
+    console.log("PASS synthetic authenticated sidebar: "+engine+" "+width+"px, disclosure, order, role restriction");
     await context.close();
-  }
-} finally {await browser.close();}
+  } finally {await browser.close();}
+}

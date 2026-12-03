@@ -98,6 +98,45 @@ export default function DashboardClient() {
   const [performanceError, setPerformanceError] = useState("");
   const [analysis, setAnalysis] = useState(null);
   const [mobile, setMobile] = useState(false);
+  // A fixed backdrop alone does not prevent iOS Safari from scrolling the page.
+  // Freeze the document at its current position, then restore it on close.
+  useEffect(() => {
+    if (!mobile) return;
+    const media = window.matchMedia("(max-width: 900px)");
+    if (!media.matches) { setMobile(false); return; }
+    const html = document.documentElement;
+    const body = document.body;
+    const x = window.scrollX, y = window.scrollY;
+    const changes = [
+      [html, "overflow", "hidden"],
+      [html, "overscroll-behavior", "none"],
+      [body, "position", "fixed"],
+      [body, "top", `-${y}px`],
+      [body, "left", `-${x}px`],
+      [body, "width", "100%"],
+      [body, "overflow", "hidden"],
+    ];
+    const previous = changes.map(([node, name]) => [node, name, node.style.getPropertyValue(name), node.style.getPropertyPriority(name)]);
+    for (const [node, name, value] of changes) node.style.setProperty(name, value);
+    const onResize = () => { if (!media.matches) setMobile(false); };
+    const onKey = event => { if (event.key === "Escape") setMobile(false); };
+    media.addEventListener("change", onResize);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      media.removeEventListener("change", onResize);
+      window.removeEventListener("keydown", onKey);
+      for (const [node, name, value, priority] of previous) {
+        if (value) node.style.setProperty(name, value, priority);
+        else node.style.removeProperty(name);
+      }
+      const behavior = html.style.getPropertyValue("scroll-behavior");
+      const priority = html.style.getPropertyPriority("scroll-behavior");
+      html.style.setProperty("scroll-behavior", "auto");
+      window.scrollTo(x, y);
+      if (behavior) html.style.setProperty("scroll-behavior", behavior, priority);
+      else html.style.removeProperty("scroll-behavior");
+    };
+  }, [mobile]);
   const [authLoading, setAuthLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [commandCenterError, setCommandCenterError] = useState("");
