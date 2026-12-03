@@ -45,3 +45,9 @@
   .mx2-shell .sidebar:not(.compact) .app-nav .nav-group>div>button,.mx2-shell .sidebar:not(.compact) .app-nav>div>button{min-height:44px;padding:8px 12px}
   .mx2-shell .sidebar:not(.compact) .app-nav .nav-group-toggle{min-height:44px!important}
 }
+
+/* Home's navy desktop/tablet canvas needs light text outside white KPI cards. */
+@media(min-width:701px){
+  .mx2-shell .homev2-minimal .mx2-intro h1{color:#f1f7fc}
+  .mx2-shell .homev2-minimal .mx2-intro p,.mx2-shell .homev2-minimal .mx2-kicker,.mx2-shell .homev2-minimal .mx2-period label,.mx2-shell .homev2-minimal .mx2-period small{color:#b8cddd}
+}
