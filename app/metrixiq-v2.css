@@ -51,3 +51,8 @@
   .mx2-shell .homev2-minimal .mx2-intro h1{color:#f1f7fc}
   .mx2-shell .homev2-minimal .mx2-intro p,.mx2-shell .homev2-minimal .mx2-kicker,.mx2-shell .homev2-minimal .mx2-period label,.mx2-shell .homev2-minimal .mx2-period small{color:#b8cddd}
 }
+
+/* Mobile Home uses a light canvas: keep secondary copy above WCAG AA. */
+@media(max-width:700px){
+  .mx2-shell .homev2-minimal .mx2-intro p,.mx2-shell .homev2-minimal .mx2-kicker,.mx2-shell .homev2-minimal .mx2-period label,.mx2-shell .homev2-minimal .mx2-period small{color:#43566a}
+}
