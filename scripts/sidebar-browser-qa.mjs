@@ -134,11 +134,11 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
     const quality=sidebar.getByRole("button",{name:/QUALITY & COMPLIANCE/i});
     if(await quality.getAttribute("aria-expanded")==="false") await quality.click();
     await sidebar.getByRole("button",{name:"Concessions Heatmap",exact:true}).click();
-    await page.getByRole("heading",{name:"Delivery Heatmap",exact:true}).waitFor({timeout:20000});
+    await page.getByRole("heading",{name:"Concessions Heatmap",exact:true}).waitFor({timeout:20000});
     assert.equal(new URL(page.url()).searchParams.get("view"),"concession-heatmap");
     const date=await page.getByLabel("Heatmap report end",{exact:true}).inputValue();
     assert.match(date,/^\d{4}-\d{2}-\d{2}$/,"Default date must be valid across locales and engines");
-    await page.getByRole("heading",{name:"Postcode district intensity",exact:true}).waitFor({timeout:20000});
+    await page.getByRole("heading",{name:"District intensity",exact:true}).waitFor({timeout:20000});
     assert.equal(await page.getByRole("button",{name:"Concession Intelligence",exact:true}).count(),0,"A user without incident management must not gain access from the direct link");
     console.log("PASS direct Concessions Heatmap navigation and valid ISO date "+engine+" "+width+"px");
     await context.close();

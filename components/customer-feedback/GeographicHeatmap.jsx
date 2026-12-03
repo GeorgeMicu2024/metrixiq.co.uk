@@ -1,16 +1,29 @@
 "use client";
-import {useMemo,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import geography from "../../lib/analytics/heatmapGeography.json";
+import {HeatGradients,HeatLegend,heatColor,heatLevel,changeLabel,changeTone} from "./heatScale";
+import {useMapGestures} from "./mapGestures";
 
 const W=520,H=680;
 const project=(lat,lon)=>[26+(lon+9)*40,20+(61-lat)*54];
 const outline=geography.rings.map(ring=>ring.map(([lon,lat],i)=>{const [x,y]=project(lat,lon);return (i?"L":"M")+x.toFixed(2)+","+y.toFixed(2)}).join(" ")+"Z").join(" ");
-const color=(n,max)=>n/max>=.75?"#b91c1c":n/max>=.4?"#ef4444":n/max>=.15?"#f59e0b":"#0d9488";
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
-export default function GeographicHeatmap({districts=[],onSelect}){
+const MAX_ZOOM=8;
+export default function GeographicHeatmap({districts=[],selected:controlled,onSelect,onFilter}){
   const [zoom,setZoom]=useState(1);
   const [focus,setFocus]=useState([W/2,H/2]);
-  const [selected,setSelected]=useState("");
+  const [ownSelected,setOwnSelected]=useState("");
+  const [hover,setHover]=useState("");
+  const selected=controlled??ownSelected;
+  const svgRef=useRef(null);
+  const [box,setBox]=useState({w:0,h:0});
+  useEffect(()=>{
+    const el=svgRef.current;
+    if(!el||typeof ResizeObserver==="undefined")return;
+    const observer=new ResizeObserver(([entry])=>setBox({w:entry.contentRect.width,h:entry.contentRect.height}));
+    observer.observe(el);
+    return()=>observer.disconnect();
+  },[]);
   const data=useMemo(()=>districts.filter(d=>d.current>0),[districts]);
   const points=useMemo(()=>data.flatMap(d=>{
     const c=geography.centroids[d.district];
@@ -22,40 +35,83 @@ export default function GeographicHeatmap({districts=[],onSelect}){
   const width=W/zoom,height=H/zoom;
   const x=clamp(focus[0]-width/2,0,W-width),y=clamp(focus[1]-height/2,0,H-height);
   const active=points.find(d=>d.district===selected);
-  function reset(){setZoom(1);setFocus([W/2,H/2]);setSelected("");}
-  function choose(d){setSelected(d.district);setFocus(d.xy);}
-  return <section className="panel" style={{padding:16,marginBottom:12,minWidth:0}}>
-    <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",alignItems:"center"}}>
-      <div><h2>Geographic hotspots</h2><p style={{fontSize:12}}>Great Britain · approximate district reference points</p></div>
-      <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
-        <button className="btn" aria-label="Zoom in on heatmap" disabled={zoom>=4} onClick={()=>setZoom(z=>Math.min(4,z*1.5))}>+</button>
-        <button className="btn" aria-label="Zoom out on heatmap" disabled={zoom<=1} onClick={()=>setZoom(z=>Math.max(1,z/1.5))}>−</button>
-        <button className="btn" onClick={reset}>Reset map</button>
-      </div>
-    </div>
-    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,240px),1fr))",gap:16,alignItems:"start"}}>
-      <svg role="group" aria-label="Interactive postcode district hotspot map" viewBox={x+" "+y+" "+width+" "+height} style={{width:"100%",maxHeight:580,background:"#eaf4f7",border:"1px solid #cbd5e1",borderRadius:12,display:"block"}}>
-        <path d={outline} fill="#f8fafc" stroke="#93a9b5" strokeWidth={1.2/zoom}/>
-        {points.slice().sort((a,b)=>b.current-a.current).map(d=>{
-          const radius=(4+Math.sqrt(d.current/max)*12)/Math.sqrt(zoom);
-          return <g key={d.district} role="button" tabIndex={0} aria-label={d.district+" geographic hotspot: "+d.current+" events"} onClick={()=>choose(d)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(d);}}} style={{cursor:"pointer"}}>
+  const tip=points.find(d=>d.district===hover)||active;
+  useMapGestures(svgRef,{
+    // The map keeps its proportions inside the box, so convert pixels with the fitted scale.
+    onPan:(dx,dy,rect)=>{
+      const scale=Math.min(rect.width/width,rect.height/height);
+      setFocus([clamp(x+width/2-dx/scale,width/2,W-width/2),clamp(y+height/2-dy/scale,height/2,H-height/2)]);
+    },
+    onZoom:(factor,mx,my,rect)=>{
+      const next=clamp(zoom*factor,1,MAX_ZOOM);
+      if(next===zoom)return;
+      const scale=Math.min(rect.width/width,rect.height/height);
+      const px=x+width/2+(mx-rect.width/2)/scale,py=y+height/2+(my-rect.height/2)/scale,ratio=zoom/next;
+      const cx=x+width/2,cy=y+height/2;
+      setFocus([px+(cx-px)*ratio,py+(cy-py)*ratio]);
+      setZoom(next);
+    }
+  });
+  // Open framed on the districts that have events rather than the whole country.
+  const fitKey=points.map(d=>d.district).join(",");
+  const fit=useMemo(()=>{
+    if(!points.length)return {zoom:1,focus:[W/2,H/2]};
+    const xs=points.map(d=>d.xy[0]),ys=points.map(d=>d.xy[1]);
+    const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+    const z=clamp(Math.min(W/((maxX-minX)+120),H/((maxY-minY)+160)),1,2.5);
+    return {zoom:z,focus:[(minX+maxX)/2,(minY+maxY)/2]};
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[fitKey]);
+  useEffect(()=>{setZoom(fit.zoom);setFocus(fit.focus);},[fit]);
+  // Follow selections from the ranking next to the map.
+  useEffect(()=>{
+    if(!controlled)return;
+    const d=points.find(p=>p.district===controlled);
+    if(d){setFocus(d.xy);setZoom(z=>Math.max(3,z));}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[controlled]);
+  function reset(){setZoom(1);setFocus([W/2,H/2]);setOwnSelected("");onSelect?.("");}
+  function choose(d){setOwnSelected(d.district);onSelect?.(d.district);setFocus(d.xy);}
+  // Position the HTML tooltip over the fitted (letterboxed) map.
+  const toPct=(px,py)=>{
+    if(!box.w||!box.h)return {left:"50%",top:"10%"};
+    const scale=Math.min(box.w/width,box.h/height);
+    const left=(box.w-width*scale)/2+(px-x)*scale+14,top=(box.h-height*scale)/2+(py-y)*scale-20;
+    return {left:clamp(left,8,box.w-190)+"px",top:clamp(top,8,box.h-110)+"px"};
+  };
+  return <div className="hm-map-wrap">
+    <div className="hm-map hm-map-tall">
+      <svg ref={svgRef} role="group" aria-label="Interactive postcode district hotspot map" viewBox={x+" "+y+" "+width+" "+height} className="hm-map-svg">
+        <HeatGradients prefix="hm-district-glow-"/>
+        <rect x="-50" y="-50" width={W+100} height={H+100} fill="#e4eef3"/>
+        <path d={outline} fill="#f3f0e8" stroke="#b9c6cc" strokeWidth={1/zoom}/>
+        {points.map(d=><circle key={"g"+d.district} cx={d.xy[0]} cy={d.xy[1]} r={(14+Math.sqrt(d.current/max)*34)/Math.sqrt(zoom)} fill={"url(#hm-district-glow-"+heatLevel(d.current,max)+")"} pointerEvents="none"/>)}
+        {points.slice().sort((a,b)=>a.current-b.current).map(d=>{
+          const radius=(3+Math.sqrt(d.current/max)*7)/Math.sqrt(zoom);
+          return <g key={d.district} role="button" tabIndex={0} aria-label={d.district+" geographic hotspot: "+d.current+" events"} onClick={()=>choose(d)} onMouseEnter={()=>setHover(d.district)} onMouseLeave={()=>setHover("")} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(d);}}} className="hm-hotspot">
             <title>{d.district}: {d.current} current, {d.previous} previous</title>
-            <circle cx={d.xy[0]} cy={d.xy[1]} r={radius*1.5} fill={color(d.current,max)} opacity=".14"/>
-            <circle cx={d.xy[0]} cy={d.xy[1]} r={radius} fill={color(d.current,max)} opacity=".78" stroke={selected===d.district?"#0f172a":"white"} strokeWidth={1.5/zoom}/>
+            <circle cx={d.xy[0]} cy={d.xy[1]} r={radius} fill={heatColor(d.current,max)} stroke="white" strokeWidth={1.5/zoom}/>
+            {selected===d.district&&<circle cx={d.xy[0]} cy={d.xy[1]} r={radius+5/Math.sqrt(zoom)} fill="none" stroke="#0b1f33" strokeWidth={2/zoom}/>}
+            {zoom>=5&&<text x={d.xy[0]} y={d.xy[1]-radius-3/zoom} textAnchor="middle" fontSize={11/zoom} fontWeight="700" fill="#334155" stroke="#f3f0e8" strokeWidth={3/zoom} paintOrder="stroke" pointerEvents="none">{d.district}</text>}
           </g>;
         })}
       </svg>
-      <div style={{minWidth:0}}>
-        <b>Map coverage</b><p>{mapped.toLocaleString("en-GB")} of {total.toLocaleString("en-GB")} district events located · {points.length} districts</p>
-        {total>mapped&&<p style={{fontSize:12}}>{total-mapped} events have no supported reference point and remain in the district table.</p>}
-        <div style={{display:"flex",flexWrap:"wrap",gap:6,margin:"12px 0",fontSize:12}}>{[[.1,"Lower"],[.25,"Moderate"],[.5,"Higher"],[1,"Highest"]].map(([v,t])=><span key={t} style={{background:color(v,1),color:v===.25?"#172554":"white",padding:"4px 8px",borderRadius:5}}>{t}</span>)}</div>
-        {active?<section style={{background:"#f1f5f9",borderRadius:8,padding:12}}><b>{active.district}</b><p>{active.current} current · {active.previous} previous</p><button className="btn" onClick={()=>onSelect?.(active.district)}>View district</button></section>:<p>Select a hotspot or a district below to inspect its counts.</p>}
-        <div style={{display:"flex",flexDirection:"column",gap:6,marginTop:12}}>
-          {points.slice(0,8).map(d=><button key={d.district} className="btn" style={{display:"flex",justifyContent:"space-between",gap:8}} onClick={()=>{choose(d);setZoom(z=>Math.max(2,z));}}><b>{d.district}</b><span>{d.current} events</span></button>)}
-          {!points.length&&<p>No geographic points for this selection.</p>}
-        </div>
-        <p style={{fontSize:11,marginTop:12}}>Approximate historical reference coordinates: gibbs/uk-postcodes (CC0, archived 2018); outline: Made with Natural Earth (1:110m, public domain). Not street-level positions or official district boundaries. Northern Ireland is not mapped by this dataset. Counts represent recorded feedback, not failure rates.</p>
+      <div className="hm-map-controls" data-export-exclude="true">
+        <button type="button" aria-label="Zoom in on heatmap" disabled={zoom>=MAX_ZOOM} onClick={()=>setZoom(z=>Math.min(MAX_ZOOM,z*1.5))}>+</button>
+        <button type="button" aria-label="Zoom out on heatmap" disabled={zoom<=1} onClick={()=>setZoom(z=>Math.max(1,z/1.5))}>−</button>
+        <button type="button" aria-label="Reset map" title="Show all of Great Britain" onClick={reset}>⟲</button>
       </div>
+      {tip&&<div className="hm-tip" style={toPct(tip.xy[0],tip.xy[1])}>
+        <b>{tip.district}</b>
+        <div>{tip.current} current · {tip.previous} previous</div>
+        <span className={"hm-change "+changeTone(tip.change)}>{changeLabel(tip.change)}</span>
+        {active?.district===tip.district&&onFilter&&<button type="button" className="hm-tip-action" data-export-exclude="true" onClick={()=>onFilter(tip.district)}>Show only {tip.district}</button>}
+      </div>}
+      <HeatLegend title="Events per district" max={max}/>
     </div>
-  </section>;
+    <div className="hm-map-status">
+      <span>{points.length?"Drag to move · scroll to zoom · click a hotspot for details":"No geographic points for this selection."}</span>
+      <span>{mapped.toLocaleString("en-GB")} of {total.toLocaleString("en-GB")} district events located · {points.length} districts</span>
+    </div>
+  </div>;
 }

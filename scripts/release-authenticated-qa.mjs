@@ -144,12 +144,12 @@ try {
               await main.getByRole("button",{name:"Delivery Heatmap",exact:true}).click();
               await main.getByLabel("Heatmap report end",{exact:true}).fill("2026-12-03");
               if(process.env.METRIXIQ_QA_POSTCODE_MAP==="yes"){
-                const precision=main.getByLabel("Heatmap location precision",{exact:true});
-                assert.equal(await precision.inputValue(),"postcode","Street-level view must be the default for authorised manager");
+                const precision=main.getByRole("radiogroup",{name:"Heatmap location precision",exact:true});
+                assert.equal(await precision.getByRole("radio",{name:"Streets",exact:true}).getAttribute("aria-checked"),"true","Street-level view must be the default for authorised manager");
                 const street=main.getByRole("region",{name:"Street-level concession map"});
                 await street.waitFor({timeout:30000});
                 assert.ok(await street.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('[aria-label="Interactive postcode district hotspot map"]'))&Node.DOCUMENT_POSITION_FOLLOWING)),"Street map must precede district overview");
-                await precision.selectOption("district");
+                await precision.getByRole("radio",{name:"Districts",exact:true}).click();
               }
               await main.getByRole("button",{name:"LS12 geographic hotspot: 2 events",exact:true}).waitFor({timeout:30000});
               await main.getByRole("button",{name:"LS12 geographic hotspot: 2 events",exact:true}).click();
@@ -157,7 +157,7 @@ try {
               assert.equal(await main.getByRole("button",{name:"YO21 geographic hotspot: 2 events",exact:true}).count(),0,"Heatmap must not mix stations");
               await main.getByRole("button",{name:"Reset map",exact:true}).click();
               const imagePromise=page.waitForEvent("download");
-              await main.getByRole("button",{name:"Save Image",exact:true}).click();
+              await main.getByRole("button",{name:"Export PNG",exact:true}).click();
               const image=await imagePromise;
               assert.match(image.suggestedFilename(),/MetrixIQ-Delivery-Heatmap-DLS4-2026-12-03\.png$/);
               const png=await readFile(await image.path());
@@ -190,7 +190,7 @@ try {
                   const body=realMode&&tile==="42-43"?realTile:gzipSync(JSON.stringify({tile,crs:"EPSG:27700",roads:!realMode&&tile==="43-43"?[["Synthetic QA Street","Local Road",[[430010,430020],[430060,430020]]]]:[]}));
                   await route.fulfill({body,contentType:"application/gzip"});
                 });
-                await main.getByLabel("Heatmap location precision",{exact:true}).selectOption("postcode");
+                await main.getByRole("radiogroup",{name:"Heatmap location precision",exact:true}).getByRole("radio",{name:"Streets",exact:true}).click();
                 await main.getByRole("button",{name:"LS12 1AB postcode reference: 2 current events",exact:true}).waitFor({timeout:30000});
                 await main.getByText("Synthetic QA Street",{exact:true}).waitFor({timeout:30000});
                 await main.getByRole("button",{name:"LS12 1AB postcode reference: 2 current events",exact:true}).click();
@@ -200,11 +200,11 @@ try {
                 await main.getByText("Synthetic QA Street",{exact:true}).waitFor({timeout:30000});
                 assert.ok(streetRequests.length>0,"Street tiles must load using public grid indices");
                 await main.getByRole("button",{name:"Reset postcode map",exact:true}).click();
-                await main.getByLabel("Heatmap location precision",{exact:true}).selectOption("district");
+                await main.getByRole("radiogroup",{name:"Heatmap location precision",exact:true}).getByRole("radio",{name:"Districts",exact:true}).click();
                 assert.equal(await main.getByRole("heading",{name:"Full postcode review",exact:true}).count(),0);
                 if(realTile){
                   realMode=true;
-                  await main.getByLabel("Heatmap location precision",{exact:true}).selectOption("postcode");
+                  await main.getByRole("radiogroup",{name:"Heatmap location precision",exact:true}).getByRole("radio",{name:"Streets",exact:true}).click();
                   const plot=main.getByRole("group",{name:"Postcode reference location plot",exact:true});
                   await plot.locator("polyline").first().waitFor({timeout:30000});
                   await main.getByText("Official street basemap · OS Open Roads",{exact:true}).waitFor();
@@ -213,7 +213,7 @@ try {
                   await main.getByRole("button",{name:"Zoom in postcode map",exact:true}).click();
                   assert.ok(await plot.locator("polyline").count()>0);
                   assert.ok(streetRequests.includes("/geo/streets/42-43.json.gz"));
-                  await main.getByLabel("Heatmap location precision",{exact:true}).selectOption("district");
+                  await main.getByRole("radiogroup",{name:"Heatmap location precision",exact:true}).getByRole("radio",{name:"Districts",exact:true}).click();
                   console.log("PASS authenticated real compressed public road tile and named street rendering "+viewport.width+"px");
                 }
                 await page.unroute("**/geo/codepoint/*.json");
