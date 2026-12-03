@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {fullPostcode,buildConcessionIntelligence,scorecardDnrRows} from "../lib/analytics/concessionIntelligence.js";
+import {fullPostcode,buildConcessionIntelligence,scorecardDnrRows,concessionHistoryWindow} from "../lib/analytics/concessionIntelligence.js";
 const scope={organizationId:"org-a",site:"all",allowedSites:["DZM1"],end:"2026-12-03",weeks:12};
 const event=(id,patch={})=>({tracking_id:"UK00000"+id,id:"event"+id,organization_id:"org-a",site:"DZM1",feedback_date:"2026-11-20",postal_code:"YO21 1AB",driver_id:"driver-"+id,dnr_concession:true,...patch});
 const evidence=(id,patch={})=>({tracking_id:"UK00000"+id,site:"DZM1",postcode:"YO21 1AB",premise:"1",street:"Synthetic Test Street",unit:"",...patch});
@@ -44,4 +44,19 @@ test("full postcode normalization never treats a district as a property",()=>{
 test("scorecard DPMO stays a source metric and missing values remain unknown",()=>{
   const rows=scorecardDnrRows([{id:"1",year:2026,week:48,site:"DZM1",metrics:{dnr_dpmo:{value:"1,200"}}},{id:"2",year:2026,week:47,site:"DZM1",metrics:{}},{id:"3",year:2026,week:46,site:"DLS4",metrics:{dnr_dpmo:{value:0}}}]);
   assert.deepEqual(rows.map(r=>r.dpmo),[1200,null,0]);
+});
+
+test("extended history uses inclusive UTC calendar days and preserves legacy windows",()=>{
+  for(const [days,start] of [[30,"2026-11-04"],[90,"2026-09-05"],[180,"2026-06-07"],[365,"2025-12-04"]]){
+    const result=concessionHistoryWindow({...scope,days});
+    assert.equal(result.start,start);assert.equal(result.end,"2026-12-03");
+  }
+  assert.equal(concessionHistoryWindow({...scope,end:"2024-03-01",days:30}).start,"2024-02-01");
+  assert.equal(concessionHistoryWindow(scope).start,"2026-09-11");
+  assert.throws(()=>concessionHistoryWindow({...scope,days:999}));
+  assert.throws(()=>concessionHistoryWindow({...scope,end:"2026-02-30",days:30}));
+});
+test("365-day review counts only authorised distinct DNR shipments in period",()=>{
+  const r=buildConcessionIntelligence([event(1,{feedback_date:"2025-12-04"}),event(2),event(3,{feedback_date:"2025-12-03"}),event(4,{organization_id:"org-b"}),event(5,{site:"DLS4"}),event(6,{feedback_date:"2026-12-04"})],[],{...scope,days:365});
+  assert.equal(r.uniqueShipments,2);assert.equal(r.postcodeGroups[0].count,2);assert.equal(r.destinationGroups.length,0);
 });

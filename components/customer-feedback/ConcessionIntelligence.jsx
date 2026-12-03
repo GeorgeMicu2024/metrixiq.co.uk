@@ -5,7 +5,7 @@ import {buildConcessionReviewAlerts} from "../../lib/analytics/concessionReviewA
 import {extractDestinationEvidence} from "../../lib/analytics/destinationEvidenceImport";
 import {fetchSavedDestinationEvidence,restoreDestinationEvidence,planDestinationEvidenceSave,insertDestinationEvidence} from "../../lib/analytics/destinationEvidenceStore";
 import {getSupabaseBrowserClient} from "../../lib/supabase/client";
-import {buildConcessionIntelligence,fetchConcessionIntelligence,scorecardDnrRows} from "../../lib/analytics/concessionIntelligence";
+import {buildConcessionIntelligence,fetchConcessionIntelligence,scorecardDnrRows,CONCESSION_HISTORY_PERIODS} from "../../lib/analytics/concessionIntelligence";
 
 function londonDate(){
   const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
@@ -24,7 +24,7 @@ function Groups({title,groups,threshold,description,kind}){
   </section>;
 }
 export default function ConcessionIntelligence({organizationId,siteFilter="all",allowedSites=[],canReviewConcessions=false,initialEvidence=null}){
-  const [end,setEnd]=useState(londonDate),[weeks,setWeeks]=useState(12),[threshold,setThreshold]=useState(2);
+  const [end,setEnd]=useState(londonDate),[period,setPeriod]=useState("w12"),[threshold,setThreshold]=useState(2);
   const [data,setData]=useState({key:"",loading:true,error:"",events:[],cards:[],snapshots:[]});
   const [evidence,setEvidence]=useState({key:"",rows:[],name:""}),[verified,setVerified]=useState(false),[fileError,setFileError]=useState("");
   const [fileBusy,setFileBusy]=useState(false);
@@ -32,7 +32,7 @@ export default function ConcessionIntelligence({organizationId,siteFilter="all",
   const [persistConfirmed,setPersistConfirmed]=useState(false),[saving,setSaving]=useState(false),[saveNotice,setSaveNotice]=useState("");
   const [reload,setReload]=useState(0);
   const allowedKey=allowedSites.slice().sort().join(",");
-  const scope=useMemo(()=>({organizationId,site:siteFilter==="all"?"all":String(siteFilter).toUpperCase(),allowedSites:allowedKey?allowedKey.split(","):[],end,weeks}),[organizationId,siteFilter,allowedKey,end,weeks]);
+  const scope=useMemo(()=>({organizationId,site:siteFilter==="all"?"all":String(siteFilter).toUpperCase(),allowedSites:allowedKey?allowedKey.split(","):[],end,...(period.startsWith("w")?{weeks:Number(period.slice(1))}:{days:Number(period)})}),[organizationId,siteFilter,allowedKey,end,period]);
   const key=JSON.stringify(scope);
   useEffect(()=>{
     if(initialEvidence&&canReviewConcessions){setEvidence({key,rows:initialEvidence.rows,name:initialEvidence.name,summary:initialEvidence.summary});setVerified(false);setPersistConfirmed(false);}
@@ -95,10 +95,10 @@ export default function ConcessionIntelligence({organizationId,siteFilter="all",
       <div className="page-heading"><div><span className="page-kicker">CUSTOMER EXPERIENCE · EVIDENCE REVIEW</span><h1>Concession Intelligence</h1><p>Historical DNR reports, repeated postcode areas and destination evidence · {siteFilter==="all"?"All permitted stations":siteFilter}</p></div></div>
       <div className="table-tools" style={{display:"flex",gap:12,flexWrap:"wrap"}}>
         <label>Report end <input aria-label="Concession report end" type="date" value={end} max={londonDate()} onChange={e=>{setEnd(e.target.value);setVerified(false);setEvidence({key:"",rows:[],name:""});}}/></label>
-        <label>Period <select aria-label="Concession analysis period" value={weeks} onChange={e=>{setWeeks(Number(e.target.value));setVerified(false);setEvidence({key:"",rows:[],name:""});}}>{[4,8,12].map(w=><option key={w} value={w}>{w} weeks</option>)}</select></label>
+        <label>Period <select aria-label="Concession analysis period" value={period} onChange={e=>{setPeriod(e.target.value);setVerified(false);setEvidence({key:"",rows:[],name:""});}}>{CONCESSION_HISTORY_PERIODS.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
         <label>Review threshold <select aria-label="Repeat concession threshold" value={threshold} onChange={e=>setThreshold(Number(e.target.value))}>{[2,3,5,10].map(n=><option key={n} value={n}>{n}+ shipments</option>)}</select></label>
       </div>
-      <p style={{fontSize:12}}>Repeated claims are investigation leads, not findings of fraud or driver fault. Do not refuse deliveries or restrict customers automatically.</p>
+      <p style={{fontSize:12}}>Repeated claims are investigation leads, not findings of fraud or driver fault. Do not refuse deliveries or restrict customers automatically. The selected period covers imported DNR history, not proof of continuous coverage; saved destination references expire after 90 days.</p>
     </section>
     {!end&&<section className="panel" style={panel}>Select a report end date.</section>}
     {end&&(data.key!==key||data.loading)&&<section className="panel" role="status" style={panel}>Loading concession evidence…</section>}
@@ -111,18 +111,18 @@ export default function ConcessionIntelligence({organizationId,siteFilter="all",
         <div><span>Repeated destinations</span><strong>{result.destinationGroups.filter(g=>g.count>=threshold).length}</strong><small>Manual investigation required</small></div>
       </section>
       <section className="panel" style={panel} aria-label="Repeat concession review alerts">
-        <div className="panel-head"><div><h2>Smart review alerts</h2><p style={{fontSize:13}}>Review leads within the selected period. Recent means the last seven days ending on the selected report date. No automatic abuse classification.</p></div></div>
+        <div className="panel-head"><div><h2>Smart review alerts</h2><p style={{fontSize:13}}>Review leads within the selected period, ordered by recent shipment count, then total count and latest report. Recent means the last seven days ending on the selected report date. Counts are not fraud probabilities and no automatic action is taken.</p></div></div>
         {alerts.status==="partial"&&<p role="status">Saved destination evidence is not fully available. Review counts may be incomplete.</p>}
         <div className="ops-kpi-strip">
           <div><span>Verified destination review leads</span><strong>{alerts.destinations.length}</strong><small>{alerts.recentDestinationCount} with recent reported concessions</small></div>
           <div><span>Postcode area review leads</span><strong>{alerts.postcodeAreas.length}</strong><small>{alerts.recentPostcodeCount} with recent reported concessions · not individual properties</small></div>
         </div>
         <details style={{marginTop:12}}><summary>Review alert activity</summary>
-          <div className="table-wrap"><table className="data-table"><thead><tr><th>Evidence level</th><th>Distinct DNR</th><th>Recent 7 days</th><th>Latest report</th><th>Stations</th></tr></thead><tbody>
-            {[...alerts.destinations,...alerts.postcodeAreas].slice(0,30).map((a,i)=><tr key={i}><td>{a.kind==="destination"?"Verified destination":"Postcode area only"}</td><td>{a.count}</td><td>{a.recent}</td><td>{a.latest}</td><td>{a.sites.join(", ")}</td></tr>)}
-            {!alerts.destinations.length&&!alerts.postcodeAreas.length&&<tr><td colSpan={5}>No review leads in the available evidence at this threshold.</td></tr>}
+          <div className="table-wrap"><table className="data-table"><thead><tr><th>Evidence level</th><th>Distinct DNR</th><th>Recent 7 days</th><th>Active report days</th><th>First report</th><th>Latest report</th><th>Stations</th></tr></thead><tbody>
+            {[...alerts.destinations,...alerts.postcodeAreas].slice(0,30).map((a,i)=><tr key={i}><td>{a.kind==="destination"?"Verified destination":"Postcode area only"}</td><td>{a.count}</td><td>{a.recent}</td><td>{a.activeDays}</td><td>{a.first}</td><td>{a.latest}</td><td>{a.sites.join(", ")}</td></tr>)}
+            {!alerts.destinations.length&&!alerts.postcodeAreas.length&&<tr><td colSpan={7}>No review leads in the available evidence at this threshold.</td></tr>}
           </tbody></table></div>
-          <p style={{fontSize:12}}>Showing up to 30 groups. Use the corresponding detailed review tables below for shipment evidence. Alerts are calculated in this view and are not stored, sent externally or used to refuse delivery.</p>
+          <p style={{fontSize:12}}>Showing up to 30 groups across the two separate evidence levels. Ordering is for manual review only. Use the corresponding detailed review tables below for shipment evidence. Alerts are calculated in this view and are not stored, sent externally or used to refuse delivery.</p>
         </details>
         <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>
           <button className="btn" onClick={()=>document.getElementById("repeat-destination-review")?.scrollIntoView({behavior:"smooth",block:"start"})}>Review verified destinations</button>
