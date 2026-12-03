@@ -628,12 +628,12 @@ test("billing catalogue matches the live MetrixIQ Stripe pricing", () => {
   const professional = PLAN_CATALOG.find((plan) => plan.key === "business");
   const business = PLAN_CATALOG.find((plan) => plan.key === "full");
 
-  assert.equal(formatPlanPrice(starter, "month"), "£29");
-  assert.equal(formatPlanPrice(starter, "year"), "£290");
-  assert.equal(formatPlanPrice(professional, "month"), "£69");
-  assert.equal(formatPlanPrice(professional, "year"), "£690");
-  assert.equal(formatPlanPrice(business, "month"), "£149");
-  assert.equal(formatPlanPrice(business, "year"), "£1,490");
+  assert.equal(formatPlanPrice(starter, "month"), "£79");
+  assert.equal(formatPlanPrice(starter, "year"), "£790");
+  assert.equal(formatPlanPrice(professional, "month"), "£149");
+  assert.equal(formatPlanPrice(professional, "year"), "£1,490");
+  assert.equal(formatPlanPrice(business, "month"), "£299");
+  assert.equal(formatPlanPrice(business, "year"), "£2,990");
 
   const billing = read("components/billing/BillingProView.jsx");
   assert.ok(billing.includes("PLAN_CATALOG"));
@@ -1458,4 +1458,10 @@ test("Contact Compliance history stays site-scoped and source-locked", () => {
   assert.ok(data.includes('if (kind === "cc")'));
   assert.ok(data.includes("contact_compliance_detail"));
   assert.ok(metrics.includes("contact_compliance_detail: freshRaw.contact_compliance_detail || oldRaw.contact_compliance_detail || null"));
+});
+
+test("Stripe checkout prices are real price IDs, not placeholders", () => {
+  const server = read("lib/billing/stripeServer.js");
+  assert.equal(/NEW_[A-Z_]+_PRICE_ID/.test(server), false, "Replace NEW_*_PRICE_ID placeholders with live Stripe price IDs");
+  assert.ok(server.includes("LEGACY_PRICE_MAP"), "Legacy prices must stay mapped for existing subscribers");
 });
