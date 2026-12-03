@@ -70,6 +70,29 @@ export async function runConcessionEvidenceQa({admin,env,url,publicKey}){
     const anon=await mk().from("concession_destination_evidence").select("id");
     assert.ok(anon.error,"Anon read must fail");
     console.log("PASS authenticated concession reference persistence, restore, duplicate prevention, viewer and tenant isolation, site scope, anonymous denial");
+    // Disposable synthetic data only: force one existing reference past expiry.
+    const expiredId=stored[0].id;
+    const retainedId=stored[1].id;
+    const verifiedAt=new Date(Date.now()-91*86400000).toISOString();
+    const expiresAt=new Date(Date.now()-86400000).toISOString();
+    const age=await admin.from("concession_destination_evidence").update({verified_at:verifiedAt,expires_at:expiresAt}).eq("id",expiredId).select("id");
+    assert.ok(!age.error&&age.data.length===1,"Synthetic reference ageing failed");
+    const visible=await fetchSavedDestinationEvidence(manager,scope);
+    assert.deepEqual(visible.map(r=>r.id),[retainedId],"Expired reference must be invisible under RLS");
+    // Same expiry predicate as the reviewed cron job; confined to synthetic workspace.
+    const purge=await admin.from("concession_destination_evidence").delete().eq("organization_id",org).lte("expires_at",new Date().toISOString()).select("id");
+    assert.ok(!purge.error,"Synthetic retention cleanup failed");
+    assert.deepEqual(purge.data.map(r=>r.id),[expiredId],"Purge must remove only expired references");
+    const remaining=await admin.from("concession_destination_evidence").select("id").eq("organization_id",org);
+    assert.ok(!remaining.error);
+    assert.deepEqual(remaining.data.map(r=>r.id),[retainedId],"Unexpired reference must survive");
+    const source=await admin.from("feedback_events").select("id").in("id",events.map(e=>e.id));
+    assert.ok(!source.error&&source.data.length===4,"Source feedback events must remain intact");
+    const expiredSource=stored.find(r=>r.id===expiredId).feedback_event_id;
+    const restore=await manager.from("concession_destination_evidence").insert(plan.inserts.find(r=>r.feedback_event_id===expiredSource));
+    assert.ok(!restore.error,"Expired reference should permit a fresh verified entry");
+    console.log("PASS synthetic expiry visibility, physical purge, unexpired retention and source preservation");
+
   }finally{
     await Promise.all([manager,viewer,scoped,sameOrgViewer].map(c=>c.auth.signOut()));
   }
