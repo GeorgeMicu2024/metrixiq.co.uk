@@ -29,3 +29,12 @@ export function navSection(index) {
   }
   return "";
 }
+
+const PRIMARY_QUICK_ACCESS = new Set(["dashboard","daily-dispatch","site-scorecards","driver-scorecards","intelligence"]);
+
+// Accept already-authorized items; disclosure never grants additional access.
+export function quickAccessPresentation(items, expanded, active) {
+  const displayed = expanded ? items : items.filter(([id]) => PRIMARY_QUICK_ACCESS.has(id) || id === active);
+  const hasExtra = items.some(([id]) => !PRIMARY_QUICK_ACCESS.has(id) && id !== active);
+  return { displayed, hasExtra };
+}
