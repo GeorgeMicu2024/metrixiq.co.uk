@@ -12,10 +12,10 @@ const b64 = value => Buffer.from(JSON.stringify(value)).toString("base64url");
 const token = b64({alg:"HS256",typ:"JWT"})+"."+b64({sub:user.id,role:"authenticated",aud:"authenticated",exp:expiry})+".synthetic-only";
 const session={access_token:token,refresh_token:"synthetic-only",token_type:"bearer",expires_at:expiry,expires_in:3600,user};
 await mkdir("qa-artifacts",{recursive:true});
-for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromium",chromium,1440,900],["webkit",webkit,390,650]]) {
+for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromium",chromium,1440,900],["webkit-wheel",webkit,390,650],["webkit-touch",webkit,390,650]]) {
   const browser=await type.launch({headless:true});
   try {
-    const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",...(engine==="webkit"?{isMobile:true,hasTouch:true,deviceScaleFactor:3}:{})});
+    const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",...(engine==="webkit-touch"?{isMobile:true,hasTouch:true,deviceScaleFactor:3}:{})});
     const permissions={view_dashboard:true,view_driver_data:true,view_scorecards:true,view_reports:true};
     await context.addInitScript(value=>{localStorage.setItem("sb-hsbxqiuvciwalxogqceb-auth-token",JSON.stringify(value));},session);
     await context.routeWebSocket("**/*", socket=>socket.close());
@@ -72,16 +72,29 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
       const box=await nav.boundingBox();
       assert.ok(box,"Drawer must be visible");
       assert.ok(await nav.evaluate(el=>el.scrollHeight>el.clientHeight),"Drawer must be independently scrollable");
-      await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
-      await page.mouse.wheel(0,360);
-      await page.waitForFunction(()=>document.querySelector(".sidebar .app-nav").scrollTop>0);
-      await nav.evaluate(el=>{el.scrollTop=el.scrollHeight;});
-      await page.mouse.wheel(0,900);
-      await page.mouse.move(width-12,height/2);
-      await page.mouse.wheel(0,900);
+      if(engine==="webkit-touch"){
+        // Playwright WebKit mobile does not expose native swipe or wheel input.
+        // Check the touch-specific CSS and scroll geometry, without claiming a native swipe.
+        assert.equal(await nav.evaluate(el=>getComputedStyle(el).touchAction),"pan-y");
+        assert.equal(await page.locator(".mobile-overlay").evaluate(el=>getComputedStyle(el).touchAction),"none");
+        assert.equal(await nav.evaluate(el=>getComputedStyle(el).overscrollBehaviorY),"contain");
+        await nav.evaluate(el=>el.scrollBy(0,360));
+        await page.waitForFunction(()=>document.querySelector(".sidebar .app-nav").scrollTop>0);
+        await nav.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+        await page.evaluate(()=>window.scrollBy(0,900));
+      }else{
+        await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+        await page.mouse.wheel(0,360);
+        await page.waitForFunction(()=>document.querySelector(".sidebar .app-nav").scrollTop>0);
+        await nav.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+        await page.mouse.wheel(0,900);
+        await page.mouse.move(width-12,height/2);
+        await page.mouse.wheel(0,900);
+      }
       await page.waitForTimeout(200);
       assert.ok(Math.abs(await background()-original)<=1,"Drawer and backdrop scroll must not move the background");
-      await page.locator(".mobile-overlay").click({position:{x:width-12,y:height/2}});
+      if(engine==="webkit-touch") await page.touchscreen.tap(width-12,height/2);
+      else await page.locator(".mobile-overlay").click({position:{x:width-12,y:height/2}});
       await page.waitForFunction(()=>document.body.style.position!=="fixed");
       assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-before)<=1,"Closing must restore original scroll position");
       // Separately verify the normal pointer interaction at the top of the page.
