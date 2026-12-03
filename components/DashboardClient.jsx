@@ -12,7 +12,7 @@ import { touchPlatformPresence } from "../lib/data/platformMonitor";
 import { perfNow, recordAppTiming, flushAppTimings, clearAppTimings } from "../lib/data/appPerformance";
 import { PlanOnboardingView } from "./saas/PlanOnboardingView";
 import { SuspendedWorkspaceView } from "./saas/SuspendedWorkspaceView";
-import { canAccessNav } from "../lib/permissions/navigation";
+import { canAccessNav as canAccessPlanNav, canShowStationView, hasStationTools } from "../lib/permissions/navigation";
 import { getSupabaseBrowserClient } from "../lib/supabase/client";
 import { aggregateFleetHistory } from "./HistoricalAnalytics";
 import { NAV_ICONS as icon, NAV_ITEMS as nav, NAV_GROUPS, quickAccessPresentation } from "./dashboard/navigation";
@@ -524,6 +524,9 @@ export default function DashboardClient() {
     .map(row => validSiteCode(row.site))
     .filter(Boolean));
   const sites = managedSites.filter(site => !inactiveSiteCodes.has(site));
+  const stationTools = hasStationTools({ platformAdmin, organizationName: workspace?.organization?.name, sites: managedSites });
+  // Plan/role checks plus hiding pages built only for specific stations.
+  const canAccessNav = (id, ...rest) => canShowStationView(id, stationTools) && canAccessPlanNav(id, ...rest);
   useEffect(() => {
     if (siteFilter !== "all" && !sites.includes(siteFilter)) setSiteFilter(sites[0] || "all");
   }, [siteFilter, sites.join("|"), workspace?.organization?.id]);
@@ -801,7 +804,7 @@ export default function DashboardClient() {
     case "concessions": view = <ConcessionsView organizationId={workspace?.organization?.id} onOpenDriver={openDriver} siteFilter={siteFilter} onSiteFilterChange={setSiteFilter} refreshKey={operationalRefreshKey} drivers={drivers} />; break;
     case "check-lor": view = <CheckLorView organizationId={workspace?.organization?.id} siteFilter={siteFilter} drivers={drivers} canManage={platformAdmin || ["owner", "admin", "manager"].includes(String(session?.role || "").toLowerCase())} />; break;
     case "ndnr": view = <NdnrView organizationId={workspace?.organization?.id} siteFilter={siteFilter} drivers={drivers} />; break;
-    case "check-mentor": view = <CheckMentorView siteFilter={siteFilter} />; break;
+    case "check-mentor": view = <CheckMentorView siteFilter={siteFilter} organizationId={workspace?.organization?.id} />; break;
     case "evidence": view = <EvidenceIncidentCenter organizationId={workspace?.organization?.id} siteFilter={siteFilter} drivers={drivers} initialDriverId={selectedDriver?.dbId || ""} canManage={platformAdmin || permissions?.manage_incidents} onOpenDriver={openDriver} onOpenCoaching={() => navigate("coaching")} />; break;
     case "manager-control": view = <ActionCenterV2 organizationId={workspace?.organization?.id} siteFilter={siteFilter} canManage={platformAdmin || permissions?.manage_workflows} canApprove={platformAdmin || permissions?.approve_workflows} onOpenDriver={openDriver} onNavigate={navigate} />; break;
     case "automation": view = <AutomationCenter organizationId={workspace?.organization?.id} sites={sites} drivers={drivers} canManage={platformAdmin || permissions?.manage_automations} canApprove={platformAdmin || permissions?.approve_workflows} onOpenDriver={openDriver} onNavigate={navigate} />; break;
@@ -871,7 +874,7 @@ export default function DashboardClient() {
       </button>
       {headerCalendarOpen&&<div className="topbar-calendar-popover">
         <div><span>CURRENT WEEK</span><strong>Week {headerWeek}</strong><small>{headerDate}</small></div>
-        <button type="button" onClick={()=>{setHeaderCalendarOpen(false);navigate("daily-dispatch");}}>Open Daily Dispatch →</button>
+        {canAccessNav("daily-dispatch", access, platformAdmin, session?.role, permissions)&&<button type="button" onClick={()=>{setHeaderCalendarOpen(false);navigate("daily-dispatch");}}>Open Daily Dispatch →</button>}
       </div>}
     </div>
     <ChatHeaderButton organizationId={workspace?.organization?.id} userId={session?.user?.id||session?.id} onOpen={()=>{if(active==="manager-chat"){if(!navigate(previousActive||"dashboard"))navigate("dashboard");}else{setPreviousActive(active);navigate("manager-chat");}}} />

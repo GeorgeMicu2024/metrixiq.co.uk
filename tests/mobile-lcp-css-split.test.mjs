@@ -33,12 +33,17 @@ test("public root no longer ships the full private application stylesheet", () =
 });
 
 test("full application CSS remains scoped to authenticated routes", () => {
-  for (const path of [
-    "app/app/layout.jsx",
-    "app/auth/layout.jsx",
-    "app/login/layout.jsx",
-  ]) {
-    assert.ok(read(path).includes('import "../globals.css"'), path);
+  assert.ok(read("app/app/layout.jsx").includes('import "../globals.css"'));
+  // Sign-in pages load only the small subset they use, not the full app CSS.
+  for (const path of ["app/auth/layout.jsx", "app/login/layout.jsx"]) {
+    const layout = read(path);
+    assert.ok(layout.includes('import "../auth-pages.css"'), path);
+    assert.equal(layout.includes("globals.css"), false, path);
+  }
+  const authCss = read("app/auth-pages.css");
+  assert.ok(authCss.length < 40000);
+  for (const selector of [".auth-page", ".submit-btn", ".provider-row", ".auth-switch"]) {
+    assert.ok(authCss.includes(selector), selector);
   }
 });
 

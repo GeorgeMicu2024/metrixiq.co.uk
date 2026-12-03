@@ -109,7 +109,9 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
     const sidebar=page.locator(".sidebar .app-nav");
     const quick=sidebar.locator(".nav-group").filter({has:page.locator(".nav-section",{hasText:"QUICK ACCESS"})});
     const labels=()=>quick.locator(":scope > div:not(.nav-quick-more) button i").allTextContents();
-    const expected=["Home","Daily Dispatch","Site Scorecards","Driver Scorecards","AI Analyst"];
+    // The synthetic workspace has no DLS2/DLS4/DZM1 station and is not DCSL, so the
+    // station-only Daily Dispatch (DCSL wave plan) page is hidden for it.
+    const expected=["Home","Site Scorecards","Driver Scorecards","AI Analyst"];
     assert.deepEqual(await labels(),expected);
     const administration=sidebar.getByRole("button",{name:/ADMINISTRATION/i});
     await administration.click();
@@ -118,8 +120,8 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
     await administration.click();
     const more=quick.getByRole("button",{name:"Show more quick access modules"});
     await more.click();
-    assert.equal(await labels().then(x=>x.length),9);
-    assert.deepEqual((await labels()).slice(2,5),["CHECK LOR","NDNR","CHECK eMentor"]);
+    assert.equal(await labels().then(x=>x.length),8); // 9 quick-access pages minus the station-only Daily Dispatch
+    assert.deepEqual((await labels()).slice(1,4),["CHECK LOR","NDNR","CHECK eMentor"]);
     await quick.getByRole("button",{name:"Show fewer quick access modules"}).click();
     assert.deepEqual(await labels(),expected);
     if(width<=900) {

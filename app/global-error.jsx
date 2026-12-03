@@ -1,6 +1,10 @@
 "use client";
 
-export default function GlobalError({ reset }) {
+import { useEffect } from "react";
+import { sendClientError } from "../lib/monitoring/clientReport";
+
+export default function GlobalError({ error, reset }) {
+  useEffect(() => { sendClientError(error); }, [error]);
   return (
     <html lang="en">
       <body>

@@ -12,6 +12,7 @@ import "../integration-delivery-v9.css";
 import "../account-settings.css";
 import "../analyst-v3.css";
 import "../heatmap.css";
+import ClientErrorListener from "../../components/ClientErrorListener";
 
 export const metadata = {
   robots: {
@@ -22,5 +23,5 @@ export const metadata = {
 };
 
 export default function PrivateRouteLayout({ children }) {
-  return children;
+  return <>{children}<ClientErrorListener /></>;
 }
