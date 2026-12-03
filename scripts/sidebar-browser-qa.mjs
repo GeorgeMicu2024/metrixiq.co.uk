@@ -44,10 +44,14 @@ try {
     await openMenu();
     const sidebar=page.locator(".sidebar .app-nav");
     const quick=sidebar.locator(".nav-group").filter({has:page.locator(".nav-section",{hasText:"QUICK ACCESS"})});
-    const labels=()=>quick.locator("> div:not(.nav-quick-more) button i").allTextContents();
+    const labels=()=>quick.locator(":scope > div:not(.nav-quick-more) button i").allTextContents();
     const expected=["Home","Daily Dispatch","Site Scorecards","Driver Scorecards","AI Analyst"];
     assert.deepEqual(await labels(),expected);
+    const administration=sidebar.getByRole("button",{name:/ADMINISTRATION/i});
+    await administration.click();
     assert.equal(await sidebar.getByText("Super Admin",{exact:true}).count(),0);
+    assert.ok(await sidebar.getByText("Plans & Billing",{exact:true}).isVisible());
+    await administration.click();
     const more=quick.getByRole("button",{name:"Show more quick access modules"});
     await more.click();
     assert.equal(await labels().then(x=>x.length),9);
@@ -55,7 +59,7 @@ try {
     await quick.getByRole("button",{name:"Show fewer quick access modules"}).click();
     assert.deepEqual(await labels(),expected);
     if(width<=900) {
-      const height=await quick.locator("> div:not(.nav-quick-more) button").first().evaluate(el=>el.getBoundingClientRect().height);
+      const height=await quick.locator(":scope > div:not(.nav-quick-more) button").first().evaluate(el=>el.getBoundingClientRect().height);
       assert.ok(height>=43.5,"Mobile shortcut must retain a 44px touch target, got "+height);
     }
     await page.screenshot({path:"qa-artifacts/sidebar-"+width+"-collapsed.png"});
