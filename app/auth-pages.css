@@ -1,0 +1,280 @@
+/* Sign-in pages only: the subset of globals.css used by LoginClient, Brand and app/auth pages.
+   Generated with a selector purge and checked pixel-identical. If you restyle the sign-in
+   screens in globals.css, copy the change here too. */
+:root{
+  --navy:#0b1f33;--navy2:#10283f;--ink:#13263a;--muted:#6d7b8c;--line:#e2e9ef;--soft:#f5f8fa;--soft2:#eef4f7;--white:#fff;--teal:#13a08b;--teal2:#66e3ce;--purple:#7b6df8;--amber:#e5a739;--red:#e75a66;
+  --shadow:0 18px 50px rgba(13,31,51,.08);--radius:18px;
+}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#fff;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;-webkit-font-smoothing:antialiased}button,input{font:inherit}button,a{transition:.18s ease}a{text-decoration:none;color:inherit}svg{display:block;max-width:100%}
+
+/* Brand */
+.brand{display:inline-flex;align-items:center;gap:10px}.brand-mark{flex:0 0 38px}.brand-word{font-size:19px;font-weight:700;letter-spacing:-.055em}.brand-word span{color:var(--teal)}
+
+/* Marketing */.section{max-width:1340px;margin:auto;padding:110px 32px}.section-kicker{font-size:11px;font-weight:800;letter-spacing:.16em;color:#0b8f7d}.section-kicker.light{color:#66e3ce}.intelligence{padding-bottom:120px}footer{border-top:1px solid #e4eaef;background:#fff}footer>div{max-width:1340px;margin:auto;padding:28px 32px;display:flex;align-items:center;gap:28px;color:#7f8c99;font-size:12px}footer nav{margin-left:auto;display:flex;gap:22px}
+
+/* Authentication */
+.auth-page{min-height:100vh;display:grid;grid-template-columns:1.05fr .95fr;background:#f6f9fb}.auth-visual{position:relative;background:#0a1d30;color:#fff;overflow:hidden;padding:44px 54px;display:flex;flex-direction:column}.auth-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:48px 48px}.auth-visual:after{content:"";position:absolute;width:650px;height:650px;border-radius:50%;background:radial-gradient(circle,rgba(91,224,205,.16),transparent 65%);left:-180px;top:-180px}.auth-brand{position:relative;z-index:2}.auth-copy{position:relative;z-index:2;margin:auto 0;max-width:620px}.auth-copy h1{font-size:52px;line-height:1.02;letter-spacing:-.06em;margin:18px 0}.auth-copy>p{color:#9fb1c0;font-size:16px;line-height:1.75;max-width:560px}.auth-copy ul{list-style:none;padding:0;margin:32px 0 0;display:grid;gap:14px;color:#d9e4eb;font-size:14px}.auth-copy li{display:flex;align-items:center;gap:11px}.auth-copy li span{width:24px;height:24px;border-radius:50%;background:#173c42;color:#69e4d1;display:grid;place-items:center;font-size:11px}.auth-foot{position:relative;z-index:2;color:#71869a;font-size:11px}.auth-form-wrap{display:flex;align-items:center;justify-content:center;padding:44px}.auth-form{width:100%;max-width:470px}.mobile-brand{display:none;margin-bottom:32px}.auth-form h2{font-size:36px;letter-spacing:-.045em;margin:10px 0 0}.auth-sub{color:#768596;font-size:14px;line-height:1.6}.provider-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:26px}.provider-row button{background:#fff;border:1px solid #dbe4ea;border-radius:11px;padding:12px;color:#405264;font-size:13px;font-weight:700;cursor:pointer}.provider-row button:hover{border-color:#b7c6d1}.divider{display:flex;align-items:center;gap:12px;margin:23px 0;color:#98a4b0;font-size:10px;text-transform:uppercase;letter-spacing:.12em}.divider span{height:1px;background:#dfe7ec;flex:1}.auth-form form{display:grid;gap:15px}.auth-form label{font-size:13px;font-weight:700;color:#405264}.auth-form input{width:100%;margin-top:7px;border:1px solid #d7e1e7;background:#fff;border-radius:11px;padding:12px 13px;color:#203246;outline:none}.auth-form input:focus{border-color:#70ccbd;box-shadow:0 0 0 4px #dff5f1}.submit-btn{border:0;border-radius:11px;background:#0b7568;color:#fff;padding:13px 16px;font-weight:750;cursor:pointer;display:flex;justify-content:center;gap:10px}.submit-btn:hover{background:#096357}.form-error{background:#fff0f2;border:1px solid #f0c9ce;color:#b3444f;border-radius:10px;padding:10px 12px;font-size:12px}.auth-switch{text-align:center;color:#7c8997;font-size:13px;margin-top:20px}.auth-switch button{border:0;background:none;color:#0b8d7b;font-weight:750;cursor:pointer}
+
+/* App shell */
+@media(max-width:900px){.section{padding-left:22px;padding-right:22px}.auth-page{grid-template-columns:1fr}.auth-visual{display:none}.mobile-brand{display:inline-flex}}
+@media(max-width:680px){.section{padding-top:78px;padding-bottom:78px}.provider-row{grid-template-columns:1fr}.auth-form-wrap{padding:28px 18px}.auth-form h2{font-size:30px}}
+@media print{button{display:none!important}}
+
+/* Historical analytics */
+
+/* Top tier analytics v2 */
+
+/* MetrixIQ Professional Operations Console v4 */
+
+/* MetrixIQ Professional V7 */
+
+/* MetrixIQ V9 operational intelligence */
+
+/* MetrixIQ V10 direct-data views */
+
+/* ===== MetrixIQ Concessions Intelligence ===== */
+
+/* Coaching & alerts hub */
+
+/* Smart Import diagnostics */
+
+/* ===== MetrixIQ Smart Import ===== */
+
+/* ===== MetrixIQ Operational Intelligence ===== */
+
+/* ===== MetrixIQ Reports Center ===== */
+
+/* ===== Performance Workspace ===== */
+
+/* ===== Scorecard Workspace ===== */
+
+/* ===== Driver Scorecard Workspace ===== */
+
+.auth-forgot{
+  display:inline-flex;align-self:flex-end;margin:-3px 0 11px;padding:0;
+  border:0;background:none;color:#0b8e7b;font-size:9px;font-weight:800;cursor:pointer;
+}
+.auth-forgot:hover{text-decoration:underline}
+.auth-forgot:disabled{opacity:.55;cursor:not-allowed}
+.reset-auth-page .auth-form{max-width:470px}
+
+/* ===== Command Center V2 ===== */
+
+/* ===== Driver 360 V2 ===== */
+
+/* ===== Notifications Center ===== */
+
+/* ===== Weekly Executive Brief ===== */
+
+/* Enterprise navigation V2 */
+
+/* Premium compact topbar account controls */
+
+/* eMentor searchable driver mapping */
+
+/* eMentor reconciliation — approved workflow */
+
+/* Approved minimal shell header */
+
+/* Approved shell V2 — context lives in the sidebar, no desktop top-right controls */
+
+/* Customer Contact Compliance V2 */
+
+/* POD Quality Action Centre */
+
+/* Compact sidebar account drop-up */
+
+/* Site Operations — Wave Plan */
+@media print{body *{visibility:hidden}}
+
+/* Daily Dispatch — Atlas converter */
+
+/* Daily Dispatch approved DCSL layout */
+
+/* Daily Dispatch identity review */
+
+/* IADC/DWC mock-up parity: compact paginated driver table */
+
+/* IADC direct-import workspace */
+
+/* IADC score heatmap — visual parity with the operational report */
+
+/* IADC simplified scrolling table */
+
+/* IADC readability refresh */
+
+/* DWC professional workspace */
+
+/* DCR ranked performance workspace */
+
+/* DCR audit corrections: readable borders, regular names, green toward 100% */
+
+/* Site Scorecard enterprise command view */
+
+/* Command Center mobile compact parity */
+
+/* Wave Plan export fidelity — keep all four operational columns visible */
+
+/* Wave Plan visibility controls */
+
+/* Daily Dispatch smart workflow — output sheet styling intentionally unchanged */
+
+/* Wave Plan clean editor shell — generated DCSL sheet rules are intentionally untouched */
+
+/* Approved simplified Wave Plan actions */
+
+/* deployment retry after Vercel plan upgrade */
+
+/* Premium Wave Plan export */
+
+/* Final approved DCSL Wave Plan mock-up */
+
+/* Locked approved Wave Plan visual */
+
+/* Locked mockup parity: do not restyle without design approval */
+
+/* User-supplied DCSL mark — locked asset, do not redraw */
+
+/* Wave Plan readability controls */
+
+/* ATLAS reusable message template */
+
+/* DDN1 numbered waves — source-faithful Wave 1 / Wave 2 */
+
+/* ===== Global Site Switcher V2 ===== */
+
+/* ===== Landing Hero V3 ===== */
+.provider-row-single{grid-template-columns:1fr}
+
+/* ===== Approved MetrixIQ Homepage Mockup V4 ===== */
+
+/* Home V1 — approved post-login landing */
+
+/* Home V2 — locked to approved dashboard mockup */
+
+/* Daily Dispatch — explicit Activity Site gate */
+
+/* Approved mockup — application top rail */
+
+/* Approved mockup — sidebar + content geometry parity */
+
+/* Approved mockup parity — desktop navigation rail */
+
+/* Readable desktop navigation: keep the compact rail and tablet/mobile layout unchanged. */
+
+/* Approved Home mockup — central dashboard proportions */
+
+/* Approved Home mockup — final visual tokens */
+
+/* Responsive product shell — purpose-built desktop, tablet and mobile */
+@media(max-width:700px){
+ html,body{overflow-x:hidden}
+}
+
+/* Responsive QA hardening — operational product views */
+@media(max-width:700px){
+ input,select,textarea{max-width:100%}
+}
+
+/* Top navigation — live notification bell */
+
+/* Account profile dropdown */
+
+/* Seamless post-login workspace handoff */
+
+/* Manager Chat V1 */
+
+/* Manager Chat mobile polish */
+
+/* Manager Chat DM + mobile topbar alignment */
+/* Driver Master — compact workforce overview */
+
+/* Home · weekly site performance source card */
+
+/* Home · site identity + historical scorecard trends */
+
+/* IADC Pro workspace */
+
+/* DCR scorecard-only workspace */
+
+/* Homepage inline auth — one-step sign in */
+#sign-in{scroll-margin-top:90px}
+
+/* ===== Premium MetrixIQ top rail — approved 27 Sep mockup ===== */
+
+/* ===== Premium header interaction corrections ===== */
+/* The old mockup rule injected an emoji over the SVG bell. Kill it completely. */
+
+/* Make the complete Site pill — including the visual chevron — activate the native select. */
+
+/* Working calendar quick-view instead of a dead decorative tile. */
+
+/* Site identities: bordered, compact and consistent instead of plain text. */
+
+/* ===== Daily Dispatch file reconciliation ===== */
+
+/* ===== Daily Dispatch driver name editor ===== */
+
+/* Dynamic Wave Plan colours: source fill wins over legacy fixed palette. */
+
+/* ===== Mobile dashboard density + header correction — 28 Sep 2026 ===== */
+
+/* DEH1 polished Wave Plan — friendly five-column dispatch view */
+
+/* Atlas photo OCR controls */
+
+/* DEH1 wave cards v2 */
+
+/* Atlas professional scan workspace */
+
+/* DEH1 approved Wave Plan controls + compact table v3 */
+
+/* eMentor mapping dropdown: open upward and escape the table scroll clip */
+
+/* Wave Plan action row with explicit Save Image */
+
+/* DZM1: isolated, fixed-width export sheet. All launch pads are full-width stacked tables. */
+
+/* DZM1: table text size is controlled by the explicit .dzm-pad-row selectors below. */
+
+/* DZM1 mockup: fixed export width; no impact on other sites. */
+
+/* DZM1 Wave Plan: restore launch-pad contrast and match route/driver typography. */
+
+/* DZM1: one consistent font family and uniform table text throughout the exported plan. */
+
+/* DZM1 final visual balance: long uppercase names should not dominate route codes. */
+
+/* DZM1: holding and staging match driver-name typography. */
+
+/* DZM1 authoritative table typography — overrides legacy wave-plan selectors. */
+
+/* DZM1 iOS Safari: disable per-block font inflation on the wide export sheet. */
+
+/* DZM1: suppress browser text inflation, including inside html-to-image SVG export. */
+
+/* DZM1 ONLY: bring Holding and Staging columns closer to Driver Name.
+   Preserve the existing 920px export, row layout, typography, and other sites. */
+
+/* DZM1 ONLY: 12px Arial body and tighter right-hand columns. */
+
+/* DZM1 IADC mobile layout only; no other station or module affected. */
+
+/* DZM1 IADC: phone-friendly driver cards instead of a clipped wide table. */
+
+/* Weekly DSP scorecard: official standing spotlight */
+
+/* Compact weekly scorecard, podium and first-screen overview */
+
+/* Mobile notification sheet: scroll the feed, not the page underneath. */
+
+/* Account menu: mobile fixed positioning must not inherit the desktop 100% top offset. */
+
+/* Home command center: weekly site performance is the primary dashboard view.
+   Only HomeView uses .homev2-weekly, leaving all other tabs untouched. */
+
+/* Home-only simplified overview: trends and full-width site performance. */
+
+/* Home polish: readable station IDs and balanced two-panel viewport. */
+
+/* Home Site Performance: last six scorecard tier results per station. */

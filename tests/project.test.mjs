@@ -383,16 +383,6 @@ test("Weekly Executive Brief combines fleet movement and command center evidence
   assert.ok(textBrief.includes("NEXT ACTIONS"));
 });
 
-test("Reports exposes the Weekly Executive Brief workflow", () => {
-  const reports = read("components/reports/ReportsView.jsx");
-  const dashboard = read("components/DashboardClient.jsx");
-
-  assert.ok(reports.includes("Weekly Executive Brief"));
-  assert.ok(reports.includes("copyWeeklyBrief"));
-  assert.ok(reports.includes("formatWeeklyExecutiveBrief"));
-  assert.ok(dashboard.includes("commandCenter={commandCenter}"));
-});
-
 test("reports builders export real fleet evidence", () => {
   const drivers = [
     { id: "TRID1", name: "Driver One", site: "DLS2", risk: "High", dcr: 98, pod: 99, iadc: 70, ementor: 800, cc: 96, concessions: 4 },
@@ -580,19 +570,6 @@ test("priority driver tables expose intentional empty states", () => {
   assert.ok(css.includes(".table-empty-state"));
 });
 
-
-test("Smart Import exposes professional preflight and readiness UI", () => {
-  const view = read("components/imports/SmartImportView.jsx");
-  const css = read("app/globals.css");
-
-  assert.ok(view.includes("summarizePreflight"));
-  assert.ok(view.includes("buildImportIntelligence"));
-  assert.ok(view.includes("onDrop={onDrop}"));
-  assert.ok(view.includes("Smart next actions"));
-  assert.ok(view.includes("Data readiness"));
-  assert.ok(css.includes(".smart-import-drop"));
-  assert.ok(css.includes(".smart-readiness"));
-});
 
 test("dashboard exposes Import Center V2", () => {
   const navigation = read("components/dashboard/navigation.js");

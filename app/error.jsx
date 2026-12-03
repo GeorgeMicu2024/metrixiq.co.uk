@@ -1,6 +1,10 @@
 "use client";
 
-export default function Error({ reset }) {
+import { useEffect } from "react";
+import { sendClientError } from "../lib/monitoring/clientReport";
+
+export default function Error({ error, reset }) {
+  useEffect(() => { sendClientError(error); }, [error]);
   return (
     <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: "2rem" }}>
       <section style={{ maxWidth: 560, textAlign: "center" }}>

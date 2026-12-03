@@ -1,5 +1,6 @@
 "use client";
 
+import useSyncedPreference from "../hooks/useSyncedPreference";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toBlob } from "html-to-image";
 import { analyseFiles } from "../../lib/analyzer";
@@ -87,6 +88,8 @@ function inferSiteFromFile(fileName) {
   return String(fileName || "").toUpperCase().match(/\bD[A-Z]{1,4}\d{1,3}\b/)?.[0] || "";
 }
 
+const EMPTY_IDS = Object.freeze([]);
+
 export default function IadcComplianceView({
   organizationId,
   onOpenDriver,
@@ -106,25 +109,21 @@ export default function IadcComplianceView({
   const [sortDir, setSortDir] = useState("asc");
   const [showTrid, setShowTrid] = useState(true);
   const [driverFilter, setDriverFilter] = useState("all");
-  const [hiddenDriverIds, setHiddenDriverIds] = useState([]);
   const [showHiddenDrivers, setShowHiddenDrivers] = useState(false);
   const isDls4Iadc = String(siteFilter).toUpperCase() === "DLS4" && tab === "iadc";
   const hiddenStorageKey = `metrixiq:iadc:hidden:DLS4:${organizationId || "default"}`;
-  useEffect(() => {
-    if (String(siteFilter).toUpperCase() !== "DLS4" || !organizationId) return;
-    try {
-      const saved = JSON.parse(window.localStorage.getItem(hiddenStorageKey) || "[]");
-      setHiddenDriverIds(Array.isArray(saved) ? saved.map(String) : []);
-    } catch { setHiddenDriverIds([]); }
-  }, [hiddenStorageKey, siteFilter, organizationId]);
+  // Saved in the user's account so the hidden list is the same on every device.
+  const [hiddenDriverIds, setHiddenDriverIds] = useSyncedPreference({
+    organizationId,
+    key: isDls4Iadc || String(siteFilter).toUpperCase() === "DLS4" ? "iadc-hidden-drivers:DLS4" : "",
+    storageKey: hiddenStorageKey,
+    fallback: EMPTY_IDS,
+    normalize: (value) => (Array.isArray(value) ? value.map(String) : []),
+  });
   const toggleHiddenDriver = (driverId) => {
     if (!driverId) return;
-    setHiddenDriverIds((current) => {
-      const key = String(driverId);
-      const next = current.includes(key) ? current.filter((id) => id !== key) : [...current, key];
-      try { window.localStorage.setItem(hiddenStorageKey, JSON.stringify(next)); } catch {}
-      return next;
-    });
+    const key = String(driverId);
+    setHiddenDriverIds((current) => (current.includes(key) ? current.filter((id) => id !== key) : [...current, key]));
   };
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState("");

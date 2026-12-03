@@ -2288,7 +2288,7 @@ export default function DriverScorecardsV22({
           <div className="scorex3-source-note">
             <b>Scorecard formula · point bands</b>
             <span>
-              MyDCSL-verified point bands: FICO 17, DCR 17, DSC 17, LoR 6, POD 8, CC 8, CE 10, CDF 10, PSB 7. When FICO or CC is N/A, its maximum is excluded; N/A CDF receives full points. Scores are normalised to 100. Sparse imports never automatically receive N/A points. Coverage: {breakdownRow.scoreCoverage}/9 metrics.
+              Verified scorecard point bands: FICO 17, DCR 17, DSC 17, LoR 6, POD 8, CC 8, CE 10, CDF 10, PSB 7. When FICO or CC is N/A, its maximum is excluded; N/A CDF receives full points. Scores are normalised to 100. Sparse imports never automatically receive N/A points. Coverage: {breakdownRow.scoreCoverage}/9 metrics.
             </span>
           </div>
 

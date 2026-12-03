@@ -3,6 +3,10 @@ import {useEffect,useMemo,useState} from "react";
 import * as XLSX from "xlsx";
 import {normalize,parseRoutes,parseShift,reconcileMentor,scoreNames} from "../../lib/mentor-check/matching.mjs";
 import "./CheckMentorView.css";
+import useSyncedPreference from "../hooks/useSyncedPreference";
+
+const EMPTY_OBJECT=Object.freeze({});
+const asObject=value=>value&&typeof value==="object"&&!Array.isArray(value)?value:{};
 
 async function readSheet(file,kind){
  const wb=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:false});
@@ -16,21 +20,22 @@ async function readSheet(file,kind){
  }
  throw new Error(kind==="routes"?"Amazon Routes: Route code / Driver name columns not found.":"eMentor Shift Report: First Name / Last Name columns not found.");
 }
-export default function CheckMentorView({siteFilter="all"}){
+export default function CheckMentorView({siteFilter="all",organizationId=""}){
  const [routes,setRoutes]=useState([]),[shift,setShift]=useState([]);
  const [routesFile,setRoutesFile]=useState(""),[shiftFile,setShiftFile]=useState("");
- const [busy,setBusy]=useState(""),[error,setError]=useState(""),[approved,setApproved]=useState({});
+ const [busy,setBusy]=useState(""),[error,setError]=useState("");
  const [tab,setTab]=useState("today"),[search,setSearch]=useState("");
- const [verified,setVerified]=useState({key:"",entries:{}});
  const reportDate=routesFile.match(/\b\d{4}-\d{2}-\d{2}\b|\d{4}-\d{2}-\d{2}/)?.[0]||"";
  const shiftDate=shiftFile.match(/\d{4}-\d{2}-\d{2}/)?.[0]||"";
  const verificationKey=reportDate&&reportDate===shiftDate?"metrixiq:check-mentor-login:"+siteFilter+":"+reportDate:"";
- useEffect(()=>{let entries={};try{if(verificationKey)entries=JSON.parse(localStorage.getItem(verificationKey)||"{}")||{}}catch{}setVerified({key:verificationKey,entries});},[verificationKey]);
+ // Approved name matches and manual login checks are saved in the user's account (every device).
+ const [approved,setApproved]=useSyncedPreference({organizationId,key:"check-mentor-approvals:"+siteFilter,storageKey:"metrixiq:check-mentor:"+siteFilter,fallback:EMPTY_OBJECT,normalize:asObject});
+ const [loginEntries,setLoginEntries]=useSyncedPreference({organizationId,key:verificationKey?"check-mentor-logins:"+siteFilter+":"+reportDate:"",storageKey:verificationKey,fallback:EMPTY_OBJECT,normalize:asObject});
+ const verified=useMemo(()=>({key:verificationKey,entries:loginEntries}),[verificationKey,loginEntries]);
  const manualKey=r=>r.trid?String(r.trid).trim().toUpperCase():normalize(r.driver);
- const setManualLogin=(row,confirm)=>{if(!verificationKey||verified.key!==verificationKey)return;if(confirm&&!window.confirm("Confirm that you checked APP Last Login in VRM for "+row.driver+" on "+reportDate+"? This does not confirm a trip."))return;const entries={...verified.entries};if(confirm)entries[manualKey(row)]=true;else delete entries[manualKey(row)];setVerified({key:verificationKey,entries});try{localStorage.setItem(verificationKey,JSON.stringify(entries))}catch{setError("Manual login confirmed for this session only: browser storage unavailable.");}};
+ const setManualLogin=(row,confirm)=>{if(!verificationKey||verified.key!==verificationKey)return;if(confirm&&!window.confirm("Confirm that you checked APP Last Login in VRM for "+row.driver+" on "+reportDate+"? This does not confirm a trip."))return;const entries={...verified.entries};if(confirm)entries[manualKey(row)]=true;else delete entries[manualKey(row)];setLoginEntries(entries);};
  useEffect(()=>{
   setRoutes([]);setShift([]);setRoutesFile("");setShiftFile("");setTab("today");setError("");
-  try{const saved=JSON.parse(localStorage.getItem("metrixiq:check-mentor:"+siteFilter)||"{}");setApproved(saved&&typeof saved==="object"?saved:{})}catch{setApproved({})}
  },[siteFilter]);
  const saveApproval=(driver,value)=>{
   const key=normalize(driver),next={...approved};
@@ -42,7 +47,6 @@ export default function CheckMentorView({siteFilter="all"}){
    next[key]=account;
   }else delete next[key];
   setError("");setApproved(next);
-  try{localStorage.setItem("metrixiq:check-mentor:"+siteFilter,JSON.stringify(next))}catch{}
  };
  const upload=async(event,kind)=>{
   const file=event.target.files?.[0];if(!file)return;

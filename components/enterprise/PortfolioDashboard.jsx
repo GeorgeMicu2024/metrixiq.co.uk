@@ -155,7 +155,7 @@ export default function PortfolioDashboard({
       <span className="page-kicker">ENTERPRISE PORTFOLIO V7</span>
       <h1>Build your multi-DSP portfolio</h1>
       <p>Group authorised MetrixIQ workspaces into one executive portfolio for cross-company and cross-site benchmarking.</p>
-      {canManage?<div><input value={portfolioName} onChange={(e)=>setPortfolioName(e.target.value)} placeholder="Portfolio name, e.g. DCSL Group"/><button className="btn primary" disabled={!portfolioName.trim()||busy==="create"} onClick={createPortfolio}>Create portfolio</button></div>:<div className="mgrv2-notice">Portfolio creation requires Owner/Admin enterprise permission.</div>}
+      {canManage?<div><input value={portfolioName} onChange={(e)=>setPortfolioName(e.target.value)} placeholder="Portfolio name, e.g. Northern Group"/><button className="btn primary" disabled={!portfolioName.trim()||busy==="create"} onClick={createPortfolio}>Create portfolio</button></div>:<div className="mgrv2-notice">Portfolio creation requires Owner/Admin enterprise permission.</div>}
       {error&&<div className="mgrv2-notice error">{error}</div>}
     </section>
   </div>;

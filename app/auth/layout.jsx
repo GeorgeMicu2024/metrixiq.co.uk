@@ -1,4 +1,4 @@
-import "../globals.css";
+import "../auth-pages.css";
 export const metadata = {
   robots: {
     index: false,
