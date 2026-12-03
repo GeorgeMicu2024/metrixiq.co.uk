@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
 import ConcessionReviewDraft from "./ConcessionReviewDraft";
+import {extractDestinationEvidence} from "../../lib/analytics/destinationEvidenceImport";
 import {fetchSavedDestinationEvidence,restoreDestinationEvidence,planDestinationEvidenceSave,insertDestinationEvidence} from "../../lib/analytics/destinationEvidenceStore";
 import {getSupabaseBrowserClient} from "../../lib/supabase/client";
 import {buildConcessionIntelligence,fetchConcessionIntelligence,scorecardDnrRows} from "../../lib/analytics/concessionIntelligence";
@@ -71,14 +72,11 @@ export default function ConcessionIntelligence({organizationId,siteFilter="all",
       if(!/\.(csv|xlsx)$/i.test(file.name)||file.size>5*1024*1024)throw Error("Choose a CSV or XLSX file up to 5 MB.");
       const XLSX=await import("xlsx");
       const book=XLSX.read(await file.arrayBuffer(),{type:"array"});
-      const sheet=book.Sheets[book.SheetNames[0]];
-      const raw=XLSX.utils.sheet_to_json(sheet,{header:1,defval:"",raw:false});
-      if(raw.length<2||raw.length>10001)throw Error("Evidence file must have between 1 and 10,000 data rows.");
-      const headers=raw[0].map(v=>String(v).trim().toLowerCase());
-      if(new Set(headers).size!==headers.length||!["tracking_id","site","postcode"].every(h=>headers.includes(h))||!(headers.includes("destination_id")||["premise","street"].every(h=>headers.includes(h))))throw Error("Required headers: tracking_id, site, postcode and destination_id OR premise, street (unit optional).");
-      const fields=["tracking_id","site","postcode","destination_id","premise","street","unit"];
-      const rows=raw.slice(1).map(r=>Object.fromEntries(fields.map(h=>[h,String(r[headers.indexOf(h)]??"").trim()])));
-      setEvidence({key,rows,name:file.name});
+      if(book.SheetNames.length>50)throw Error("Evidence workbook must contain at most 50 sheets.");
+      const sheets=book.SheetNames.map(name=>({name,rows:XLSX.utils.sheet_to_json(book.Sheets[name],{header:1,defval:"",raw:false,blankrows:false})}));
+      const parsed=extractDestinationEvidence(sheets);
+      setEvidence({key,rows:parsed.rows,name:file.name,summary:{included:parsed.included.length,skipped:parsed.skipped.length,invalid:parsed.invalid,duplicates:parsed.duplicates}});
+
     }catch(e){setFileError(e?.message||"Could not read evidence file.");}
     finally{setFileBusy(false);}
   }
@@ -108,10 +106,10 @@ export default function ConcessionIntelligence({organizationId,siteFilter="all",
       <section className="panel" style={panel}><h2>Source coverage</h2><p style={{fontSize:13}}>All imported station scorecards and weekly driver snapshots are read separately from detailed shipment evidence. No DPMO values or weekly totals are added to the shipment count. Weekly snapshots do not establish the property or an unambiguous reporting year.</p><div style={{display:"flex",gap:16,flexWrap:"wrap"}}><b>{number(cards.length)} station scorecards</b><b>{number(data.snapshots.length)} weekly driver snapshot rows</b><b>{number(result.missingPostcode)} DNR shipments without full postcode</b><b>{number(result.conflictingShipments)} conflicting shipment records excluded</b><b>{number(result.missingTracking)} records without usable Tracking ID</b></div>
       <details style={{marginTop:12}}><summary>All imported station scorecards — DNR DPMO</summary><div className="table-wrap"><table className="data-table"><thead><tr><th>Station</th><th>Year / week</th><th>DNR DPMO</th></tr></thead><tbody>{cards.map(c=><tr key={c.id}><td>{c.site}</td><td>{c.year} · W{c.week}</td><td>{c.dpmo===null?"—":number(c.dpmo)}</td></tr>)}{!cards.length&&<tr><td colSpan={3}>No imported scorecards in scope.</td></tr>}</tbody></table></div></details></section>
       <Groups kind="postcode" title="Repeat postcode review" groups={result.postcodeGroups} threshold={threshold} description="A full postcode can cover multiple homes and businesses. These are postcode-level clusters only, never a customer or address identification."/>
-      <section className="panel" style={panel}><h2>Destination evidence import</h2><p style={{fontSize:13}}>Match a legitimately obtained address-level report to existing DNR shipments. The file must include tracking_id, site, postcode and either destination_id (a verified stable delivery destination reference) or premise, street and unit where applicable. Exact matches only; conflicting evidence is excluded.</p>
+      <section className="panel" style={panel}><h2>Destination evidence import</h2><p style={{fontSize:13}}>Match a legitimately obtained address-level report to existing DNR shipments. The importer recognises explicit detailed report columns such as Tracking ID, Shipment ID, Station, Postcode, Destination Reference, House Number, Street and Flat. Compatible sheets are processed automatically; weekly totals cannot identify a property. Exact matches only; conflicting evidence is excluded.</p>
         <input aria-label="Import destination evidence" type="file" accept=".csv,.xlsx" disabled={fileBusy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";loadFile(f);}}/>
         {fileBusy&&<p role="status">Reading evidence file…</p>}{fileError&&<p role="alert">{fileError}</p>}
-        {scopedEvidence&&<><p>{scopedEvidence.name} · {scopedEvidence.rows.length} rows loaded</p><label style={{display:"flex",alignItems:"start",gap:8}}><input type="checkbox" checked={verified} onChange={e=>{setVerified(e.target.checked);setPersistConfirmed(false);}}/>I have verified the source is authorised for investigation and identifies the complete delivery destination, including the correct flat/unit where applicable.</label><button className="btn" onClick={()=>{setEvidence({key:"",rows:[],name:""});setVerified(false);setPersistConfirmed(false);}}>Clear evidence file</button></>}
+        {scopedEvidence&&<><p>{scopedEvidence.name} · {scopedEvidence.rows.length} rows loaded</p>{scopedEvidence.summary&&<p>{scopedEvidence.summary.included} compatible sheets · {scopedEvidence.summary.skipped} skipped sheets · {scopedEvidence.summary.invalid} invalid rows · {scopedEvidence.summary.duplicates} duplicate rows removed</p>}<label style={{display:"flex",alignItems:"start",gap:8}}><input type="checkbox" checked={verified} onChange={e=>{setVerified(e.target.checked);setPersistConfirmed(false);}}/>I have verified the source is authorised for investigation and identifies the complete delivery destination, including the correct flat/unit where applicable.</label><button className="btn" onClick={()=>{setEvidence({key:"",rows:[],name:""});setVerified(false);setPersistConfirmed(false);}}>Clear evidence file</button></>}
         <p style={{fontSize:12}}>The original file and structured addresses remain in this browser session. Only verified opaque destination references linked to DNR evidence can be saved for up to 90 days; no full address is stored or sent to a geocoding service. Expired records are hidden; physical deletion still requires an approved retention process.</p>
         {verified&&scopedEvidence&&<p style={{fontSize:12}}>Unmatched or invalid evidence rows: {result.rejectedEvidence} · ambiguous shipment evidence: {result.ambiguousEvidence} · conflicting destination references: {result.conflictingDestinations}.</p>}
       </section>
