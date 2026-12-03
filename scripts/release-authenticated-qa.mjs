@@ -214,11 +214,25 @@ try {
               await main.getByRole("button",{name:"Concession Intelligence",exact:true}).click();
               await main.getByLabel("Concession report end",{exact:true}).fill("2026-12-03");
               await main.getByRole("heading",{name:"Destination evidence import",exact:true}).waitFor({timeout:30000});
+              if(process.env.GITHUB_REF==="refs/heads/feature/concession-intelligence-v22"){
+                const period=main.getByLabel("Concession analysis period",{exact:true});
+                await period.selectOption("365");
+                await main.getByText("2025-12-04 to 2026-12-03",{exact:true}).waitFor({timeout:30000});
+                await period.selectOption("w12");
+                await main.getByText("2026-09-11 to 2026-12-03",{exact:true}).waitFor({timeout:30000});
+              }
               const existing=viewport.width===1440?0:2;
               await main.getByText(existing+" saved references matched to current shipment evidence.",{exact:true}).waitFor({timeout:30000});
-              await main.getByLabel("Import destination evidence",{exact:true}).setInputFiles({name:"synthetic-evidence.csv",mimeType:"text/csv",buffer:Buffer.from("Shipment ID,Delivery Station,Delivery Postcode,Destination Reference\nUKQAEVID000003,DLS4,LS12 1AB,DEST-QA-LEEDS\nUKQAEVID000004,DLS4,LS12 1AB,DEST-QA-LEEDS\n")});
+              await main.getByLabel("Import destination evidence",{exact:true}).setInputFiles({name:"synthetic-evidence.csv",mimeType:"text/csv",buffer:Buffer.from("Shipment ID,Delivery Station,Delivery Postcode,Destination Reference,House Number,Street\nUKQAEVID000003,DLS4,LS12 1AB,DEST-QA-LEEDS,1,Synthetic Test Street\nUKQAEVID000004,DLS4,LS12 1AB,DEST-QA-LEEDS,1,Synthetic Test Street\n")});
               await main.getByText("synthetic-evidence.csv · 2 rows loaded",{exact:true}).waitFor();
               await main.getByRole("checkbox",{name:/I have verified the source is authorised/}).check();
+              if(process.env.GITHUB_REF==="refs/heads/feature/concession-intelligence-v22"){
+                const street=main.getByRole("region",{name:"Street concession ranking"});
+                await street.getByText("SYNTHETIC TEST STREET",{exact:true}).waitFor();
+                await street.getByText("2 matched shipments",{exact:true}).waitFor();
+                assert.equal(await street.getByText(/UKQAEVID|DEST-QA-LEEDS/).count(),0);
+                console.log("PASS 365-day concession history and verified street aggregate "+viewport.width+"px");
+              }
               const save=main.getByRole("button",{name:"Save verified references",exact:true});
               if(existing===0){
                 assert.equal(await save.isDisabled(),true,"Explicit confirmation required");
