@@ -1,6 +1,7 @@
 "use client";
 import { useEffect,useMemo,useRef,useState } from "react";
 import GeographicHeatmap from "./GeographicHeatmap";
+import PostcodeLocationMap from "./PostcodeLocationMap";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import { buildDeliveryHeatmap,fetchDeliveryHeatmapEvents,heatmapWindows } from "../../lib/analytics/deliveryHeatmap";
 
@@ -120,7 +121,7 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
     {detailed&&result&&<section className="panel" style={panelStyle}>
       <h2>Full postcode review</h2>
       <p>{num(result.unitMappedCurrent)} of {num(result.current)} current events have a complete postcode. A postcode can cover multiple properties; these are not verified delivery addresses or customer identities.</p>
-      <p style={{fontSize:12}}>Detailed geographic coordinates and street basemap are not yet available. The district map above remains approximate.</p>
+      <PostcodeLocationMap key={key} units={result.postcodeUnits.filter(p=>!search||p.postcode.replace(/\s/g,"").includes(search.trim().toUpperCase().replace(/\s/g,"")))}/>
       <div className="table-wrap"><table className="data-table"><thead><tr><th>Postcode</th><th>Current</th><th>Previous</th><th>Change</th></tr></thead><tbody>
         {result.postcodeUnits.filter(p=>!search||p.postcode.replace(/\s/g,"").includes(search.trim().toUpperCase().replace(/\s/g,""))).map(p=><tr key={p.postcode}><td><b>{p.postcode}</b></td><td>{p.current}</td><td>{p.previous}</td><td>{p.change>0?"+":""}{p.change}</td></tr>)}
         {!result.postcodeUnits.length&&<tr><td colSpan={4}>No complete postcodes available.</td></tr>}

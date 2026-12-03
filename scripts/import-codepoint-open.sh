@@ -25,8 +25,10 @@ else:
 PY
 )
 echo "Official release: $release"
+if [[ -n "${CODEPOINT_EXPECTED_RELEASE:-}" && "$release" != "$CODEPOINT_EXPECTED_RELEASE" ]]; then echo "Reference release changed; revalidate before publishing" >&2; exit 1; fi
 curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 2 --max-time 240 --max-filesize 250000000 "$base/downloads?area=GB&format=CSV&redirect=true" -o "$work/codepoint.zip"
 sha256sum "$work/codepoint.zip"
+if [[ -n "${CODEPOINT_EXPECTED_SHA256:-}" ]]; then printf "%s  %s\n" "$CODEPOINT_EXPECTED_SHA256" "$work/codepoint.zip" | sha256sum --check --status; fi
 python3 - "$work/codepoint.zip" "$work/extracted" <<'PY'
 import pathlib,sys,zipfile,shutil
 archive,root=sys.argv[1:]

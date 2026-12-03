@@ -26,3 +26,6 @@ Downloads/
 *.bak
 *.tmp
 *.temp
+
+# Generated national public geographic references
+/public/geo/codepoint/
