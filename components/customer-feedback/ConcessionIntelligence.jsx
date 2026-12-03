@@ -22,7 +22,7 @@ function Groups({title,groups,threshold,description,kind}){
     </tbody></table></div>
   </section>;
 }
-export default function ConcessionIntelligence({organizationId,siteFilter="all",allowedSites=[],canReviewConcessions=false}){
+export default function ConcessionIntelligence({organizationId,siteFilter="all",allowedSites=[],canReviewConcessions=false,initialEvidence=null}){
   const [end,setEnd]=useState(londonDate),[weeks,setWeeks]=useState(12),[threshold,setThreshold]=useState(2);
   const [data,setData]=useState({key:"",loading:true,error:"",events:[],cards:[],snapshots:[]});
   const [evidence,setEvidence]=useState({key:"",rows:[],name:""}),[verified,setVerified]=useState(false),[fileError,setFileError]=useState("");
@@ -33,6 +33,11 @@ export default function ConcessionIntelligence({organizationId,siteFilter="all",
   const allowedKey=allowedSites.slice().sort().join(",");
   const scope=useMemo(()=>({organizationId,site:siteFilter==="all"?"all":String(siteFilter).toUpperCase(),allowedSites:allowedKey?allowedKey.split(","):[],end,weeks}),[organizationId,siteFilter,allowedKey,end,weeks]);
   const key=JSON.stringify(scope);
+  useEffect(()=>{
+    if(initialEvidence&&canReviewConcessions){setEvidence({key,rows:initialEvidence.rows,name:initialEvidence.name,summary:initialEvidence.summary});setVerified(false);setPersistConfirmed(false);}
+    // The queue handoff is one-time. A later scope/period change must not reapply it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[initialEvidence,canReviewConcessions]);
   useEffect(()=>{
     let active=true;
     if(!canReviewConcessions||!organizationId||!end)return;
