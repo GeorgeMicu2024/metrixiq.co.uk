@@ -48,6 +48,8 @@ try {
       assert.ok(!foreign.error && foreign.data.length===0,"Cross-tenant RLS violation");
       const deniedAdmin=await client.rpc("admin_list_accounts");
       assert.ok(deniedAdmin.error,"Ordinary user must not read the platform account directory");
+      const deniedMonitor=await client.rpc("admin_monitor_snapshot");
+      assert.ok(deniedMonitor.error,"Ordinary user must not read platform monitor analytics");
       const permissions=await client.rpc("get_my_effective_permissions",{p_organization_id:fixture.org});
       assert.ok(!permissions.error && permissions.data,"Effective permissions must resolve");
       if(fixture.role==="VIEWER") { assert.equal(permissions.data.view_billing,false,"Viewer fixture must not manage billing"); assert.equal(permissions.data.manage_imports,false,"Viewer fixture must not manage imports"); }
@@ -72,6 +74,21 @@ try {
           await page.locator(".app-shell.mx2-shell").waitFor({timeout:30000});
           const dimensions=await page.evaluate(()=>({window:innerWidth,document:document.documentElement.scrollWidth}));
           assert.ok(dimensions.document<=dimensions.window+2,"Authenticated shell horizontal overflow");
+          const dashboard=page.locator("main[data-mx-module='dashboard']");
+          await dashboard.getByText("Customise dashboard",{exact:true}).click();
+          const briefingToggle=dashboard.getByRole("checkbox",{name:"Daily briefing",exact:true});
+          await briefingToggle.waitFor();
+          await dashboard.getByRole("heading",{name:"Daily Briefing",exact:true}).waitFor();
+          await briefingToggle.uncheck();
+          assert.equal(await dashboard.getByRole("heading",{name:"Daily Briefing",exact:true}).count(),0);
+          await page.reload();
+          await dashboard.getByText("Customise dashboard",{exact:true}).click();
+          await briefingToggle.waitFor();
+          assert.equal(await briefingToggle.isChecked(),false,"Dashboard preference must persist through reload");
+          assert.equal(await dashboard.getByRole("heading",{name:"Daily Briefing",exact:true}).count(),0);
+          await dashboard.getByRole("button",{name:"Reset dashboard layout",exact:true}).click();
+          await dashboard.getByRole("heading",{name:"Daily Briefing",exact:true}).waitFor();
+          console.log("PASS daily briefing visibility, dashboard preference persistence and reset "+fixture.role+" "+viewport.width+"px");
           if(viewport.width<600) await page.getByRole("button",{name:"Toggle navigation"}).click();
           assert.equal(await page.locator(".sidebar").getByText("Super Admin",{exact:true}).count(),0,"Ordinary fixtures must not see Super Admin");
           // Open the collapsed administration group before checking visibility.
@@ -139,7 +156,7 @@ try {
                 assert.equal(preSave.count,0,"Analysis must not persist the report");
                 await main.getByRole("button",{name:"Save approved files",exact:true}).click();
                 await main.getByText(/Saved \d+ metric \/ daily records/).waitFor({timeout:60000});
-                const record=await client.from("imports").select("id,site").eq("organization_id",fixture.org).eq("file_name",validName).single();
+                const record=await client.from("imports").select("id,site,period_end").eq("organization_id",fixture.org).eq("file_name",validName).single();
                 assert.ok(!record.error && record.data,"Approved import must persist exactly one record");
                 assert.equal(record.data.site,site,"Import must be routed to the detected station");
                 const driver=await client.from("drivers").select("id,site").eq("organization_id",fixture.org).eq("trid",trid).single();
@@ -150,6 +167,19 @@ try {
                 const cross=await client.from("driver_metrics").select("id").eq("organization_id",fixture.org).eq("driver_id",driver.data.id).neq("site",site);
                 assert.ok(!cross.error && cross.data.length===0,"Imported metric must not leak to another site");
                 console.log("PASS valid IADC analyse, approve, persist and site isolation "+site+" "+viewport.width+"px");
+                await main.getByRole("button",{name:"History & Rollback",exact:true}).click();
+                await main.getByText("Smart Import Monitor",{exact:true}).click();
+                const monitor=main.locator("details").filter({hasText:"Smart Import Monitor"});
+                const station=monitor.getByLabel("Monitor station",{exact:true});
+                await station.locator("option[value='"+site+"']").waitFor({state:"attached"});
+                if(await station.isEnabled())await station.selectOption(site);
+                assert.equal(await station.inputValue(),site);
+                await monitor.getByLabel("Expected report end",{exact:true}).fill(record.data.period_end);
+                const iadc=monitor.getByRole("row").filter({has:page.getByRole("cell",{name:"IADC",exact:true})});
+                await iadc.getByRole("cell",{name:"recorded",exact:true}).waitFor({timeout:30000});
+                await monitor.getByRole("row").filter({has:page.getByRole("cell",{name:"POD",exact:true})}).getByRole("cell",{name:"not found in history",exact:true}).waitFor();
+                console.log("PASS smart import monitor recorded and absent report coverage "+site+" "+viewport.width+"px");
+
 
               }
               if(id==="reports"){
@@ -230,6 +260,14 @@ try {
           await page.goto(origin+"/app?view=admin");
           const main=page.locator("main[data-mx-module='admin']");
           await main.getByRole("heading",{name:"Super Admin · Platform Monitor",exact:true}).waitFor({timeout:30000});
+          await main.getByText("Platform Analytics · recent activity",{exact:true}).click();
+          await main.getByLabel("Analytics activity window",{exact:true}).selectOption("30");
+          await main.getByRole("heading",{name:"Trial follow-up",exact:true}).waitFor();
+          await main.getByRole("heading",{name:"Recent report types",exact:true}).waitFor();
+          const analytics=main.locator("details").filter({hasText:"Platform Analytics · recent activity"});
+          await analytics.getByRole("table").waitFor({timeout:30000});
+          assert.ok(!(await analytics.innerText()).includes(fixtures[0].email),"Analytics must remain aggregated");
+          console.log("PASS platform analytics range selector, trial summary and aggregate report types "+viewport.width+"px");
           const search=main.getByLabel("Search platform accounts",{exact:true});
           await search.fill(fixtures[0].email);
           await main.getByRole("status").filter({hasText:/1 matching accounts/}).waitFor({timeout:30000});
