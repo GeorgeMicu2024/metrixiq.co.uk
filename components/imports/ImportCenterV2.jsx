@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import ConcessionIntelligence from "../customer-feedback/ConcessionIntelligence";
+import { scanDestinationEvidenceFiles } from "../../lib/analytics/destinationEvidenceImport";
 import { analyseFiles } from "../../lib/imports/workerAnalysis";
 import {
   IMPORT_ACCEPT,
@@ -85,6 +87,7 @@ export default function ImportCenterV2({
   onImported,
   analysis:latestAnalysis,
   canManage=true,
+  canReviewConcessions=false,
   initialMentorMode="daily",
   initialMentorDate="",
   initialMentorWeek="",
@@ -92,6 +95,12 @@ export default function ImportCenterV2({
   const input=useRef(null);
   const [tab,setTab]=useState("queue");
   const [files,setFiles]=useState([]);
+  const [evidenceBatch,setEvidenceBatch]=useState([]);
+  const [evidenceIndex,setEvidenceIndex]=useState(0);
+  const [evidenceNotice,setEvidenceNotice]=useState("");
+  const evidenceScope=JSON.stringify([organizationId,siteFilter,allowedSiteScope.slice().sort(),canReviewConcessions]);
+  const currentEvidenceScope=useRef(evidenceScope);
+  currentEvidenceScope.current=evidenceScope;
   const [phase,setPhase]=useState("idle");
   const [operationDetail,setOperationDetail]=useState("");
   const [lastDuration,setLastDuration]=useState(null);
@@ -117,7 +126,7 @@ export default function ImportCenterV2({
   const [activitySite,setActivitySite]=useState(()=>siteFilter!=="all"?siteFilter:"");
   const [mentorWeek,setMentorWeek]=useState(()=>initialMentorWeek||weekInputFromDate(initialMentorDate||today()));
 
-  useEffect(()=>{if(siteFilter!=="all")setActivitySite(siteFilter);},[siteFilter]);
+  useEffect(()=>{if(siteFilter!=="all")setActivitySite(siteFilter);setEvidenceBatch([]);setEvidenceIndex(0);setEvidenceNotice("");},[siteFilter,organizationId,evidenceScope]);
   useEffect(()=>{
     if(initialMentorMode==="weekly"||initialMentorMode==="daily")setMentorMode(initialMentorMode);
     if(initialMentorDate){setMentorDate(initialMentorDate);if(!initialMentorWeek)setMentorWeek(weekInputFromDate(initialMentorDate));}
@@ -158,6 +167,7 @@ export default function ImportCenterV2({
   }
 
   function clear(){
+    setEvidenceBatch([]);setEvidenceIndex(0);setEvidenceNotice("");
     setFiles([]);setPreview(null);setDuplicates(new Map());setActions({});setMessage("");setPhase("idle");setDuplicateCount(0);
     if(input.current)input.current.value="";
   }
@@ -168,6 +178,21 @@ export default function ImportCenterV2({
     setOperationDetail("Reading reports and checking duplicates…");
     const started=performance.now();
     try{
+      // Destination-bearing reports are separated before the ordinary ingestion path.
+      if(importableFiles.some(f=>/\.(csv|xlsx)$/i.test(f.name)&&f.size<=5*1024*1024)){
+        const XLSX=await import("xlsx");
+        const scan=await scanDestinationEvidenceFiles(importableFiles,XLSX,{allowedSites:siteFilter==="all"?allowedSiteScope:[siteFilter]});
+        if(currentEvidenceScope.current!==evidenceScope){setPhase("idle");setMessage("Workspace scope changed. Analyse the queue again.");return;}
+        if(scan.routed.length||scan.errors.length){
+          const routedFiles=new Set([...scan.routed,...scan.errors].map(x=>fileFingerprint(x.file)));
+          setFiles(current=>current.filter(f=>!routedFiles.has(fileFingerprint(f))));
+          setEvidenceBatch(canReviewConcessions?scan.routed.map(({file,...entry})=>entry):[]);setEvidenceIndex(0);
+          const notice=(scan.routed.length?scan.routed.length+" destination evidence file(s) separated for manager review. ":"")+(scan.errors.length?scan.errors.length+" evidence file(s) rejected for review. ":"")+(canReviewConcessions?"":"Incident-management permission is required to review destination evidence. ")+(scan.accepted.length?"Analyse the remaining operational queue separately. ":"")+"If a workbook also contains operational totals, import those sheets separately without address evidence.";
+          setEvidenceNotice(notice);setMessage(notice);setPhase("idle");
+          if(canReviewConcessions&&scan.routed.length)setTab("evidence");
+          return;
+        }
+      }
       // Duplicate lookup needs only filenames; run it alongside local parsing.
       const [parsed,dup]=await Promise.all([
         analyseFiles(importableFiles),
@@ -301,7 +326,9 @@ export default function ImportCenterV2({
       <div><span className="page-kicker">IMPORT CENTER V2</span><h1>Smart Data Ingestion</h1><p>Analyse first, review duplicates and data quality, then write trusted evidence to the workspace.</p></div>
       <div><button className="btn ghost" onClick={()=>setTab("history")}>Import history</button><button className="btn primary" onClick={()=>input.current?.click()} disabled={busy}>Add files</button></div>
     </div>
-    <div className="importv2-tabs"><button className={tab==="queue"?"active":""} onClick={()=>setTab("queue")}>Import Queue</button><button className={tab==="history"?"active":""} onClick={()=>setTab("history")}>History & Rollback</button></div>
+    <div className="importv2-tabs"><button className={tab==="queue"?"active":""} onClick={()=>setTab("queue")}>Import Queue</button><button className={tab==="history"?"active":""} onClick={()=>setTab("history")}>History & Rollback</button>{canReviewConcessions&&<button className={tab==="evidence"?"active":""} disabled={busy} onClick={()=>setTab("evidence")}>Destination Evidence{evidenceBatch.length?" ("+evidenceBatch.length+")":""}</button>}</div>
+    {evidenceNotice&&<div role="status" className="importv2-notice">{evidenceNotice}</div>}
+    {tab==="evidence"&&canReviewConcessions&&<><section className="panel" style={{padding:16,marginBottom:12}}><h2>Restricted evidence review</h2><p>Destination evidence is not an ordinary scorecard import. Confirm the source and review exact shipment matches before saving opaque references.</p>{evidenceBatch.length>0&&<><label>Detected evidence file <select aria-label="Detected evidence file" value={evidenceIndex} onChange={e=>setEvidenceIndex(Number(e.target.value))}>{evidenceBatch.map((entry,i)=><option key={i} value={i}>{entry.name} · {entry.rows.length} rows</option>)}</select></label><button className="btn" onClick={()=>{setEvidenceBatch([]);setEvidenceIndex(0);setEvidenceNotice("");}}>Clear detected evidence</button></>}</section><ConcessionIntelligence key={JSON.stringify([organizationId,siteFilter,evidenceIndex,evidenceBatch[evidenceIndex]?.name,evidenceBatch.length])} organizationId={organizationId} siteFilter={siteFilter} allowedSites={allowedSiteScope} canReviewConcessions={canReviewConcessions} initialEvidence={evidenceBatch[evidenceIndex]||null}/></>}
     {tab==="queue"&&<section className="panel" style={{marginBottom:16}}><div className="panel-head"><div><span className="page-kicker">SMART SITE ROUTING</span><h2>Automatic site detection</h2><p>Each file is routed to the station detected from its filename or report content. The selector is only a fallback for files with no detectable site.</p></div><select aria-label="Fallback Site" value={activitySite} onChange={(e)=>{setActivitySite(e.target.value);setMessage("");}} disabled={busy}><option value="">Auto-detect per file</option>{sites.map((site)=><option key={site} value={site}>{site}</option>)}</select></div>{preview&&<div className="importv2-notice">{detectedSitesForAnalysis(preview).length?"Detected: "+detectedSitesForAnalysis(preview).join(" · "):"No station detected in the analysed files yet."}{filesNeedingFallbackSite(preview).length?" · "+filesNeedingFallbackSite(preview).length+" file"+(filesNeedingFallbackSite(preview).length===1?" needs":"s need")+" the fallback selector.":" · All recognised files are site-routed automatically."}</div>}</section>}
     <input ref={input} type="file" multiple hidden accept={IMPORT_ACCEPT} onChange={(event)=>{addFiles(event.target.files||[]);event.target.value="";}}/>
 
