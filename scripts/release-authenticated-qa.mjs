@@ -143,6 +143,14 @@ try {
               await station.selectOption("DLS4");
               await main.getByRole("button",{name:"Delivery Heatmap",exact:true}).click();
               await main.getByLabel("Heatmap report end",{exact:true}).fill("2026-12-03");
+              if(process.env.METRIXIQ_QA_POSTCODE_MAP==="yes"){
+                const precision=main.getByLabel("Heatmap location precision",{exact:true});
+                assert.equal(await precision.inputValue(),"postcode","Street-level view must be the default for authorised manager");
+                const street=main.getByRole("region",{name:"Street-level concession map"});
+                await street.waitFor({timeout:30000});
+                assert.ok(await street.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('[aria-label="Interactive postcode district hotspot map"]'))&Node.DOCUMENT_POSITION_FOLLOWING)),"Street map must precede district overview");
+                await precision.selectOption("district");
+              }
               await main.getByRole("button",{name:"LS12 geographic hotspot: 2 events",exact:true}).waitFor({timeout:30000});
               await main.getByRole("button",{name:"LS12 geographic hotspot: 2 events",exact:true}).click();
               await main.getByRole("button",{name:"Zoom in on heatmap",exact:true}).click();
@@ -184,6 +192,7 @@ try {
                 });
                 await main.getByLabel("Heatmap location precision",{exact:true}).selectOption("postcode");
                 await main.getByRole("button",{name:"LS12 1AB postcode reference: 2 current events",exact:true}).waitFor({timeout:30000});
+                await main.getByText("Synthetic QA Street",{exact:true}).waitFor({timeout:30000});
                 await main.getByRole("button",{name:"LS12 1AB postcode reference: 2 current events",exact:true}).click();
                 await main.getByText(/LS12 1AB · 2 current \/ 0 previous · PQI 10/).waitFor();
                 assert.ok(requests.length>0&&requests.every(r=>r==="/geo/codepoint/LS12.json"));
