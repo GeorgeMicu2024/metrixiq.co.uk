@@ -120,8 +120,8 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
     await administration.click();
     const more=quick.getByRole("button",{name:"Show more quick access modules"});
     await more.click();
-    assert.equal(await labels().then(x=>x.length),9);
-    assert.deepEqual((await labels()).slice(2,5),["CHECK LOR","NDNR","CHECK eMentor"]);
+    assert.equal(await labels().then(x=>x.length),8); // 9 quick-access pages minus the station-only Daily Dispatch
+    assert.deepEqual((await labels()).slice(1,4),["CHECK LOR","NDNR","CHECK eMentor"]);
     await quick.getByRole("button",{name:"Show fewer quick access modules"}).click();
     assert.deepEqual(await labels(),expected);
     if(width<=900) {
