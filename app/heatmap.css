@@ -105,3 +105,5 @@
 @media(max-width:420px){.hm-kpi{padding:12px 14px;min-height:0}.hm-kpi strong{font-size:22px}.hm-kpi-foot small{font-size:11px}.hm-segmented{flex:1 1 100%}.hm-segmented button{flex:1}.hm-tip{max-width:160px}}
 @media print{.hm-map-controls,.hm-toolbar,.hm-header-actions{display:none}}
 .hm-exporting [data-export-exclude="true"],.hm-exporting .hm-rank-more{display:none!important}
+
+.hm-density-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0 0 10px}.hm-density-toolbar small{font-size:12px;color:var(--hm-muted)}

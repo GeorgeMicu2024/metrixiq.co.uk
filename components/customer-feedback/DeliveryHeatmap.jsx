@@ -173,12 +173,12 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
         <Kpi label={metricLabel} value={num(result.current)} badge={noComparison?"All time":delta==null?(result.previous?null:"New"):(delta>0?"▲ ":delta<0?"▼ ":"")+Math.abs(delta)+"%"} tone={noComparison||delta==null?"flat":changeTone(delta)} note={noComparison?"No comparison period":"vs "+num(result.previous)+" previous period"}/>
         <Kpi label="Worst district" value={worst?worst.district:"—"} badge={worst?num(worst.current)+" events":null} tone={worst?"up":"flat"} note={worst&&result.current?Math.round(worst.current/result.current*100)+"% of total":"No events"}/>
         <Kpi label="Active districts" value={num(activeDistricts)} badge={noComparison?null:changeLabel(activeDistricts-result.districts.filter(d=>d.previous>0).length)} tone={noComparison?"flat":changeTone(activeDistricts-result.districts.filter(d=>d.previous>0).length)} note={noComparison?"Current period":"vs previous period"}/>
-        <Kpi label="Located on map" value={result.current?located+"%":"—"} badge={num(result.mappedCurrent)+" / "+num(result.current)} note={result.unmappedCurrent?num(result.unmappedCurrent)+" missing postcode":"All located"}/>
+        <Kpi label="District postcode coverage" value={result.current?located+"%":"—"} badge={num(result.mappedCurrent)+" / "+num(result.current)} note={result.unmappedCurrent?num(result.unmappedCurrent)+" missing postcode" :"All have district codes"}/>
       </section>
 
       {detailed&&<section className="hm-main" aria-label="Street-level concession map" data-export-exclude="true">
         <div className="hm-card">
-          <div className="hm-card-head"><div><h2>Street-level hotspots</h2><p>Drag to move · scroll to zoom · click a hotspot for details · {num(result.unitMappedCurrent)} of {num(result.current)} events have a full postcode</p></div></div>
+          <div className="hm-card-head"><div><h2>Concession density · street map</h2><p>Heat intensity from imported DNR counts · drag to move · scroll to zoom · click a hotspot for details · {num(result.unitMappedCurrent)} of {num(result.current)} events have a full postcode</p></div></div>
           <PostcodeLocationMap key={key} units={postcodes} selected={selectedPostcode} onSelect={setSelectedPostcode}/>
         </div>
         <div className="hm-card">
@@ -229,7 +229,7 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
           <li>{metric==="dnr"?"DNR is the default concession metric. Identifiable duplicate shipments are counted once; conflicting locations or dates are excluded.":"All negative feedback events are counted."} Records without a usable Tracking ID remain event counts. Conflicting shipment groups excluded: {result.conflictingShipments}. Unassigned stations are excluded.</li>
           <li>Counts are not delivery failure rates: parcel volumes per district are unavailable. Feedback is not proof of driver fault.</li>
           <li>No customer addresses or tracking IDs are shown. A postcode can cover multiple properties; postcode points are approximate, not verified delivery addresses. Street names are map context, not verified concession destinations.</li>
-          <li>{num(result.unmappedCurrent)} current events have a missing or invalid postcode and are not on the maps.</li>
+          <li>{num(result.unmappedCurrent)} current events have a missing or invalid postcode and are not on the maps. Only incidents assigned to permitted stations are included; weekly driver totals without delivery location cannot be mapped.</li>
           <li>District map: approximate historical reference coordinates from gibbs/uk-postcodes (CC0, archived 2018); outline Made with Natural Earth (1:110m, public domain). Not official district boundaries. Northern Ireland is not mapped by this dataset.</li>
           <li>Street map: Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Contains National Statistics data © Crown copyright and database right 2026. Street background: OS Open Roads. <a href="/geo/codepoint/licence.txt" target="_blank" rel="noreferrer">Reference licence</a>.</li>
         </ul>
