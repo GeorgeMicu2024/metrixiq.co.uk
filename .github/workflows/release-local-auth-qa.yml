@@ -1,7 +1,7 @@
 name: Release local authenticated QA
 on:
   push:
-    branches: [release/metrixiq-v2, release/metrixiq-v2.1, feature/delivery-heatmap, design/sidebar-simplified, release/concessions-heatmap, feature/street-level-concessions, fix/heatmap-street-first, feature/concession-density-map]
+    branches: [release/metrixiq-v2, release/metrixiq-v2.1, feature/delivery-heatmap, design/sidebar-simplified, release/concessions-heatmap, feature/street-level-concessions, fix/heatmap-street-first, feature/concession-density-map, fix/heatmap-touch-pinch]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,14 +11,14 @@ concurrency:
   cancel-in-progress: true
 jobs:
   local-auth:
-    if: github.ref == 'refs/heads/release/metrixiq-v2' || github.ref == 'refs/heads/release/metrixiq-v2.1' || github.ref == 'refs/heads/feature/delivery-heatmap' || github.ref == 'refs/heads/design/sidebar-simplified' || github.ref == 'refs/heads/release/concessions-heatmap' || (github.ref == 'refs/heads/feature/street-level-concessions' || (github.ref == 'refs/heads/fix/heatmap-street-first' || github.ref == 'refs/heads/feature/concession-density-map'))
+    if: github.ref == 'refs/heads/release/metrixiq-v2' || github.ref == 'refs/heads/release/metrixiq-v2.1' || github.ref == 'refs/heads/feature/delivery-heatmap' || github.ref == 'refs/heads/design/sidebar-simplified' || github.ref == 'refs/heads/release/concessions-heatmap' || (github.ref == 'refs/heads/feature/street-level-concessions' || (github.ref == 'refs/heads/fix/heatmap-street-first' || (github.ref == 'refs/heads/feature/concession-density-map' || github.ref == 'refs/heads/fix/heatmap-touch-pinch')))
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
       METRIXIQ_QA_DISPOSABLE_LOCAL: "yes"
       NEXT_TELEMETRY_DISABLED: "1"
-      METRIXIQ_QA_CONCESSIONS: ${{ (github.ref == 'refs/heads/feature/delivery-heatmap' || github.ref == 'refs/heads/release/concessions-heatmap' || (github.ref == 'refs/heads/feature/street-level-concessions' || (github.ref == 'refs/heads/fix/heatmap-street-first' || github.ref == 'refs/heads/feature/concession-density-map'))) && 'yes' || 'no' }}
-      METRIXIQ_QA_POSTCODE_MAP: ${{ (github.ref == 'refs/heads/feature/street-level-concessions' || (github.ref == 'refs/heads/fix/heatmap-street-first' || github.ref == 'refs/heads/feature/concession-density-map')) && 'yes' || 'no' }}
+      METRIXIQ_QA_CONCESSIONS: ${{ (github.ref == 'refs/heads/feature/delivery-heatmap' || github.ref == 'refs/heads/release/concessions-heatmap' || (github.ref == 'refs/heads/feature/street-level-concessions' || (github.ref == 'refs/heads/fix/heatmap-street-first' || (github.ref == 'refs/heads/feature/concession-density-map' || github.ref == 'refs/heads/fix/heatmap-touch-pinch')))) && 'yes' || 'no' }}
+      METRIXIQ_QA_POSTCODE_MAP: ${{ (github.ref == 'refs/heads/feature/street-level-concessions' || (github.ref == 'refs/heads/fix/heatmap-street-first' || (github.ref == 'refs/heads/feature/concession-density-map' || github.ref == 'refs/heads/fix/heatmap-touch-pinch'))) && 'yes' || 'no' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,7 +56,7 @@ jobs:
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: npx playwright install --with-deps chromium
       - name: Download independently validated public street reference for release QA
-        if: (github.ref == 'refs/heads/feature/street-level-concessions' || (github.ref == 'refs/heads/fix/heatmap-street-first' || github.ref == 'refs/heads/feature/concession-density-map'))
+        if: (github.ref == 'refs/heads/feature/street-level-concessions' || (github.ref == 'refs/heads/fix/heatmap-street-first' || (github.ref == 'refs/heads/feature/concession-density-map' || github.ref == 'refs/heads/fix/heatmap-touch-pinch')))
         uses: actions/download-artifact@v4
         with:
           name: street-reference-national
@@ -64,7 +64,7 @@ jobs:
           run-id: 47176725531
           github-token: ${{ github.token }}
       - name: Set public road fixture path
-        if: (github.ref == 'refs/heads/feature/street-level-concessions' || (github.ref == 'refs/heads/fix/heatmap-street-first' || github.ref == 'refs/heads/feature/concession-density-map'))
+        if: (github.ref == 'refs/heads/feature/street-level-concessions' || (github.ref == 'refs/heads/fix/heatmap-street-first' || (github.ref == 'refs/heads/feature/concession-density-map' || github.ref == 'refs/heads/fix/heatmap-touch-pinch')))
         run: echo "METRIXIQ_QA_PUBLIC_ROAD_TILE=$RUNNER_TEMP/street-reference-qa/42-43.json.gz" >> "$GITHUB_ENV"
       - name: Run local authenticated QA with temporary accounts
         run: node scripts/release-local-fixtures.mjs

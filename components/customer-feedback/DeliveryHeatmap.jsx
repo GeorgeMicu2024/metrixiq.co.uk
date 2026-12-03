@@ -178,7 +178,7 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
 
       {detailed&&<section className="hm-main" aria-label="Street-level concession map" data-export-exclude="true">
         <div className="hm-card">
-          <div className="hm-card-head"><div><h2>Concession density · street map</h2><p>Heat intensity from imported DNR counts · drag to move · scroll to zoom · click a hotspot for details · {num(result.unitMappedCurrent)} of {num(result.current)} events have a full postcode</p></div></div>
+          <div className="hm-card-head"><div><h2>Concession density · street map</h2><p>Heat intensity from imported DNR counts · drag to move · pinch or scroll to zoom · tap a hotspot for details · {num(result.unitMappedCurrent)} of {num(result.current)} events have a full postcode</p></div></div>
           <PostcodeLocationMap key={key} units={postcodes} selected={selectedPostcode} onSelect={setSelectedPostcode}/>
         </div>
         <div className="hm-card">
