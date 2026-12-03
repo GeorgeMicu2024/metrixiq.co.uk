@@ -1,9 +1,9 @@
 export const NAV_GROUPS = [
   // Frequently used pages stay visible; the remaining sections start collapsed.
-  { label: "QUICK ACCESS", items: [["dashboard", "Home"], ["daily-dispatch", "Daily Dispatch"], ["check-lor", "CHECK LOR"], ["ndnr", "NDNR"], ["check-mentor", "CHECK eMentor"], ["site-scorecards", "Site Scorecards"], ["driver-scorecards", "Driver Scorecards"], ["performance", "Driver Feedback"], ["intelligence", "AI Analyst"]] },
-  { label: "QUALITY & COMPLIANCE", items: [["iadc", "IADC"], ["pod", "POD"], ["dls4-pod-yesterday", "POD Yesterday"], ["dcr-yesterday", "DCR Yesterday"], ["dcr", "DCR"], ["cc", "Customer Compliance"], ["cdf", "CDF Feedback"], ["mentor", "Mentor"], ["concessions", "Concessions"], ["daily-concessions", "Daily Concessions"]] },
+  { label: "QUICK ACCESS", items: [["dashboard", "Home"], ["daily-dispatch", "Daily Dispatch"], ["site-scorecards", "Site Scorecards"], ["driver-scorecards", "Driver Scorecards"], ["intelligence", "AI Analyst"]] },
+  { label: "QUALITY & COMPLIANCE", items: [["check-lor", "CHECK LOR"], ["ndnr", "NDNR"], ["check-mentor", "CHECK eMentor"], ["iadc", "IADC"], ["pod", "POD"], ["dls4-pod-yesterday", "POD Yesterday"], ["dcr-yesterday", "DCR Yesterday"], ["dcr", "DCR"], ["cc", "Customer Compliance"], ["cdf", "CDF Feedback"], ["mentor", "Mentor"], ["concessions", "Concessions"], ["daily-concessions", "Daily Concessions"]] },
   { label: "OPERATIONS & MESSAGES", items: [["command-center", "Command Center"], ["evidence", "Evidence & Incidents"], ["coaching", "Driver Coaching"], ["manager-chat", "Manager Chat"], ["notifications", "Notifications"]] },
-  { label: "PEOPLE & FEEDBACK", items: [["driver-master", "Driver Master"], ["drivers", "Drivers"], ["team", "Team & Access"]] },
+  { label: "PEOPLE & FEEDBACK", items: [["performance", "Driver Feedback"], ["driver-master", "Driver Master"], ["drivers", "Drivers"], ["team", "Team & Access"]] },
   { label: "AI & REPORTS", items: [["ai-lab", "AI Lab"], ["simulator", "What-if Simulator"], ["management-views", "Management Views"], ["reports", "Report Builder"]] },
   { label: "DATA & TOOLS", items: [["imports", "Import Center"], ["data-quality", "Data Quality"], ["audit", "Audit Center"], ["integrations", "Integration Hub"], ["reliability", "Reliability Center"], ["developer-platform", "Integration & API"]] },
   { label: "ADMINISTRATION", items: [["portfolio", "Enterprise Portfolio"], ["enterprise-settings", "Enterprise Settings"], ["billing", "Plans & Billing"], ["settings", "Settings"], ["admin", "Super Admin"]] },
