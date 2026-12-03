@@ -32,3 +32,10 @@ test("Smart Import separates detailed evidence from ordinary queue without leaki
  assert.deepEqual(result.errors.map(f=>f.name),["foreign.csv","invalid.csv"]);
  assert.equal(result.routed[0].rows.length,1);
 });
+
+test("Smart Import uses a working extension gate before evidence routing",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const source=await readFile(new URL("../components/imports/ImportCenterV2.jsx",import.meta.url),"utf8");
+ assert.ok(source.includes(String.raw`/\.(csv|xlsx)$/i`));
+ assert.ok(!source.includes(String.raw`/\\.(csv|xlsx)$/i`));
+});
