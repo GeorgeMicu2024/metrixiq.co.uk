@@ -54,6 +54,10 @@ for(const role of ["MANAGER","VIEWER","ADMIN"]){
   env["QA_"+role+"_ORGANIZATION_ID"]=org.data.id;
 }
 console.log("PASS disposable local manager, viewer and platform admin fixtures provisioned");
+if(env.METRIXIQ_QA_CONCESSIONS==="yes"){
+  const {runConcessionEvidenceQa}=await import("./concession-evidence-local-qa.mjs");
+  await runConcessionEvidenceQa({admin,env,url,publicKey});
+}
 execFileSync("npm",["run","build"],{env,stdio:"inherit"});
 const server=spawn("npm",["run","start","--","--hostname","127.0.0.1","--port","3000"],{env,stdio:"inherit",detached:true});
 try{

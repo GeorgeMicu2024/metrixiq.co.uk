@@ -132,6 +132,66 @@ try {
             assert.equal(permissions.data.view_scorecards,true,"Manager fixture must have scorecard permission");
             assert.equal(permissions.data.view_reports,true,"Manager fixture must have report permission");
             assert.equal(permissions.data.view_billing,true,"Manager fixture must have billing permission");
+            if(local&&process.env.METRIXIQ_QA_CONCESSIONS==="yes"){
+              await page.goto(origin+"/app?view=cdf");
+              const main=page.locator("main[data-mx-module='cdf']");
+              await main.waitFor({timeout:30000});
+              const station=page.getByRole("combobox",{name:"Filter workspace by site",exact:true});
+              await station.locator("option[value='DLS4']").waitFor({state:"attached",timeout:30000});
+              await station.selectOption("DLS4");
+              await main.getByRole("button",{name:"Delivery Heatmap",exact:true}).click();
+              await main.getByLabel("Heatmap report end",{exact:true}).fill("2026-12-03");
+              await main.getByRole("button",{name:"LS12 geographic hotspot: 2 events",exact:true}).waitFor({timeout:30000});
+              await main.getByRole("button",{name:"LS12 geographic hotspot: 2 events",exact:true}).click();
+              await main.getByRole("button",{name:"Zoom in on heatmap",exact:true}).click();
+              assert.equal(await main.getByRole("button",{name:"YO21 geographic hotspot: 2 events",exact:true}).count(),0,"Heatmap must not mix stations");
+              await main.getByRole("button",{name:"Reset map",exact:true}).click();
+              const imagePromise=page.waitForEvent("download");
+              await main.getByRole("button",{name:"Save Image",exact:true}).click();
+              const image=await imagePromise;
+              assert.match(image.suggestedFilename(),/MetrixIQ-Delivery-Heatmap-DLS4-2026-12-03\.png$/);
+              const png=await readFile(await image.path());
+              assert.equal(png.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
+              await main.getByRole("button",{name:"Concession Intelligence",exact:true}).click();
+              await main.getByLabel("Concession report end",{exact:true}).fill("2026-12-03");
+              await main.getByRole("heading",{name:"Destination evidence import",exact:true}).waitFor({timeout:30000});
+              const existing=viewport.width===1440?0:2;
+              await main.getByText(existing+" saved references matched to current shipment evidence.",{exact:true}).waitFor({timeout:30000});
+              await main.getByLabel("Import destination evidence",{exact:true}).setInputFiles({name:"synthetic-evidence.csv",mimeType:"text/csv",buffer:Buffer.from("Shipment ID,Delivery Station,Delivery Postcode,Destination Reference\nUKQAEVID000003,DLS4,LS12 1AB,DEST-QA-LEEDS\nUKQAEVID000004,DLS4,LS12 1AB,DEST-QA-LEEDS\n")});
+              await main.getByText("synthetic-evidence.csv · 2 rows loaded",{exact:true}).waitFor();
+              await main.getByRole("checkbox",{name:/I have verified the source is authorised/}).check();
+              const save=main.getByRole("button",{name:"Save verified references",exact:true});
+              if(existing===0){
+                assert.equal(await save.isDisabled(),true,"Explicit confirmation required");
+                await main.getByRole("checkbox",{name:/I confirm these identifiers are opaque/}).check();
+                await save.click();
+                await main.getByText("2 references saved.",{exact:true}).waitFor({timeout:30000});
+              }else{
+                assert.equal(await save.isDisabled(),true,"Duplicate reimport must not enable save");
+                await main.getByText(/0 eligible new references · 2 already saved/).waitFor();
+              }
+              await page.reload();
+              await main.getByRole("button",{name:"Concession Intelligence",exact:true}).click();
+              await main.getByLabel("Concession report end",{exact:true}).fill("2026-12-03");
+              await main.getByText("2 saved references matched to current shipment evidence.",{exact:true}).waitFor({timeout:30000});
+              await main.getByLabel("Investigation destination",{exact:true}).selectOption("DEST-QA-LEEDS");
+              await main.getByLabel("Reviewed investigation evidence",{exact:true}).fill("Synthetic POD review completed.");
+              await main.getByLabel("Investigation requested review",{exact:true}).fill("Review the two synthetic DNR records.");
+              const exportButton=main.getByRole("button",{name:"Export investigation TXT",exact:true});
+              assert.equal(await exportButton.isDisabled(),true);
+              await main.getByRole("checkbox",{name:/I reviewed the evidence, destination match/}).check();
+              const draft=main.getByLabel("Investigation draft preview",{exact:true});
+              assert.match(await draft.inputValue(),/Distinct shipments: 2/);
+              assert.doesNotMatch(await draft.inputValue(),/LS12 1AB|DEST-QA-LEEDS|UKQAEVID000001/);
+              const txtPromise=page.waitForEvent("download");
+              await exportButton.click();
+              const txt=await txtPromise;
+              assert.match(await readFile(await txt.path(),"utf8"),/UKQAEVID000003/);
+              const size=await page.evaluate(()=>({w:innerWidth,d:document.documentElement.scrollWidth}));
+              assert.ok(size.d<=size.w+2,"Concession intelligence must not overflow");
+              await station.selectOption("all");
+              console.log("PASS geographic heatmap, PNG export, evidence aliases, reference persistence and neutral investigation TXT "+viewport.width+"px");
+            }
             for(const id of ["imports","site-scorecards","driver-scorecards","performance","evidence","intelligence","billing","reports"]){
               await page.goto(origin+"/app?view="+id);
               await page.locator("main[data-mx-module='"+id+"']").waitFor({timeout:30000});
