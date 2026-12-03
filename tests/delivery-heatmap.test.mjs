@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {postcodeDistrict,heatmapWindows,buildDeliveryHeatmap,fetchDeliveryHeatmapEvents} from "../lib/analytics/deliveryHeatmap.js";
+
+test("normalises outward codes without returning full postcodes",()=>{
+  for(const [input,expected] of [["yo21 1ab","YO21"],["LS123AB","LS12"],["SW1A 1AA","SW1A"],["EC1A","EC1A"],["GIR 0AA","GIR"],["  dl 10  ","DL10"],["invalid",null],["YO21 1A",null],[null,null],["LS12 3AB 4CD",null]])assert.equal(postcodeDistrict(input),expected,input);
+});
+test("uses adjacent equal-length date windows across year boundaries",()=>{
+  assert.deepEqual(heatmapWindows("2027-01-10",4),{start:"2026-12-14",end:"2027-01-10",previousStart:"2026-11-16",previousEnd:"2026-12-13"});
+  assert.throws(()=>heatmapWindows("2026-02-30",4));
+  assert.throws(()=>heatmapWindows("2026-12-03",5));
+});
+const row=(id,overrides={})=>({id,organization_id:"org-a",site:"DZM1",feedback_date:"2026-11-28",postal_code:"YO21 1AB",dnr_concession:true,...overrides});
+test("aggregates only authorised rows, distinct events and matching dates",()=>{
+  const rows=[row("a"),row("a"),row("b",{postal_code:"YO21 2CD",dnr_concession:false}),row("c",{feedback_date:"2026-11-01"}),row("d",{postal_code:null}),row("e",{site:"DLS4"}),row("f",{organization_id:"org-b"}),row("g",{site:null}),row("h",{feedback_date:"2026-12-04"}),row("i",{feedback_date:"2026-09-01"})];
+  const scope={organizationId:"org-a",allowedSites:["DZM1"],site:"all",end:"2026-12-03",weeks:4};
+  const result=buildDeliveryHeatmap(rows,scope);
+  assert.equal(result.current,3);assert.equal(result.previous,1);assert.equal(result.unmappedCurrent,1);
+  assert.deepEqual(result.districts,[{district:"YO21",current:2,previous:1,change:1}]);
+  assert.equal(buildDeliveryHeatmap(rows,{...scope,metric:"dnr"}).current,2);
+  assert.ok(!JSON.stringify(result).includes("YO21 1AB"));
+  assert.equal(buildDeliveryHeatmap(rows,{...scope,site:"DLS4"}).current,0);
+});
+test("loads all pages with organisation, dates and site restrictions",async()=>{
+  const calls=[];
+  const mock={from(table){assert.equal(table,"feedback_events");const q={select(value){calls.push(["select",value]);return q;},eq(k,v){calls.push(["eq",k,v]);return q;},gte(k,v){calls.push(["gte",k,v]);return q;},lte(k,v){calls.push(["lte",k,v]);return q;},in(k,v){calls.push(["in",k,v]);return q;},order(k){calls.push(["order",k]);return q;},async range(start,end){calls.push(["range",start,end]);return {data:Array.from({length:start===0?500:2},(_,i)=>row(String(start+i))),error:null};}};return q;}};
+  const result=await fetchDeliveryHeatmapEvents(mock,{organizationId:"org-a",allowedSites:["DZM1"],end:"2026-12-03",weeks:4});
+  assert.equal(result.length,502);
+  assert.deepEqual(calls.filter(c=>c[0]==="range"),[["range",0,499],["range",500,999]]);
+  assert.equal(calls.filter(c=>c[0]==="eq"&&c[1]==="organization_id"&&c[2]==="org-a").length,2);
+  assert.equal(calls.filter(c=>c[0]==="in"&&c[1]==="site"&&c[2][0]==="DZM1").length,2);
+  await assert.rejects(fetchDeliveryHeatmapEvents(mock,{organizationId:"org-a",site:"DLS4",allowedSites:["DZM1"],end:"2026-12-03"}),/outside/);
+});
