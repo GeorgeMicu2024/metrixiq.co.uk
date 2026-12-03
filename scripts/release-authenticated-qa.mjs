@@ -244,7 +244,7 @@ try {
                 const option=period.locator("option").filter({hasText:station+" · W47 · 2026"});
                 await option.waitFor({state:"attached",timeout:30000});
                 await period.selectOption(await option.getAttribute("value"));
-                await main.getByLabel("Message language",{exact:true}).selectOption("ro");
+                await main.getByRole("combobox",{name:"Message language",exact:true}).selectOption("ro");
                 const draft=main.getByLabel("Edit individual feedback message",{exact:true});
                 assert.match(await draft.inputValue(),/Salut, Synthetic/);
                 assert.match(await draft.inputValue(),new RegExp("W47 2026 · "+station));
@@ -253,7 +253,7 @@ try {
                 assert.equal(await link.getAttribute("href"),"https://wa.me/?text="+encodeURIComponent("Synthetic individual draft for QA"));
                 await main.getByRole("button",{name:"Reset text",exact:true}).click();
                 assert.match(await draft.inputValue(),/Salut, Synthetic/);
-                await main.getByLabel("Message language",{exact:true}).selectOption("en");
+                await main.getByRole("combobox",{name:"Message language",exact:true}).selectOption("en");
                 assert.match(await draft.inputValue(),/Hi Synthetic/);
                 await main.getByText("Team message · "+station+" · W47 2026",{exact:true}).click();
                 const team=main.getByLabel("Edit team message",{exact:true});
