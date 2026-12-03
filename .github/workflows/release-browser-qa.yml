@@ -55,6 +55,9 @@ jobs:
           done
           node scripts/release-performance.mjs
           node scripts/sidebar-browser-qa.mjs
+          if [ "${GITHUB_HEAD_REF:-}" = "design/homepage-desktop-scale" ]; then
+            node scripts/homepage-scale-qa.mjs
+          fi
           # The pixel differential is specific to the 2.0 release. The measured
           # performance budget above remains mandatory for every main PR/push.
           if [ "$GITHUB_REF" = "refs/heads/release/metrixiq-v2" ] || [ "${GITHUB_HEAD_REF:-}" = "release/metrixiq-v2" ]; then
