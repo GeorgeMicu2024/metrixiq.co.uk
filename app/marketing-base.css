@@ -621,3 +621,75 @@
 .mk-qa-resources{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:24px var(--mk-page-gutter,5%);background:#f3f7fa;border-block:1px solid #dfe8f0;color:#10243d}
 .mk-qa-resources span{font-size:10px;font-weight:800;letter-spacing:.08em;color:#007d83}.mk-qa-resources h2{font-size:clamp(20px,2vw,26px);margin:5px 0}.mk-qa-resources p{font-size:13px;margin:0;color:#536b80}.mk-qa-resources a{color:#007078;font-weight:750;white-space:nowrap;font-size:13px;padding:10px 0}.mk-actions .mk-how-link{font-size:12px;align-self:center;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:760px){.mk-qa-resources{flex-direction:column;align-items:flex-start;gap:8px;padding:18px}.mk-actions{flex-wrap:wrap}.mk-actions .mk-how-link{flex-basis:100%;padding:4px 0}}
+
+
+/* Homepage desktop readability: real responsive layout, not page zoom.
+   Keep the established palette, mobile layout and authenticated app untouched. */
+@media (min-width:1101px){
+  .mk-home{--mk-page-gutter:max(4vw,calc((100vw - 1600px)/2))}
+  .mk-home .mk-header{height:80px!important;gap:clamp(18px,2vw,34px)!important}
+  .mk-home .mk-header nav{font-size:14px!important;gap:clamp(12px,1.6vw,26px)!important}
+  .mk-home .mk-header>div{font-size:14px!important;gap:16px!important}
+  .mk-home .mk-header .mk-get{min-height:46px!important;padding:0 18px!important}
+  .mk-home .mk-hero{min-height:clamp(460px,35vw,640px)!important;padding:36px var(--mk-page-gutter)!important;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)!important;gap:clamp(24px,2.5vw,44px)!important;align-items:center!important}
+  .mk-home .mk-hero-copy{align-self:center!important;min-width:0;max-width:650px!important;margin:0!important}
+  .mk-home .mk-hero-copy>span{font-size:12px!important}
+  .mk-home .mk-hero h1{font-size:clamp(46px,4vw,74px)!important;line-height:1.04!important;max-width:680px!important;margin:14px 0 18px!important}
+  .mk-home .mk-hero-copy>p{font-size:clamp(16px,1.15vw,19px)!important;line-height:1.6!important;max-width:640px!important}
+  .mk-home .mk-actions{flex-wrap:wrap;gap:10px!important;margin-top:24px!important}
+  .mk-home .mk-actions>a{min-height:48px!important;height:auto!important;padding:12px 17px!important;font-size:14px!important}
+  .mk-home .mk-trial-benefits{display:flex!important;flex-wrap:wrap;gap:8px 16px!important;margin-top:19px!important}
+  .mk-home .mk-trial-benefits b{font-size:12px!important;white-space:normal!important}
+  .mk-home .mk-hero-product-preview{align-self:center!important;min-width:0;max-width:880px!important}
+  .mk-home .mk-hero-product-preview .mk-live-preview{height:auto!important;min-height:clamp(350px,26vw,470px)!important;grid-template-columns:clamp(92px,8vw,142px) minmax(0,1fr)!important}
+  .mk-home .mk-hero-product-preview .mk-live-heading h3{font-size:clamp(16px,1.3vw,22px)!important}
+  .mk-home .mk-hero-product-preview .mk-live-kpis article{min-width:0;min-height:62px!important;gap:4px}
+  .mk-home .mk-hero-product-preview .mk-live-kpis article>i{display:none}
+  .mk-home .mk-hero-product-preview .mk-live-kpis small,.mk-home .mk-hero-product-preview .mk-live-kpis em{font-size:8px;overflow-wrap:anywhere}
+  .mk-home .mk-hero-product-preview .mk-live-kpis strong{font-size:clamp(14px,1.05vw,19px)}
+  .mk-home .mk-hero-product-preview .mk-live-grid>article{min-height:170px!important}
+  .mk-home .mk-network-strip{min-height:82px!important;grid-template-columns:160px minmax(0,1fr) 150px!important;gap:12px!important}
+  .mk-home .mk-network-logos{min-width:0}
+  .mk-home .mk-home-pricing{padding:30px 0 28px!important}
+  .mk-home .mk-home-pricing-head,.mk-home .mk-home-plan-grid,.mk-home .mk-home-activation,.mk-home .mk-home-trust-row{width:calc(100% - 2 * var(--mk-page-gutter))!important;max-width:1600px!important}
+  .mk-home .mk-home-pricing-head{min-height:0!important;gap:20px;flex-wrap:wrap;margin-bottom:26px!important}
+  .mk-home .mk-home-pricing-head>div:first-child{padding-left:0!important;text-align:left!important;min-width:min(100%,480px)}
+  .mk-home .mk-home-pricing-head h2{font-size:clamp(30px,2.4vw,42px)!important;margin-bottom:8px!important}
+  .mk-home .mk-home-pricing-head p{font-size:14px!important;line-height:1.55;max-width:900px}
+  .mk-home .mk-home-pricing-controls{min-width:0!important;flex-wrap:wrap}
+  .mk-home .mk-home-cycle button{padding:9px 15px!important;font-size:12px!important}
+  .mk-home .mk-home-save{font-size:11px!important}
+  .mk-home .mk-home-plan-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px!important}
+  .mk-home .mk-home-plan-grid article{min-width:0;min-height:315px!important;padding:20px 18px!important;border-radius:14px!important}
+  .mk-home .mk-home-plan-title>div{min-width:0}
+  .mk-home .mk-home-plan-title h3{font-size:20px!important}
+  .mk-home .mk-home-plan-title p{font-size:12px!important;overflow-wrap:anywhere}
+  .mk-home .mk-home-plan-price{margin:18px 0 14px!important;flex-wrap:wrap}
+  .mk-home .mk-home-plan-price strong{font-size:36px!important}
+  .mk-home .mk-home-plan-price span{font-size:12px!important}
+  .mk-home .mk-home-plan-grid ul{gap:9px!important;margin-bottom:18px!important}
+  .mk-home .mk-home-plan-grid li{font-size:14px!important;line-height:1.45;align-items:flex-start}
+  .mk-home .mk-home-plan-grid li b{margin-top:3px}
+  .mk-home .mk-home-plan-grid article>a{min-height:46px!important;font-size:13px!important;text-align:center}
+  .mk-home .mk-home-popular{top:-10px!important;font-size:9px!important}
+  .mk-home .mk-home-activation{min-height:76px!important;margin-top:16px!important;padding:12px 16px!important}
+  .mk-home .mk-home-activation-intro b{font-size:15px!important}
+  .mk-home .mk-home-activation-intro span,.mk-home .mk-home-step small{font-size:11px!important}
+  .mk-home .mk-home-step b{font-size:12px!important}
+  .mk-home .mk-home-trust-row{margin-top:12px!important}
+  .mk-home .mk-home-trust-row>span{min-height:60px!important;padding:8px 12px!important}
+  .mk-home .mk-home-trust-row b{font-size:12px!important}
+  .mk-home .mk-home-trust-row small{font-size:11px!important}
+  .mk-home .mk-product-compact .mk-product-copy h2{font-size:clamp(36px,3vw,50px)!important}
+  .mk-home .mk-product-compact .mk-product-copy p{font-size:16px!important}
+  .mk-home .mk-product-points-six span{font-size:12px}
+  .mk-home .mk-flow-compact .mk-flow-grid h3,.mk-home .mk-solutions-compact .mk-solution-links-grid b{font-size:18px!important}
+  .mk-home .mk-flow-compact .mk-flow-grid p,.mk-home .mk-solutions-compact .mk-solution-links-grid p,.mk-home .mk-faq-compact .mk-faq-grid p,.mk-home .mk-faq-compact .mk-faq-grid summary{font-size:14px!important}
+  .mk-home .mk-public-footer p,.mk-home .mk-public-footer nav{font-size:12px!important}
+}
+@media (min-width:1101px) and (max-width:1280px){
+  .mk-home .mk-header nav{gap:12px!important;font-size:12px!important}
+  .mk-home .mk-home-plan-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mk-home .mk-network-strip{grid-template-columns:150px minmax(0,1fr)!important}
+  .mk-home .mk-network-callout{display:none!important}
+}
