@@ -1,0 +1,8 @@
+# Street-level concessions map — phased release
+
+- Source: OS Code-Point Open, https://www.ordnancesurvey.co.uk/products/code-point-open — public postcode unit coordinates and quality indicator, not exact delivery locations.
+- Basemap candidate: OS Open Zoomstack, https://www.ordnancesurvey.co.uk/products/os-open-zoomstack — street-level open vector map. Validate data license, attribution, current release, archive checksums, hosting size and costs before deployment.
+- Serve public geographic reference data from infrastructure controlled by MetrixIQ. Never submit customer addresses, shipment IDs, or concession-linked postcodes to third-party geocoders or tile services. Do not put real concession postcode lists in GitHub.
+- Retain district fallback where postcode unit is unavailable. Do not infer streets from nearest road as verified delivery addresses. Mark postcode centroids as approximate and distinguish verified destination evidence from geographic estimates.
+- Phase 1: server-side DNR filter, cancellable fetch, bounded load, retry. No schema changes. Phase 2: validated public reference data ingestion, full postcode grouping and local map with existing tenant/site permissions. Phase 3: authorized manager-reviewed street/address evidence with existing verified source match and retention controls. No automatic customer fraud labels.
+- Release gates: synthetic cross-tenant/site and role tests, full postcode coverage, missing/invalid postcode, duplicate conflicts, timeout/retry, mobile/desktop, export and no external requests containing operational data. Production only after QA.

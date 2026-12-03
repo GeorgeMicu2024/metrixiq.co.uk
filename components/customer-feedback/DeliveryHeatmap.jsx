@@ -23,22 +23,31 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
   const [weeks,setWeeks]=useState(4);
   const [metric,setMetric]=useState("dnr");
   const [search,setSearch]=useState("");
+  const [retry,setRetry]=useState(0);
   const [state,setState]=useState({key:"",loading:true,error:"",rows:[]});
   const [exporting,setExporting]=useState(false);
   const [exportError,setExportError]=useState("");
   const exportRef=useRef(null);
   const scopeKey=allowedSites.slice().sort().join(",");
-  const key=JSON.stringify([organizationId,siteFilter,scopeKey,end,weeks]);
+  const key=JSON.stringify([organizationId,siteFilter,scopeKey,end,weeks,metric,retry]);
   const window=useMemo(()=>{try{return heatmapWindows(end,weeks);}catch{return null;}},[end,weeks]);
   useEffect(()=>{
-    let active=true;
     if(!window||!organizationId)return;
+    let active=true;
+    const controller=new AbortController();
     setState({key,loading:true,error:"",rows:[]});
-    fetchDeliveryHeatmapEvents(getSupabaseBrowserClient(),{organizationId,site:siteFilter,allowedSites:scopeKey?scopeKey.split(","):[],end,weeks})
+    const timeout=setTimeout(()=>{
+      if(!active)return;
+      active=false;
+      controller.abort();
+      setState({key,loading:false,error:"Feedback took too long. Retry or select a shorter period or one station.",rows:[]});
+    },15000);
+    fetchDeliveryHeatmapEvents(getSupabaseBrowserClient(),{organizationId,site:siteFilter,allowedSites:scopeKey?scopeKey.split(","):[],end,weeks,metric,signal:controller.signal})
       .then(rows=>{if(active)setState({key,loading:false,error:"",rows});})
-      .catch(error=>{if(active)setState({key,loading:false,error:error?.message||"Feedback could not be loaded.",rows:[]});});
-    return()=>{active=false;};
-  },[organizationId,siteFilter,scopeKey,end,weeks,key,window]);
+      .catch(error=>{if(active)setState({key,loading:false,error:error?.message||"Feedback could not be loaded.",rows:[]});})
+      .finally(()=>clearTimeout(timeout));
+    return()=>{active=false;clearTimeout(timeout);controller.abort();};
+  },[organizationId,siteFilter,scopeKey,end,weeks,key,window,metric]);
   const result=useMemo(()=>state.key===key&&!state.loading&&!state.error&&window?buildDeliveryHeatmap(state.rows,{organizationId,site:siteFilter,allowedSites:scopeKey?scopeKey.split(","):[],end,weeks,metric}):null,[state,key,window,organizationId,siteFilter,scopeKey,end,weeks,metric]);
   const visible=result?.districts.filter(d=>d.district.includes(search.trim().toUpperCase()))||[];
   const max=Math.max(1,...(result?.districts||[]).map(d=>d.current));
@@ -75,7 +84,7 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
       {exportError&&<p role="alert">{exportError}</p>}
     </section>
     {window&&(state.key!==key||state.loading)&&<section className="panel" style={panelStyle} role="status">Loading postcode feedback…</section>}
-    {state.key===key&&state.error&&<section className="panel" style={panelStyle} role="alert">{state.error}</section>}
+    {state.key===key&&state.error&&<section className="panel" style={panelStyle} role="alert"><p>{state.error}</p><button className="btn" onClick={()=>setRetry(n=>n+1)}>Retry</button></section>}
     {result&&<div ref={exportRef} style={{background:"#fff",color:"#183747",padding:8,minWidth:0}}>
       <div style={{padding:"10px 6px"}}><b>METRIXIQ · {site} · {metricLabel}</b><div style={{fontSize:12}}>{result.windows.start} – {result.windows.end} compared with {result.windows.previousStart} – {result.windows.previousEnd}</div></div>
       <section className="ops-kpi-strip">

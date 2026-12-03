@@ -39,3 +39,11 @@ test("DNR heatmap deduplicates identifiable parcels and excludes conflicting loc
   assert.equal(r.conflictingShipments,1);
   assert.equal(r.districts[0].district,"YO21");
 });
+
+test("DNR fetch filters server-side, propagates cancellation and retains station scope",async()=>{
+  const filters=[];const controller=new AbortController();
+  const mock={from(){const q={select(){return q;},eq(k,v){filters.push([k,v]);return q;},gte(){return q;},lte(){return q;},abortSignal(s){assert.equal(s,controller.signal);return q;},order(){return q;},async range(){return {data:[],error:null};}};return q;}};
+  await fetchDeliveryHeatmapEvents(mock,{organizationId:"org-a",site:"DZM1",end:"2026-12-03",metric:"dnr",signal:controller.signal});
+  assert.deepEqual(filters,[["organization_id","org-a"],["dnr_concession",true],["site","DZM1"]]);
+  await assert.rejects(fetchDeliveryHeatmapEvents(mock,{organizationId:"org-a",end:"2026-12-03",metric:"invalid"}),/Invalid feedback metric/);
+});
