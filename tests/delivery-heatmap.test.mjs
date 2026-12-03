@@ -61,3 +61,15 @@ test("conflicting full postcodes within a district are excluded, not assigned ar
  const r=buildDeliveryHeatmap(rows,{organizationId:"org-a",end:"2026-12-03",metric:"dnr",includePostcodes:true});
  assert.equal(r.current,0);assert.equal(r.conflictingShipments,1);assert.deepEqual(r.postcodeUnits,[]);
 });
+
+test("calendar presets use complete UK calendar weeks/months and support all time",()=>{
+  assert.deepEqual(heatmapWindows("2026-12-03",4,"lastWeek"),{start:"2026-11-23",end:"2026-11-29",previousStart:"2026-11-16",previousEnd:"2026-11-22"});
+  assert.deepEqual(heatmapWindows("2026-12-03",4,"lastMonth"),{start:"2026-11-01",end:"2026-11-30",previousStart:"2026-10-02",previousEnd:"2026-10-31"});
+  assert.equal(heatmapWindows("2024-03-03",4,"lastMonth").end,"2024-02-29");
+  assert.equal(heatmapWindows("2026-12-03",4,"thisYear").start,"2026-01-01");
+  assert.equal(heatmapWindows("2026-12-03",4,"lastYear").end,"2025-12-31");
+  assert.equal(heatmapWindows("2026-12-03",4,"all").previousStart,null);
+  assert.throws(()=>heatmapWindows("2026-12-03",4,"custom","2026-12-04"));
+  const r=buildDeliveryHeatmap([row("old",{feedback_date:"2020-01-01"}),row("new"),row("foreign",{organization_id:"org-b"})],{organizationId:"org-a",end:"2026-12-03",period:"all"});
+  assert.equal(r.current,2);assert.equal(r.previous,0);
+});
