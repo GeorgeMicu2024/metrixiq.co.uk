@@ -36,7 +36,7 @@ const reportOnlyContentSecurityPolicy = [
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "media-src 'self' blob: data:",
-  "frame-src 'self'",
+  "frame-src 'self' https://www.youtube-nocookie.com",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",

@@ -1,0 +1,12 @@
+/* Demo button, customer quotes and product video (filled in lib/config/marketing.js) */
+.mk-closing-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.mk-closing-actions>a{flex:0 0 auto;border-radius:999px;padding:14px 22px;font-size:12px;font-weight:900;background:linear-gradient(135deg,#3478ff,#39c8f5);color:#fff}
+.mk-closing-actions>a.mk-closing-demo{background:transparent;border:1px solid rgba(255,255,255,.4)}
+.mk-testimonials{padding:44px 6%;background:#f6f9fb}
+.mk-testimonials-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:18px}
+.mk-testimonials-grid figure{margin:0;background:#fff;border:1px solid #dfe7ec;border-radius:14px;padding:20px}
+.mk-testimonials-grid blockquote{margin:0 0 14px;font-size:15px;line-height:1.5;color:#10263a}
+.mk-testimonials-grid figcaption b{display:block;font-size:13px}.mk-testimonials-grid figcaption small{color:#536b80;font-size:12px}
+.mk-video{max-width:860px;margin:28px auto 0;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#071421}
+.mk-video iframe{width:100%;height:100%;border:0;display:block}
+@media(max-width:760px){.mk-closing-actions{margin-top:20px}}

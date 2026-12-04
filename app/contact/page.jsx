@@ -2,6 +2,7 @@ import Link from "next/link";
 import PublicPageShell from "../../components/PublicPageShell";
 import StructuredData from "../../components/StructuredData";
 import TrackedPhoneLink from "../../components/TrackedPhoneLink";
+import { DEMO_BOOKING_URL } from "../../lib/config/marketing";
 import { buildPageMetadata, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_E164, PUBLIC_CONTACT_EMAIL, PUBLIC_LINKEDIN_URL, organizationSchema, SITE_URL } from "../../lib/seo/site";
 
 export const metadata = buildPageMetadata({
@@ -33,6 +34,19 @@ export default function ContactPage() {
     >
       <section>
         <h2>How can we help?</h2>
+        <div className="public-contact-option" id="demo">
+          <div>
+            <b>Book a 15-minute demo</b>
+            <span>We walk you through MetrixIQ using a real weekly DSP scorecard, and answer your questions.</span>
+          </div>
+          {/^https:\/\//.test(DEMO_BOOKING_URL) ? (
+            <a href={DEMO_BOOKING_URL} target="_blank" rel="noopener noreferrer">Pick a time →</a>
+          ) : PUBLIC_CONTACT_EMAIL ? (
+            <a href={`mailto:${PUBLIC_CONTACT_EMAIL}?subject=${encodeURIComponent("MetrixIQ demo request")}`}>Request a demo →</a>
+          ) : (
+            <TrackedPhoneLink phoneE164={CONTACT_PHONE_E164} display={CONTACT_PHONE_DISPLAY} location="contact_demo">Call to book →</TrackedPhoneLink>
+          )}
+        </div>
         <div className="public-contact-option">
           <div>
             <b>Product access and evaluation</b>
