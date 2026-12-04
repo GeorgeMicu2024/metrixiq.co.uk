@@ -166,7 +166,7 @@ export function BillingProView({ access, organizationId, onAccessChanged, platfo
 
           return (
             <article key={plan.key} className={(plan.key === "business" ? "recommended " : "")+(active?"mx3-current-tier":"")}>
-              {plan.key === "business" && <span className="saas-recommended">POPULAR</span>}
+              {plan.key === "business" && <span className="saas-recommended">MOST POPULAR</span>}
               <h3>{plan.name}</h3>
               <strong>{amount}<small>{plan.key === "free" ? "" : period}</small></strong>
               <p>{plan.description}</p>
@@ -198,6 +198,7 @@ export function BillingProView({ access, organizationId, onAccessChanged, platfo
           );
         })}
       </div>
+      <p className="saas-vat-note">All prices are in GBP and include VAT.</p>
 
       {!platformAdmin && status === "free" && !access?.trial_started_at && (
         <div className="saas-billing-note">

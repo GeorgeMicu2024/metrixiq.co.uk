@@ -4062,3 +4062,17 @@ button.driver-stat-card:hover{transform:translateY(-1px);border-color:rgba(148,1
 .homev2-tier-empty{font-size:12px;color:#62788b}
 @media(max-width:1000px){.homev2-tier-grid{grid-template-columns:1fr}}
 @media(max-width:700px){.homev2-minimal .homev2-tier-history{margin:12px 10px;padding:12px}.homev2-tier-heading{align-items:start;flex-direction:column}.homev2-tier-breakdown{gap:4px}.homev2-tier-count{padding:8px 2px}.homev2-tier-count strong{font-size:17px}.homev2-tier-count span{font-size:8px}}
+
+/* In-page messages that replace browser alert() pop-ups (components/ui/PageNotice.jsx). */
+.page-notices{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2000;display:grid;gap:10px;width:min(560px,calc(100vw - 32px));pointer-events:none}
+.page-notice{pointer-events:auto;display:grid;grid-template-columns:28px 1fr 32px;align-items:start;gap:10px;padding:12px 12px 12px 14px;border-radius:12px;background:#fff;border:1px solid #dce4ea;border-left:4px solid #2563eb;box-shadow:0 12px 32px rgba(15,23,42,.18);color:#0f172a;animation:page-notice-in .18s ease-out}
+.page-notice.error{border-left-color:#dc2626}
+.page-notice.success{border-left-color:#059669}
+.page-notice p{margin:3px 0 0;font-size:14px;line-height:1.45;font-weight:600}
+.page-notice-icon{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff;background:#2563eb}
+.page-notice.error .page-notice-icon{background:#dc2626}
+.page-notice.success .page-notice-icon{background:#059669}
+.page-notice button{width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#64748b;font-size:20px;line-height:1;cursor:pointer}
+.page-notice button:hover{background:#f1f5f9;color:#0f172a}
+@keyframes page-notice-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.saas-vat-note{margin:12px 0 0;font-size:13px;color:#64748b}

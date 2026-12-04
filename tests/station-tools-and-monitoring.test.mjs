@@ -85,3 +85,29 @@ test("security page states where data is stored and servers run in London", () =
   const vercel = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
   assert.deepEqual(vercel.regions, ["lhr1"]);
 });
+
+test("content security policy: safe rules enforced, full allow-list reported", () => {
+  const config = fs.readFileSync("next.config.mjs", "utf8");
+  assert.ok(config.includes('key: "Content-Security-Policy", value: enforcedContentSecurityPolicy'));
+  assert.ok(config.includes('key: "Content-Security-Policy-Report-Only", value: reportOnlyContentSecurityPolicy'));
+  for (const host of ["https://*.supabase.co", "wss://*.supabase.co", "https://www.googletagmanager.com", "https://cdn.jsdelivr.net"]) {
+    assert.ok(config.includes(host), host);
+  }
+  assert.ok(config.includes("frame-ancestors 'none'"));
+  assert.ok(config.includes("report-uri /api/csp-report"));
+  assert.ok(fs.existsSync("app/api/csp-report/route.js"));
+});
+
+test("browser pop-ups are replaced by in-page messages", () => {
+  const wave = fs.readFileSync("components/sites/WavePlanView.jsx", "utf8");
+  assert.equal(/(?<![\w.])alert\(/.test(wave), false);
+  assert.ok(wave.includes('import { showNotice } from "../ui/PageNotice"'));
+  assert.ok(fs.readFileSync("components/DashboardClient.jsx", "utf8").includes("<PageNotices />"));
+});
+
+test("prices say VAT is included", () => {
+  assert.ok(fs.readFileSync("components/LandingPricing.jsx", "utf8").includes("include VAT"));
+  assert.ok(fs.readFileSync("app/pricing/page.jsx", "utf8").includes("include VAT"));
+  assert.ok(fs.readFileSync("components/billing/BillingProView.jsx", "utf8").includes("include VAT"));
+  assert.ok(fs.readFileSync("lib/seo/site.js", "utf8").includes("valueAddedTaxIncluded: true"));
+});
