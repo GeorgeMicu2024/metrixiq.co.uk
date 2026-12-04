@@ -77,13 +77,13 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
   const clampCenter=(e,n)=>({e:Math.max(0,Math.min(700000,e)),n:Math.max(0,Math.min(1300000,n))});
   useMapGestures(svgRef,{
     onPan:(dx,dy,rect)=>setFocus(clampCenter(center.e-dx/rect.width*span,center.n+dy/rect.height*vertical)),
-    onZoom:(factor,mx,my,rect)=>{
+    onZoom:(factor,mx,my,rect,dx=0,dy=0)=>{
       const fx=mx/rect.width,fy=my/rect.height;
       const next=Math.max(1,Math.min(maxZoom,effectiveZoom*factor));
-      if(next===effectiveZoom)return;
+      if(next===effectiveZoom&&!dx&&!dy)return;
       const ratio=effectiveZoom/next;
       const ce=center.e+(fx-.5)*span,cn=center.n-(fy-.5)*vertical;
-      setFocus(clampCenter(ce+(center.e-ce)*ratio,cn+(center.n-cn)*ratio));
+      setFocus(clampCenter(ce+(center.e-ce)*ratio-dx/rect.width*span*ratio,cn+(center.n-cn)*ratio+dy/rect.height*vertical*ratio));
       setZoom(next);
     }
   },points.length>0);
@@ -115,7 +115,7 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
           {field&&<small>{field.visibleEvents} concessions in view · {field.visibleLocations} postcode locations</small>}
         </div>
         <div className="hm-map">
-          <svg ref={svgRef} viewBox={"0 0 "+W+" "+H} role="group" aria-label="Postcode reference location plot" className="hm-map-svg">
+          <svg ref={svgRef} viewBox={"0 0 "+W+" "+H} role="group" aria-label="Postcode reference location plot" data-map-zoom={effectiveZoom} className="hm-map-svg">
             <HeatGradients prefix="hm-street-glow-"/>
             <rect width={W} height={H} fill="#f3f0e8"/>
             {visibleRoads.map(([,kind,coords],i)=>!major(kind)&&<polyline key={"c"+i} points={coords.map(([e,n])=>px(e)+","+py(n)).join(" ")} fill="none" stroke="#e1dbcd" strokeWidth={roadWidth*3+1.4} strokeLinecap="round" strokeLinejoin="round"/>)}

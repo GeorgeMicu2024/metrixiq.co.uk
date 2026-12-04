@@ -42,13 +42,13 @@ export default function GeographicHeatmap({districts=[],selected:controlled,onSe
       const scale=Math.min(rect.width/width,rect.height/height);
       setFocus([clamp(x+width/2-dx/scale,width/2,W-width/2),clamp(y+height/2-dy/scale,height/2,H-height/2)]);
     },
-    onZoom:(factor,mx,my,rect)=>{
+    onZoom:(factor,mx,my,rect,dx=0,dy=0)=>{
       const next=clamp(zoom*factor,1,MAX_ZOOM);
-      if(next===zoom)return;
+      if(next===zoom&&!dx&&!dy)return;
       const scale=Math.min(rect.width/width,rect.height/height);
       const px=x+width/2+(mx-rect.width/2)/scale,py=y+height/2+(my-rect.height/2)/scale,ratio=zoom/next;
       const cx=x+width/2,cy=y+height/2;
-      setFocus([px+(cx-px)*ratio,py+(cy-py)*ratio]);
+      setFocus([px+(cx-px)*ratio-dx/scale*ratio,py+(cy-py)*ratio-dy/scale*ratio]);
       setZoom(next);
     }
   });
@@ -81,7 +81,7 @@ export default function GeographicHeatmap({districts=[],selected:controlled,onSe
   };
   return <div className="hm-map-wrap">
     <div className="hm-map hm-map-tall">
-      <svg ref={svgRef} role="group" aria-label="Interactive postcode district hotspot map" viewBox={x+" "+y+" "+width+" "+height} className="hm-map-svg">
+      <svg ref={svgRef} role="group" aria-label="Interactive postcode district hotspot map" data-map-zoom={zoom} viewBox={x+" "+y+" "+width+" "+height} className="hm-map-svg">
         <HeatGradients prefix="hm-district-glow-"/>
         <rect x="-50" y="-50" width={W+100} height={H+100} fill="#e4eef3"/>
         <path d={outline} fill="#f3f0e8" stroke="#b9c6cc" strokeWidth={1/zoom}/>
@@ -110,7 +110,7 @@ export default function GeographicHeatmap({districts=[],selected:controlled,onSe
       <HeatLegend title="Events per district" max={max}/>
     </div>
     <div className="hm-map-status">
-      <span>{points.length?"Drag to move · scroll to zoom · click a hotspot for details":"No geographic points for this selection."}</span>
+      <span>{points.length?"Drag to move · pinch or scroll to zoom · tap a hotspot for details":"No geographic points for this selection."}</span>
       <span>{mapped.toLocaleString("en-GB")} of {total.toLocaleString("en-GB")} district events located · {points.length} districts</span>
     </div>
   </div>;
