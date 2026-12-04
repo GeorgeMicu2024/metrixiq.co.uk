@@ -2,7 +2,7 @@ import Link from "next/link";
 import PublicPageShell from "../../components/PublicPageShell";
 import StructuredData from "../../components/StructuredData";
 import TrackedLink from "../../components/TrackedLink";
-import { PLAN_CATALOG, formatPlanPrice } from "../../lib/config/plans";
+import { PLAN_CATALOG, PLAN_INCLUDES, formatPlanPrice, planIncludes } from "../../lib/config/plans";
 import { buildPageMetadata, SITE_NAME, SITE_URL } from "../../lib/seo/site";
 
 export const metadata = buildPageMetadata({
@@ -107,6 +107,33 @@ export default function PricingPage() {
           </div>
         </section>
 
+        <section className="pricing-notes" id="whats-included">
+          <h2>What each plan includes</h2>
+          <p>Every plan has unlimited drivers and stations. The price is per company workspace, not per driver.</p>
+          <div className="comparison-table-wrap">
+            <table className="comparison-table plan-includes-table">
+              <thead>
+                <tr>
+                  <th>Feature</th>
+                  {PLAN_CATALOG.map((plan) => <th key={plan.key}>{plan.name}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {PLAN_INCLUDES.map((row) => (
+                  <tr key={row.label}>
+                    <th>{row.label}</th>
+                    {PLAN_CATALOG.map((plan) => (
+                      <td key={plan.key} aria-label={planIncludes(plan.key, row) ? "Included" : "Not included"}>
+                        {planIncludes(plan.key, row) ? (row.detail || "✓") : "—"}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         <section className="pricing-notes">
           <h2>Plan comparison</h2>
           <div className="comparison-table-wrap">
@@ -142,11 +169,15 @@ export default function PricingPage() {
             </article>
             <article>
               <h3>Can I move between plans?</h3>
-              <p>Plan selection is designed to scale with the operation, from core visibility through to full platform access.</p>
+              <p>Yes. Upgrade, downgrade or cancel at any time from Plans &amp; Billing inside the app. Payments are handled securely by Stripe.</p>
             </article>
             <article>
               <h3>What does annual billing cost?</h3>
               <p>Annual prices are shown directly alongside each plan so the billing commitment is clear before signup.</p>
+            </article>
+            <article>
+              <h3>Do you charge per driver or per station?</h3>
+              <p>No. Every plan has unlimited drivers and stations. You pay one price for your company workspace.</p>
             </article>
             <article>
               <h3>Need help choosing?</h3>
