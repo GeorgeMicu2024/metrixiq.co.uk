@@ -4,9 +4,9 @@ import StructuredData from "../components/StructuredData";
 import { buildPageMetadata, SITE_URL } from "../lib/seo/site";
 
 export const metadata = buildPageMetadata({
-  title: "Fleet & Driver Performance Software",
+  title: "DSP Scorecard Software for UK Delivery Partners",
   description:
-    "Fleet and driver performance software for delivery operations. Manage scorecards, compliance, coaching and reporting in one workspace.",
+    "Driver scorecard, compliance and coaching software for UK Amazon DSPs. Import scorecard, CDF, POD and eMentor reports and see who needs coaching.",
   path: "/",
 });
 
@@ -15,6 +15,14 @@ const faqSchema = {
   "@type": "FAQPage",
   "@id": `${SITE_URL}/#faq`,
   mainEntity: [
+    {
+      "@type": "Question",
+      name: "Is MetrixIQ built for Amazon DSPs?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Yes. MetrixIQ is built around the weekly reports UK Amazon Delivery Service Partners (DSPs) already download: the DSP scorecard, Customer Delivery Feedback (CDF), POD, DCR, eMentor and other quality reports. Import them and see each driver's scores, who needs coaching and how each station is trending. MetrixIQ is independent and is not affiliated with or endorsed by Amazon.",
+      },
+    },
     {
       "@type": "Question",
       name: "What is MetrixIQ?",
