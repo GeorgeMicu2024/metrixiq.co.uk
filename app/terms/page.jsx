@@ -38,6 +38,13 @@ export default function TermsPage() {
       </section>
 
       <section>
+        <h2>Prices and payment</h2>
+        <p>
+          Plan prices are shown in pounds sterling (GBP) and include VAT. Paid plans are billed in advance, monthly or annually, through our payment provider Stripe, and renew automatically until cancelled from Plans &amp; Billing.
+        </p>
+      </section>
+
+      <section>
         <h2>Service availability</h2>
         <p>
           We work to keep MetrixIQ reliable, but uninterrupted availability cannot be guaranteed. Features may evolve as the service is improved, secured or adapted to changes in operational data sources.

@@ -71,19 +71,19 @@ export default function PricingPage() {
           <h2>Simple plans for different levels of operational complexity</h2>
           <p>
             MetrixIQ pricing is structured around the depth of workflow your team needs.
-            Monthly and annual prices are shown in GBP.
+            Monthly and annual prices are shown in GBP and include VAT.
           </p>
           <div className="pricing-grid">
             {PLAN_CATALOG.map((plan, index) => (
               <article className={index === 2 ? "pricing-card featured" : "pricing-card"} key={plan.key}>
                 <div>
-                  <span>{index === 2 ? "POPULAR" : "PLAN"}</span>
+                  <span>{index === 2 ? "MOST POPULAR" : "PLAN"}</span>
                   <h3>{plan.name}</h3>
                   <p>{plan.description}</p>
                 </div>
                 <div className="pricing-price">
                   <strong>{formatPlanPrice(plan, "month")}</strong>
-                  <small>/ month</small>
+                  <small>/ month incl. VAT</small>
                 </div>
                 <div className="pricing-annual">
                   {plan.annualPence ? <span>{formatPlanPrice(plan, "year")} / year</span> : <span>No annual charge</span>}
@@ -114,8 +114,8 @@ export default function PricingPage() {
               <thead>
                 <tr>
                   <th>Plan</th>
-                  <th>Monthly</th>
-                  <th>Annual</th>
+                  <th>Monthly (incl. VAT)</th>
+                  <th>Annual (incl. VAT)</th>
                   <th>Best suited to</th>
                 </tr>
               </thead>
