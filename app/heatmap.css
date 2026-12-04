@@ -33,7 +33,7 @@
 .hm-card-head p{margin:3px 0 0;color:var(--hm-muted);font-size:12px}
 .hm-map-wrap{min-width:0}
 .hm-map{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--hm-line);background:#e4eef3}
-.hm-map-svg{display:block;width:100%;height:auto;touch-action:none;cursor:grab;user-select:none}
+.hm-map-svg{display:block;width:100%;height:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .hm-map-tall .hm-map-svg{height:min(560px,70vh)}
 .hm-hotspot{cursor:pointer;outline:none}
 .hm-hotspot:focus-visible circle{stroke:#0b1f33;stroke-width:3}

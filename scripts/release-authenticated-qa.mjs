@@ -31,6 +31,35 @@ for(const f of fixtures){
   assert.match(f.email,/^metrixiq-qa[+.-][a-z0-9+.-]+@/i,"Dedicated QA account required");
   assert.match(f.org,/^[0-9a-f-]{36}$/i);
 }
+
+// Dispatch native touchscreen input through Chromium, rather than synthetic
+// DOM pointer events. Confirm pinch-out, pinch-in and no page-level zoom.
+async function verifyTouchPinch(page,context,plot){
+  await plot.scrollIntoViewIfNeeded();
+  const box=await plot.boundingBox();
+  assert.ok(box&&box.width>100&&box.height>100,"Map must have usable dimensions");
+  const x=box.x+box.width*.5,y=box.y+box.height*.5;
+  const distance=Math.min(26,box.width/9,box.height/9);
+  const session=await context.newCDPSession(page);
+  const zoom=()=>plot.getAttribute("data-map-zoom").then(Number);
+  const original=await zoom();
+  const pageScale=await page.evaluate(()=>visualViewport.scale);
+  const send=(type,d)=>session.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x:x-d,y,id:1},{x:x+d,y,id:2}]});
+  try{
+    await session.send("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:2});
+    await send("touchStart",distance);
+    for(const multiplier of [1.2,1.5,1.8]){await send("touchMove",distance*multiplier);await page.waitForTimeout(60);}
+    await send("touchEnd",0);
+    await page.waitForFunction(({selector,original})=>Number(document.querySelector(selector)?.dataset.mapZoom)>original*1.2,{selector:'[aria-label="'+await plot.getAttribute("aria-label")+'"]',original});
+    const increased=await zoom();
+    await send("touchStart",distance*1.8);
+    for(const multiplier of [1.5,1.2,1]){await send("touchMove",distance*multiplier);await page.waitForTimeout(60);}
+    await send("touchEnd",0);
+    assert.ok(await zoom()<increased*.9,"Pinch-in must decrease map zoom");
+    assert.equal(await page.evaluate(()=>visualViewport.scale),pageScale,"Page scale must remain unchanged");
+  }finally{await session.send("Emulation.setTouchEmulationEnabled",{enabled:false}).catch(()=>{});await session.detach();}
+}
+
 const browser = await chromium.launch({headless:true});
 try {
   for(const fixture of fixtures){
@@ -156,6 +185,11 @@ try {
               await main.getByRole("button",{name:"Zoom in on heatmap",exact:true}).click();
               assert.equal(await main.getByRole("button",{name:"YO21 geographic hotspot: 2 events",exact:true}).count(),0,"Heatmap must not mix stations");
               await main.getByRole("button",{name:"Reset map",exact:true}).click();
+              if(process.env.GITHUB_REF==="refs/heads/fix/heatmap-pinch-release"&&viewport.width===390){
+                await verifyTouchPinch(page,context,main.getByRole("group",{name:"Interactive postcode district hotspot map",exact:true}));
+                await main.getByRole("button",{name:"Reset map",exact:true}).click();
+                console.log("PASS native mobile two-finger district map pinch in/out");
+              }
               const imagePromise=page.waitForEvent("download");
               await main.getByRole("button",{name:"Export PNG",exact:true}).click();
               const image=await imagePromise;
@@ -179,7 +213,7 @@ try {
                 await page.route("**/geo/codepoint/*.json",async route=>{
                   const url=new URL(route.request().url());requests.push(url.pathname);
                   assert.equal(url.pathname,"/geo/codepoint/LS12.json");
-                  await route.fulfill({json:{district:"LS12",release:"2026-11",crs:"EPSG:27700",points:{"LS12 1AB":realMode?[428870,432880,10]:[430000,430000,10]}}});
+                  await route.fulfill({json:{district:"LS12",release:"2026-11",crs:"EPSG:27700",points:{"LS12 1AB":realMode?[428870,432880,10]:[450000,450000,10]}}});
                 });
                 const streetRequests=[];
                 await page.route("**/geo/streets/*.json.gz",async route=>{
@@ -187,7 +221,7 @@ try {
                   streetRequests.push(pathname);
                   assert.match(pathname,/^\/geo\/streets\/\d+-\d+\.json\.gz$/);
                   const tile=pathname.split("/").at(-1).replace(".json.gz","");
-                  const body=realMode&&tile==="42-43"?realTile:gzipSync(JSON.stringify({tile,crs:"EPSG:27700",roads:!realMode&&tile==="43-43"?[["Synthetic QA Street","Local Road",[[430010,430020],[430060,430020]]]]:[]}));
+                  const body=realMode&&tile==="42-43"?realTile:gzipSync(JSON.stringify({tile,crs:"EPSG:27700",roads:!realMode&&tile==="45-45"?[["Synthetic QA Street","Local Road",[[450010,450020],[450060,450020]]]]:[]}));
                   await route.fulfill({body,contentType:"application/gzip"});
                 });
                 await main.getByRole("radiogroup",{name:"Heatmap location precision",exact:true}).getByRole("radio",{name:"Streets",exact:true}).click();
@@ -206,6 +240,13 @@ try {
                   await image.waitFor({state:"attached"});
                   console.log("PASS current-period additive concession density "+viewport.width+"px");
                 }
+                if(process.env.GITHUB_REF==="refs/heads/fix/heatmap-pinch-release"&&viewport.width===390){
+                  const plot=main.getByRole("group",{name:"Postcode reference location plot",exact:true});
+                  await main.getByRole("button",{name:"Reset postcode map",exact:true}).click();
+                  await verifyTouchPinch(page,context,plot);
+                  await main.getByRole("button",{name:"Reset postcode map",exact:true}).click();
+                  console.log("PASS native mobile two-finger street map pinch in/out");
+                }
                 await main.getByRole("button",{name:"LS12 1AB postcode reference: 2 current events",exact:true}).click();
                 await main.getByText(/LS12 1AB · 2 current \/ 0 previous · PQI 10/).waitFor();
                 assert.ok(requests.length>0&&requests.every(r=>r==="/geo/codepoint/LS12.json"));
@@ -216,6 +257,8 @@ try {
                 await main.getByRole("radiogroup",{name:"Heatmap location precision",exact:true}).getByRole("radio",{name:"Districts",exact:true}).click();
                 assert.equal(await main.getByRole("heading",{name:"Full postcode review",exact:true}).count(),0);
                 if(realTile){
+                  // The synthetic fixture uses disjoint public grid tiles so the
+                  // in-memory street cache cannot satisfy this real-road check.
                   realMode=true;
                   await main.getByRole("radiogroup",{name:"Heatmap location precision",exact:true}).getByRole("radio",{name:"Streets",exact:true}).click();
                   const plot=main.getByRole("group",{name:"Postcode reference location plot",exact:true});
