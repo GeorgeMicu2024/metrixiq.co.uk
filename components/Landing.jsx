@@ -185,7 +185,7 @@ export default function Landing(){
   </section>
   <section id="faq" className="mk-faq mk-faq-compact">
     <div className="mk-feature-intro compact"><span>FAQ</span><h2>Quick answers.</h2></div>
-    <div className="mk-faq-grid">{faqs.slice(0,4).map(([q,a])=><details key={q}><summary>{q}<span>＋</span></summary><p>{a}</p></details>)}</div>
+    <div className="mk-faq-grid">{faqs.slice(0,3).map(([q,a])=><details key={q}><summary>{q}<span>＋</span></summary><p>{a}</p></details>)}</div>
   </section>
 
   <section id="get-started" className="mk-closing" data-plan-count={plans.length} data-starting-price={planPrice(plans[0])}><div><span>READY TO SEE IT IN YOUR OPERATION?</span><h2>Bring the data together. Make the next action obvious.</h2></div><div className="mk-closing-actions"><LandingAuthTrigger mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_closing">Start free trial →</LandingAuthTrigger><TrackedLink className="mk-closing-demo" href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_closing" }}>Book a demo</TrackedLink></div></section>
