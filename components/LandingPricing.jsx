@@ -67,7 +67,7 @@ export default function LandingPricing() {
           );
         })}
       </div>
-      <p style={{ margin: "14px 0 0", textAlign: "center", fontSize: 13, color: "#64748b" }}>All prices are in GBP and include VAT.</p>
+      <p style={{ margin: "14px 0 0", textAlign: "center", fontSize: 13, color: "#64748b" }}>All prices are in GBP and include VAT. Unlimited drivers and stations on every plan. <a href="/pricing#whats-included" style={{ color: "inherit", textDecoration: "underline" }}>See what each plan includes</a></p>
 
       <div className="mk-home-activation">
         <div className="mk-home-activation-intro"><b>Get started in minutes</b><span>From sign-up to insights in under 5 minutes.</span></div>

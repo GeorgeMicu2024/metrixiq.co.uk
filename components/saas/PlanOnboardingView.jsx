@@ -55,7 +55,6 @@ export function PlanOnboardingView({ organizationId, organizationName, onComplet
             <ul>
               <li>✓ Core fleet dashboard</li>
               <li>✓ Driver directory</li>
-              <li>✓ Core performance view</li>
               <li>✓ Keep your account and data</li>
             </ul>
 
@@ -78,7 +77,7 @@ export function PlanOnboardingView({ organizationId, organizationName, onComplet
               <li>✓ Site & driver scorecards</li>
               <li>✓ IADC · Mentor · CDF · Concessions</li>
               <li>✓ Coaching & Smart Import</li>
-              <li>✓ AI Insights and advanced tools</li>
+              <li>✓ Team access, automations and advanced tools</li>
             </ul>
 
             <button

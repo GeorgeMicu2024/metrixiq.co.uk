@@ -6,6 +6,7 @@ import LandingPricing from "./LandingPricing";
 import LandingAuthModal, { LandingAuthTrigger } from "./LandingAuth";
 import { PLAN_CATALOG, formatPlanPrice } from "../lib/config/plans";
 import { PUBLIC_CONTACT_EMAIL, PUBLIC_LINKEDIN_URL } from "../lib/seo/site";
+import { demoHref, publishedTestimonials, videoEmbedUrl } from "../lib/config/marketing";
 
 const benefits=["Scorecards","Compliance","Coaching","Multi-site"];
 const carriers=[
@@ -29,6 +30,7 @@ const solutionLinks=[
 ];
 
 const faqs=[
+  ["Is MetrixIQ built for Amazon DSPs?","Yes. MetrixIQ is built around the weekly reports UK Amazon Delivery Service Partners (DSPs) already download: the DSP scorecard, Customer Delivery Feedback (CDF), POD, DCR, eMentor and other quality reports. Import them and see each driver's scores, who needs coaching and how each station is trending. MetrixIQ is independent and is not affiliated with or endorsed by Amazon."],
   ["What is MetrixIQ?","MetrixIQ is fleet and driver performance software for delivery operations. It brings operational reports, driver scorecards, compliance metrics, coaching workflows and management reporting into one workspace."],
   ["Who is MetrixIQ designed for?","Delivery operators, fleet managers, site managers and operations teams that need a clearer way to monitor driver and site performance."],
   ["Can MetrixIQ work across multiple sites?","Yes. MetrixIQ is built around site-aware data and role-based access, so teams can review individual sites while retaining fleet-level visibility where permissions allow."],
@@ -100,8 +102,13 @@ function HeroDashboardPreview(){
 export default function Landing(){
  const plans=PLAN_CATALOG;
  const planPrice=(plan)=>formatPlanPrice(plan,"month");
+ const demo=demoHref();
+ const demoIsExternal=demo.startsWith("https://");
+ const demoProps=demoIsExternal?{target:"_blank",rel:"noopener noreferrer"}:{};
+ const testimonials=publishedTestimonials();
+ const videoUrl=videoEmbedUrl();
  return <main className="marketing mk-home">
-  <header className="mk-header"><Link href="/"><Brand inverse/></Link><nav><a href="#features">Features</a><Link href="/solutions">Solutions</Link><Link href="/pricing">Pricing</Link><Link href="/resources">Resources</Link><Link href="/about">About</Link></nav><div><LandingAuthTrigger mode="signin" fallbackHref="/login" ctaLocation="homepage_header">Sign in</LandingAuthTrigger><LandingAuthTrigger className="mk-get" mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_header">Start 7-Day Free Trial <b>→</b></LandingAuthTrigger></div></header>
+  <header className="mk-header"><Link href="/"><Brand inverse/></Link><nav><a href="#features">Features</a><Link href="/solutions">Solutions</Link><Link href="/pricing">Pricing</Link><Link href="/resources">Resources</Link><Link href="/about">About</Link><TrackedLink href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_header" }}>Book a demo</TrackedLink></nav><div><LandingAuthTrigger mode="signin" fallbackHref="/login" ctaLocation="homepage_header">Sign in</LandingAuthTrigger><LandingAuthTrigger className="mk-get" mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_header">Start 7-Day Free Trial <b>→</b></LandingAuthTrigger></div></header>
 
   <section className="mk-hero">
     <img
@@ -115,10 +122,10 @@ export default function Landing(){
     <div className="mk-hero-bg"/>
     <div className="mk-hero-amazon-sign" aria-hidden="true"><b>amazon</b><i>⌣</i></div>
     <div className="mk-hero-copy">
-      <span>FLEET &amp; DRIVER PERFORMANCE SOFTWARE</span>
+      <span>SCORECARD SOFTWARE FOR UK DELIVERY SERVICE PARTNERS (DSPs)</span>
       <h1>Turn fleet data into <em>clear action.</em></h1>
-      <p>Scorecards, compliance, coaching and multi-site performance in one powerful platform. Give your teams the insights they need to drive safer, more efficient operations.</p>
-      <div className="mk-actions"><LandingAuthTrigger mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_hero">Start 7-Day Free Trial <b>→</b></LandingAuthTrigger><a href="#pricing">View Pricing</a><a className="mk-how-link" href="#how-it-works">See how it works</a></div>
+      <p>Import your weekly DSP scorecard, CDF, POD and eMentor reports. See every driver&apos;s scores, who needs coaching and how each station is trending, without rebuilding spreadsheets every week.</p>
+      <div className="mk-actions"><LandingAuthTrigger mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_hero">Start 7-Day Free Trial <b>→</b></LandingAuthTrigger><TrackedLink href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_hero" }}>Book a 15-min demo</TrackedLink><a className="mk-how-link" href="#how-it-works">See how it works</a></div>
       <div className="mk-benefits mk-trial-benefits">
         <span><i>✓</i><b>No card required</b></span>
         <span><i>✓</i><b>Every feature free for 7 days</b></span>
@@ -134,6 +141,10 @@ export default function Landing(){
     <div className="mk-network-callout"><span>Works across<br/>all your delivery partners</span><i>▱▱</i></div>
   </section>
 
+  {testimonials.length?<section className="mk-testimonials" aria-label="What customers say">
+    <div className="mk-feature-intro compact"><span>CUSTOMERS</span><h2>What delivery teams say.</h2></div>
+    <div className="mk-testimonials-grid">{testimonials.map((t)=><figure key={t.name+t.quote}><blockquote>“{t.quote}”</blockquote><figcaption><b>{t.name}</b>{[t.role,t.company].filter(Boolean).length?<small>{[t.role,t.company].filter(Boolean).join(", ")}</small>:null}</figcaption></figure>)}</div>
+  </section>:null}
   <LandingPricing/>
 
   <section id="features" className="mk-product-showcase mk-product-compact">
@@ -159,6 +170,7 @@ export default function Landing(){
     <div className="mk-flow-grid">
       {[["01","Import","Bring reports in."],["02","Match","Keep identity consistent."],["03","Analyse","Find trends and exceptions."],["04","Act","Coach and follow up."]].map(x=><article key={x[0]}><b>{x[0]}</b><i/><h3>{x[1]}</h3><p>{x[2]}</p></article>)}
     </div>
+    {videoUrl?<div className="mk-video"><iframe src={videoUrl} title="MetrixIQ product tour" loading="lazy" allow="encrypted-media; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/></div>:null}
   </section>
 
   <section className="mk-solution-links mk-solutions-compact">
@@ -176,7 +188,7 @@ export default function Landing(){
     <div className="mk-faq-grid">{faqs.slice(0,3).map(([q,a])=><details key={q}><summary>{q}<span>＋</span></summary><p>{a}</p></details>)}</div>
   </section>
 
-  <section id="get-started" className="mk-closing" data-plan-count={plans.length} data-starting-price={planPrice(plans[0])}><div><span>READY TO SEE IT IN YOUR OPERATION?</span><h2>Bring the data together. Make the next action obvious.</h2></div><LandingAuthTrigger mode="register" fallbackHref="/login?mode=register" ctaLocation="homepage_closing">Get started →</LandingAuthTrigger></section>
+  <section id="get-started" className="mk-closing" data-plan-count={plans.length} data-starting-price={planPrice(plans[0])}><div><span>READY TO SEE IT IN YOUR OPERATION?</span><h2>Bring the data together. Make the next action obvious.</h2></div><div className="mk-closing-actions"><LandingAuthTrigger mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_closing">Start free trial →</LandingAuthTrigger><TrackedLink className="mk-closing-demo" href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_closing" }}>Book a demo</TrackedLink></div></section>
 
   <footer className="mk-public-footer">
     <Link href="/"><Brand /></Link>
