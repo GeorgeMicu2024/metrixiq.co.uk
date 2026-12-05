@@ -1,4 +1,7 @@
 "use client";
+import {useEffect,useState} from "react";
+import {getSupabaseBrowserClient} from "../../lib/supabase/client";
+import {fetchSiteCards} from "../../lib/data/scorecardData";
 import useSyncedPreference from "../hooks/useSyncedPreference";
 import {
   GETTING_STARTED_KEY,
@@ -9,7 +12,7 @@ import {
 
 const EMPTY = { dismissed: false, visited: {} };
 
-export default function GettingStarted({ organizationId, hasReports, driverCount, canOpen, onNavigate }) {
+export default function GettingStarted({ organizationId, hasReports, driverCount, canOpen, onNavigate, dedicated = false, sites = [], refreshKey = 0 }) {
   const [state, setState] = useSyncedPreference({
     organizationId,
     key: GETTING_STARTED_KEY,
@@ -17,8 +20,17 @@ export default function GettingStarted({ organizationId, hasReports, driverCount
     fallback: EMPTY,
     normalize: normalizeGettingStarted,
   });
-  const steps = buildGettingStartedSteps({ hasReports, driverCount, canOpen, visited: state.visited });
-  if (!shouldShowGettingStarted(state, steps)) return null;
+  const [reportEvidence,setReportEvidence]=useState(null);
+  const sitesKey=JSON.stringify(sites);
+  useEffect(()=>{
+    let current=true;
+    if(!dedicated||!organizationId)return;
+    const allowed=new Set(JSON.parse(sitesKey).map(site=>String(site).trim().toUpperCase()));
+    fetchSiteCards(getSupabaseBrowserClient(),organizationId).then(cards=>{if(current)setReportEvidence({organizationId,sitesKey,found:(cards||[]).some(card=>allowed.has(String(card.site||"").trim().toUpperCase()))});}).catch(()=>{if(current)setReportEvidence(null);});
+    return()=>{current=false;};
+  },[dedicated,organizationId,sitesKey,refreshKey]);
+  const steps = buildGettingStartedSteps({ hasReports:hasReports||Boolean(reportEvidence?.organizationId===organizationId&&reportEvidence?.sitesKey===sitesKey&&reportEvidence?.found), driverCount, canOpen, visited: state.visited });
+  if (!dedicated && !shouldShowGettingStarted(state, steps)) return null;
   const doneCount = steps.filter((step) => step.done).length;
   const open = (step) => {
     setState((current) => ({ ...current, visited: { ...current.visited, [step.id]: true } }));
@@ -32,7 +44,7 @@ export default function GettingStarted({ organizationId, hasReports, driverCount
           <h2>Get MetrixIQ ready for your team</h2>
           <p>{doneCount} of {steps.length} done</p>
         </div>
-        <button type="button" className="mx-gs-hide" onClick={() => setState((current) => ({ ...current, dismissed: true }))}>Hide</button>
+        {!dedicated && <button type="button" className="mx-gs-hide" onClick={() => setState((current) => ({ ...current, dismissed: true }))}>Hide</button>}
       </header>
       <div className="mx-gs-bar" aria-hidden="true"><i style={{ width: `${Math.round((doneCount / steps.length) * 100)}%` }} /></div>
       <ol>

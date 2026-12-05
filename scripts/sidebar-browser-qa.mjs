@@ -16,6 +16,8 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
   const browser=await type.launch({headless:true});
   try {
     const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",...(engine==="webkit-touch"?{isMobile:true,hasTouch:true,deviceScaleFactor:3}:{})});
+    let fixtureRole="manager";
+    const financeRows=[];
     const permissions={view_dashboard:true,view_driver_data:true,view_scorecards:true,view_reports:true};
     await context.addInitScript(value=>{localStorage.setItem("sb-hsbxqiuvciwalxogqceb-auth-token",JSON.stringify(value));},session);
     await context.routeWebSocket("**/*", socket=>socket.close());
@@ -31,7 +33,19 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
       else if(path.endsWith("/rpc/is_platform_admin")) body=false;
       else if(path.endsWith("/rpc/get_workspace_access")) body={effective_plan:"full",onboarding_completed:true,suspended:false};
       else if(path.endsWith("/rpc/get_my_effective_permissions")) body=permissions;
-      else if(path.endsWith("/organization_members")) body=[{organization_id:org.id,role:"manager",site_scope:[],organizations:org}];
+      else if(path.endsWith("/organization_members")) body=[{organization_id:org.id,role:fixtureRole,site_scope:[],organizations:org}];
+      else if(path.endsWith("/rpc/list_organization_hierarchy")) body=fixtureRole==="admin"?[{site:"DLS4",active:true}]:[];
+      else if(path.endsWith("/route_financial_entries")) {
+        assert.equal(fixtureRole,"admin");
+        if(req.method()==="POST"){
+          const payload=req.postDataJSON();
+          assert.ok(payload.every(row=>row.organization_id===org.id&&row.site==="DLS4"));
+          financeRows.push(...payload.map((row,i)=>({...row,id:"qa-"+i})));
+          return route.fulfill({status:201,headers,body:""});
+        }
+        assert.equal(url.searchParams.get("organization_id"),"eq."+org.id);
+        return route.fulfill({status:200,headers:{...headers,"access-control-expose-headers":"content-range","content-range":financeRows.length?"0-"+(financeRows.length-1)+"/"+financeRows.length:"*/0"},json:financeRows});
+      }
       else if(path.endsWith("/profiles")) body={full_name:"Synthetic QA",email:user.email};
       else if(path.endsWith("/organizations")) body={stripe_customer_id:null,stripe_subscription_id:null};
       else if(path.includes("/rest/v1/")&&!path.includes("/rpc/")) body=(req.headers().accept||"").includes("vnd.pgrst.object")?null:[];
@@ -143,6 +157,54 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
     await page.getByRole("heading",{name:"District intensity",exact:true}).waitFor({timeout:20000});
     assert.equal(await page.getByRole("button",{name:"Concession Intelligence",exact:true}).count(),0,"A user without incident management must not gain access from the direct link");
     console.log("PASS direct Concessions Heatmap navigation and valid ISO date "+engine+" "+width+"px");
+    // Clean-home and finance authorization checks, using only intercepted synthetic data.
+    await page.goto(origin+"/app",{waitUntil:"domcontentloaded"});
+    await page.locator(".homev2-minimal").waitFor();
+    assert.equal(await page.getByText("Get MetrixIQ ready for your team",{exact:true}).count(),0);
+    assert.equal(await page.getByRole("heading",{name:"Route Profitability Centre",exact:true}).count(),0);
+    await page.getByLabel("Customise dashboard",{exact:true}).click();
+    await page.getByRole("button",{name:"Reset dashboard layout",exact:true}).waitFor();
+    await page.getByLabel("Customise dashboard",{exact:true}).click();
+    assert.equal(await page.locator(".sidebar .app-nav").getByText("FINANCE",{exact:true}).count(),0);
+    await page.goto(origin+"/app?view=finance",{waitUntil:"domcontentloaded"});
+    await page.locator(".homev2-minimal").waitFor();
+    assert.equal(await page.locator(".finance-page").count(),0,"manager cannot access finance via direct URL");
+    console.log("PASS clean Home and manager Finance restriction "+engine+" "+width+"px");
+    await page.goto(origin+"/app?view=settings",{waitUntil:"domcontentloaded"});
+    await page.getByRole("region",{name:"First steps"}).waitFor({timeout:20000});
+    fixtureRole="admin";
+    permissions.view_billing=true;
+    await page.goto(origin+"/app?view=finance",{waitUntil:"domcontentloaded"});
+    await page.getByRole("heading",{name:"Route Profitability Centre",exact:true}).waitFor({timeout:20000});
+    await page.locator(".finance-page").getByRole("combobox",{name:"Station",exact:true}).first().locator("option",{hasText:"DLS4"}).waitFor({state:"attached"});
+    const finance=page.locator(".finance-page");
+    const section=name=>finance.getByRole("button",{name,exact:true});
+    assert.equal(await section("Route costs").getAttribute("aria-pressed"),"true");
+    await section("Revenue import").click();
+    await finance.locator('input[type=file]').setInputFiles({name:"routes.csv",mimeType:"text/csv",buffer:Buffer.from("station,route_date,route_code,revenue_gbp_ex_vat\nDLS4,2026-12-05,CA_A12,165.00\n")});
+    await finance.getByRole("button",{name:"Replace draft with imported routes",exact:true}).click();
+    assert.equal(await section("Route costs").getAttribute("aria-pressed"),"true");
+    for(const [label,value] of [["Driver pay (£)","100"],["Fuel (£)","9"],["Vehicle costs (£)","20"],["Rescue costs (£)","0"],["Other costs (£)","0"]])await finance.getByLabel(label,{exact:true}).fill(value);
+    await section("Forecast").click();
+    await finance.getByLabel("Planned routes per week",{exact:true}).fill("140");
+    await section("Route costs").click();
+    assert.equal(await finance.getByLabel("Driver pay (£)",{exact:true}).inputValue(),"100");
+    await finance.getByRole("button",{name:"Review & save",exact:true}).click();
+    await finance.getByRole("button",{name:"Confirm save",exact:true}).click();
+    await finance.getByText("1 route record(s) saved. Existing records were not changed.",{exact:true}).waitFor();
+    assert.equal(financeRows.length,1);
+    await section("History & reports").click();
+    await finance.getByLabel("From",{exact:true}).fill("2026-12-01");
+    await finance.getByLabel("To",{exact:true}).fill("2026-12-07");
+    await finance.getByRole("button",{name:"Load records",exact:true}).click();
+    await finance.getByRole("heading",{name:"Financial analytics",exact:true}).waitFor();
+    await section("Forecast").click();
+    await finance.getByRole("button",{name:"Use averages from loaded history",exact:true}).click();
+    await finance.getByLabel("Planned routes per week",{exact:true}).fill("140");
+    await finance.getByLabel("Additional weekly overhead (£)",{exact:true}).fill("1200");
+    await finance.getByText("£3,840.00",{exact:true}).first().waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Finance must not overflow page width");
+    console.log("PASS Finance four tabs, synthetic import/save/history/forecast "+engine+" "+width+"px");
     await context.close();
   } finally {await browser.close();}
 }
