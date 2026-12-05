@@ -1,6 +1,7 @@
 "use client";
 
 import GettingStarted from "./GettingStarted";
+import { DemoDataOffer } from "./DemoData";
 import { useEffect, useMemo, useState } from "react";
 import { avg, fmt } from "./utils";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
@@ -20,7 +21,7 @@ function historyMetric(rows,site,key){
  return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
 }
 
-export default function HomeView({organizationId,session,drivers=[],kpis={},history=[],metricRows=[],refreshKey=0,siteFilter="all",sites=[],commandCenter,dataWarning="",onNavigate,canOpen=()=>true}){
+export default function HomeView({organizationId,session,drivers=[],kpis={},history=[],metricRows=[],refreshKey=0,siteFilter="all",sites=[],commandCenter,dataWarning="",onNavigate,canOpen=()=>true,onLoadDemo=null}){
  const preferences=useDashboardPreferences(session?.user?.id||session?.id,organizationId);
  const available=id=>id==="imports"?canOpen("imports"):["trend","sites","history"].includes(id)?canOpen("site-scorecards"):true;
  const scope=siteFilter==="all"?"All Sites":siteFilter;
@@ -146,6 +147,7 @@ export default function HomeView({organizationId,session,drivers=[],kpis={},hist
   ["◆","Atlas","Process tracking IDs & send to drivers","daily-dispatch","cyan"],
  ];
  return <div className="homev2 homev2-minimal">{dataWarning&&<div className="mgrv2-notice error">{dataWarning}</div>}
+  {onLoadDemo&&canOpen("imports")&&<DemoDataOffer onLoad={onLoadDemo}/>}
   <GettingStarted organizationId={organizationId} hasReports={siteScorecards.length>0||metricRows.length>0||history.length>0} driverCount={drivers.length} canOpen={canOpen} onNavigate={onNavigate}/>
   <DashboardPreferences preferences={preferences} available={available}/>
   <OperationsOverviewV2 preferences={preferences.values} key={organizationId+":"+siteFilter} organizationId={organizationId} scope={scope} siteFilter={siteFilter} first={first} greeting={greet()} drivers={drivers} kpis={kpis} cards={visibleSiteScorecards} commandCenter={commandCenter} refreshKey={refreshKey} canOpen={canOpen} onNavigate={onNavigate}/>
