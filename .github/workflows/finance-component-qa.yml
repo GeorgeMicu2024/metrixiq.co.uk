@@ -1,0 +1,109 @@
+name: Finance component browser QA
+on:
+  push:
+    branches: ['qa/route-profitability-browser']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://finance-qa.invalid
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_qa_only
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Generate CI-only fixture (never deploy)
+        run: |
+          mkdir -p app/finance-qa-fixture
+          cat > app/finance-qa-fixture/page.jsx <<'EOF'
+          import RouteProfitability from "../../components/finance/RouteProfitability";
+          export default function Fixture(){return <main style={{padding:12,minWidth:0}}><RouteProfitability scope="DLS4" organizationId="11111111-1111-4111-8111-111111111111" sites={["DLS4"]} siteFilter="DLS4" drivers={[]}/></main>}
+          EOF
+          cat > finance-browser-qa.mjs <<'EOF'
+          import {chromium,webkit} from "playwright";
+          import assert from "node:assert/strict";
+          import {readFile} from "node:fs/promises";
+          import * as XLSX from "xlsx";
+          const base="http://127.0.0.1:3107/finance-qa-fixture";
+          const org="11111111-1111-4111-8111-111111111111";
+          for(const [engine,viewport] of [[chromium,{width:1280,height:800}],[webkit,{width:390,height:844}]]){
+           const browser=await engine.launch({headless:true});
+           try{
+           const context=await browser.newContext({viewport,acceptDownloads:true,serviceWorkers:"block"});
+           const page=await context.newPage();
+           const rows=[];
+           const errors=[];
+           page.on("pageerror",e=>errors.push(e.message));
+           await context.route("https://finance-qa.invalid/**",async route=>{
+           const request=route.request();
+           const headers={"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"*","access-control-expose-headers":"content-range"};
+           if(request.method()==="OPTIONS"){await route.fulfill({status:204,headers});return;}
+           if(!new URL(request.url()).pathname.endsWith("/rest/v1/route_financial_entries")){await route.fulfill({status:404,headers,body:"{}"});return;}
+           if(request.method()==="POST"){
+           const payload=request.postDataJSON();
+           assert.ok(payload.every(r=>r.organization_id===org&&r.site==="DLS4"));
+           if(payload.some(r=>rows.some(x=>x.route_date===r.route_date&&x.route_code===r.route_code&&x.site===r.site))){await route.fulfill({status:409,headers,contentType:"application/json",body:JSON.stringify({code:"23505",message:"duplicate"})});return;}
+           rows.push(...payload.map((r,i)=>({...r,id:"test-"+(rows.length+i)})));
+           await route.fulfill({status:201,headers,body:""});return;
+           }
+           assert.equal(new URL(request.url()).searchParams.get("organization_id"),"eq."+org);
+           await route.fulfill({status:200,headers:{...headers,"content-range":rows.length?"0-"+(rows.length-1)+"/"+rows.length:"*/0"},contentType:"application/json",body:JSON.stringify(rows)});
+           });
+           // No external network access or live credentials for this fixture.
+           await context.route("**/*",route=>{const url=new URL(route.request().url());if(url.hostname==="127.0.0.1"||url.hostname==="finance-qa.invalid")return route.fallback();return route.abort();});
+           await page.goto(base,{waitUntil:"domcontentloaded"});
+           await page.getByText("Route Profitability Centre",{exact:true}).click();
+           await page.locator('input[type=file]').setInputFiles({name:"routes.csv",mimeType:"text/csv",buffer:Buffer.from("station,route_date,route_code,revenue_gbp_ex_vat\nDLS4,2026-12-05,CA_A12,165.00\n")});
+           await page.getByText("1 routes · Revenue £165.00 · Costs not provided",{exact:true}).waitFor();
+           await page.getByRole("button",{name:"Replace draft with imported routes"}).click();
+           await page.getByRole("button",{name:"Review & save"}).click();
+           await page.getByText("Route 1: complete every financial field.",{exact:true}).waitFor();
+           for(const [label,amount] of [["Driver pay (£)","100"],["Fuel (£)","9"],["Vehicle costs (£)","20"],["Rescue costs (£)","0"],["Other costs (£)","0"]])await page.getByLabel(label,{exact:true}).fill(amount);
+           await page.getByRole("button",{name:"Review & save"}).click();
+           await page.getByRole("button",{name:"Confirm save",exact:true}).click();
+           await page.getByText("1 route record(s) saved. Existing records were not changed.",{exact:true}).waitFor();
+           assert.equal(rows.length,1);
+           assert.equal(rows[0].revenue_pence,16500);
+           await page.getByLabel("From",{exact:true}).fill("2026-12-01");
+           await page.getByLabel("To",{exact:true}).fill("2026-12-07");
+           await page.getByRole("button",{name:"Load records"}).click();
+           await page.getByRole("heading",{name:"Financial analytics",exact:true}).waitFor();
+           assert.ok(await page.getByText("CA_A12",{exact:true}).count()>0);
+           const [csv]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Download CSV"}).click()]);
+           assert.match(await readFile(await csv.path(),"utf8"),/CA_A12/);
+           const [excel]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Download Excel"}).click()]);
+           const wb=XLSX.read(await readFile(await excel.path()),{type:"buffer"});
+           assert.deepEqual(wb.SheetNames,["Summary","Routes","Stations","Weeks","Costs"]);
+           await page.getByText("Financial forecasting · What-if planner",{exact:true}).click();
+           await page.getByRole("button",{name:"Use averages from loaded history"}).click();
+           await page.getByLabel("Planned routes per week").fill("140");
+           await page.getByLabel("Additional weekly overhead (£)").fill("1200");
+           await page.getByText("£3,840.00",{exact:true}).first().waitFor();
+           assert.equal(errors.length,0,errors.join("\n"));
+           const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+2);
+           assert.equal(overflow,false,"document overflows viewport");
+           console.log("PASS "+engine.name()+" "+viewport.width+"px: import, required costs, save, history, CSV, Excel and forecast");
+           await context.close();
+           }finally{await browser.close();}
+          }
+          
+          EOF
+      - name: Start isolated Next development server and run browser assertions
+        run: |
+          npm run dev -- --hostname 127.0.0.1 --port 3107 > /tmp/finance-qa.log 2>&1 &
+          pid=$!
+          trap 'kill $pid || true; tail -80 /tmp/finance-qa.log' EXIT
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:3107/finance-qa-fixture >/dev/null; then break; fi
+            sleep 2
+          done
+          node finance-browser-qa.mjs
