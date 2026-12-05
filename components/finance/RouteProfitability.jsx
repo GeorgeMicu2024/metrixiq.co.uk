@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { calculateRoute, summarizeRoutes, formatGBP, MONEY_FIELDS, DB_MONEY_FIELDS, financialPayload, fromFinancialRecord, isRouteDate, toPence, validDriverId } from "../../lib/finance/routeProfitability.mjs";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import FinancialAnalytics from "./FinancialAnalytics";
+import InvoiceImport from "./InvoiceImport";
 
 const labels = { revenue:"Revenue", driverPay:"Driver pay", fuel:"Fuel", vehicle:"Vehicle costs", rescue:"Rescue costs", other:"Other costs" };
 const empty = (id,site="") => ({id,site,routeDate:"",routeCode:"",driverId:"",...Object.fromEntries(MONEY_FIELDS.map(k=>[k,""]))});
@@ -67,6 +68,7 @@ export default function RouteProfitability({scope,organizationId,sites=[],siteFi
   <summary style={{cursor:"pointer",fontWeight:700}}>Route Profitability Centre</summary>
   <div style={{display:"grid",gap:16,paddingTop:16}}>
    <div><b>{scope}</b><p>GBP excluding VAT. Include all allocated costs; enter 0 only when a cost is genuinely zero. Route contribution is not verified net profit. Drafts remain temporary until you confirm Save.</p></div>
+   <InvoiceImport allowedSites={allowedSites} disabled={busy} onUse={imported=>{if(saving.current)return;setConfirmSave(false);setError("");setMessage("");setRows(imported);setNextId(imported.length+1);}}/>
    <Totals rows={rows}/>
    {rows.map((row,index)=>{
      const result=calculateRoute(row);
