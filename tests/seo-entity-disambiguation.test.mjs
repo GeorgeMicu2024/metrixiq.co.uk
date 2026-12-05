@@ -30,7 +30,9 @@ test("homepage and About page define MetrixIQ as fleet and driver performance so
   const about = read("app/about/page.jsx");
 
   assert.ok(home.includes('title: "DSP Scorecard Software for UK Delivery Partners"'));
-  assert.ok(home.includes("MetrixIQ is fleet and driver performance software for delivery operations."));
+  // The homepage FAQ text (shared with the FAQPage data) lives in lib/seo/homeFaqs.js.
+  assert.ok(home.includes("HOME_FAQS"));
+  assert.ok(read("lib/seo/homeFaqs.js").includes("MetrixIQ is fleet and driver performance software for delivery operations."));
   assert.ok(landing.includes("SCORECARD SOFTWARE FOR UK DELIVERY SERVICE PARTNERS (DSPs)"));
   assert.ok(about.includes('title: "About MetrixIQ Fleet Performance Software"'));
   assert.ok(about.includes("MetrixIQ is fleet and driver performance software for delivery operations."));
@@ -84,7 +86,10 @@ test("homepage names the DSP audience for search and keeps the no-affiliation no
 
   assert.match(site, /DEFAULT_TITLE = "MetrixIQ — DSP Scorecard/);
   assert.match(site, /Amazon Delivery Service Partners \(DSPs\)/);
-  assert.ok(home.includes('name: "Is MetrixIQ built for Amazon DSPs?"'));
-  assert.ok(landing.includes("Is MetrixIQ built for Amazon DSPs?"));
-  assert.ok(landing.includes("not affiliated with or endorsed by Amazon"));
+  const faqs = read("lib/seo/homeFaqs.js");
+  // The visible FAQ and the FAQPage structured data share one list.
+  assert.ok(home.includes("HOME_FAQS.map"));
+  assert.ok(landing.includes("HOME_FAQS.map"));
+  assert.ok(faqs.includes('"Is MetrixIQ built for Amazon DSPs?"'));
+  assert.ok(faqs.includes("not affiliated with or endorsed by Amazon"));
 });

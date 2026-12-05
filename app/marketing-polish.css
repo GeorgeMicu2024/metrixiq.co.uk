@@ -1,0 +1,173 @@
+/* Homepage visual polish (Dec 2026): readable text sizes, more breathing room,
+   one dark style for every section, swipeable plans and clear numbers on phones.
+   Selectors start with .mk-home so they win over the older compact rules. */
+
+/* Readable text */
+.mk-home .mk-benefits b{font-size:12px!important}
+.mk-home .mk-trial-benefits{gap:12px!important}
+@media(max-width:1600px){.mk-home .mk-trial-benefits span:nth-child(n+3){display:none!important}}
+.mk-home .mk-network-strip>div:first-child>span:before{font-size:11px!important}
+.mk-home .mk-network-strip>div:first-child>small{font-size:10px!important}
+.mk-home .mk-network-callout{font-size:12px}
+.mk-home .mk-feature-intro>span,.mk-home .mk-product-copy>span{font-size:12px!important}
+
+/* Pricing */
+.mk-home .mk-home-pricing{padding:72px 0 64px!important}
+.mk-home .mk-home-pricing-head{flex-direction:column!important;align-items:center!important;gap:18px!important;margin:0 auto 28px!important}
+.mk-home .mk-home-pricing-head>div:first-child{padding-left:0!important;text-align:center!important}
+.mk-home .mk-home-pricing-head>div:first-child>span{display:block!important;font-size:12px!important;color:#79c8ff!important;margin-bottom:10px}
+.mk-home .mk-home-pricing-head h2{font-size:38px!important;margin:0 0 10px!important}
+.mk-home .mk-home-pricing-head p{font-size:15px!important;line-height:1.6!important;max-width:760px;margin:0 auto!important}
+.mk-home .mk-home-cycle button{padding:9px 18px!important;font-size:13px!important}
+.mk-home .mk-home-save{padding:8px 13px!important;font-size:12px!important}
+.mk-home .mk-home-plan-grid{gap:16px!important;width:min(1240px,calc(100% - 40px))!important}
+.mk-home .mk-home-plan-grid article{min-height:0!important;padding:22px 20px 20px!important;border-radius:14px!important}
+.mk-home .mk-home-popular{font-size:10px!important;padding:4px 10px!important}
+.mk-home .mk-home-plan-title h3{font-size:19px!important}
+.mk-home .mk-home-plan-title p{font-size:13px!important}
+.mk-home .mk-home-plan-price{margin:16px 0 14px!important}
+.mk-home .mk-home-plan-price strong{font-size:36px!important}
+.mk-home .mk-home-plan-price span{font-size:13px!important}
+.mk-home .mk-home-plan-grid ul{gap:9px!important;margin-bottom:20px!important}
+.mk-home .mk-home-plan-grid li{font-size:14px!important;align-items:flex-start!important;line-height:1.4}
+.mk-home .mk-home-plan-grid li b{width:18px!important;height:18px!important;flex-basis:18px!important;font-size:10px!important;margin-top:1px}
+.mk-home .mk-home-plan-grid article>a{min-height:46px!important;font-size:14px!important;border-radius:10px!important}
+.mk-home-vat-note{margin:18px auto 0;padding:0 20px;text-align:center;font-size:14px;line-height:1.5;color:#9fb0c1}
+.mk-home-vat-note a{color:#79c8ff;text-decoration:underline}
+.mk-swipe-hint{display:none}
+.mk-home .mk-home-activation,.mk-home .mk-home-trust-row{width:min(1240px,calc(100% - 40px))!important}
+.mk-home .mk-home-activation{margin:24px auto 0!important;padding:16px 20px!important;border-radius:14px!important}
+.mk-home .mk-home-activation-intro b{font-size:16px!important}
+.mk-home .mk-home-activation-intro span{font-size:13px!important}
+.mk-home .mk-home-step>i{width:34px!important;height:34px!important;flex-basis:34px!important;font-size:14px!important}
+.mk-home .mk-home-step b{font-size:14px!important}
+.mk-home .mk-home-step small{font-size:12.5px!important}
+.mk-home .mk-home-trust-row{margin:18px auto 0!important}
+.mk-home .mk-home-trust-row>span{min-height:56px!important;padding:8px 16px!important}
+.mk-home .mk-home-trust-row i{width:34px!important;height:34px!important}
+.mk-home .mk-home-trust-row b{font-size:14px!important}
+.mk-home .mk-home-trust-row small{font-size:12.5px!important}
+
+/* Offers: same dark style as the rest of the page */
+.mk-home .mx-offers{max-width:none;margin:0;border-radius:0;padding:64px 6%;background:#081725;color:#fff;border-top:1px solid rgba(112,160,204,.10)}
+.mk-home .mx-offers>*{max-width:1180px;margin-left:auto;margin-right:auto}
+.mk-home .mx-offers-head{margin-bottom:28px}
+.mk-home .mx-offers-head span{color:#79c8ff}
+.mk-home .mx-offers-head h2{color:#fff;font-size:clamp(26px,3vw,36px)}
+.mk-home .mx-offers-promises li{background:#0d2135;border-color:rgba(112,160,204,.18)}
+.mk-home .mx-offers-promises b{color:#fff;font-size:16px}
+.mk-home .mx-offers-promises span{color:#9fb0c1;font-size:14px}
+.mk-home .mx-offers-deals article{border:1px solid rgba(110,231,183,.18)}
+.mk-home .mx-offers-compare{background:#0d2135;border-color:rgba(112,160,204,.18)}
+.mk-home .mx-offers-compare h3{color:#fff}
+.mk-home .mx-offers-compare p{color:#9fb0c1}
+.mk-home .mx-offers-setup{color:#79c8ff}
+.mk-home .mx-offer-calc{background:#10263d;border-color:rgba(112,160,204,.22)}
+.mk-home .mx-offer-calc label{color:#fff}
+.mk-home .mx-offer-calc-input{border-color:rgba(112,160,204,.35)}
+.mk-home .mx-offer-calc-input button{background:#17324d;color:#fff}
+.mk-home .mx-offer-calc-input input{background:#0d2135;color:#fff}
+.mk-home .mx-offer-calc-rows div{background:#132d47}
+.mk-home .mx-offer-calc-rows div.ours{background:rgba(52,211,153,.14)}
+.mk-home .mx-offer-calc-rows span{color:#b4c2d0}
+.mk-home .mx-offer-calc-rows b{color:#fff}
+.mk-home .mx-offer-calc-rows small{color:#8fa4b7}
+.mk-home .mx-offer-calc-save{color:#d1dce7}
+.mk-home .mx-offer-calc-save b{color:#6ee7b7}
+.mk-home .mx-offer-calc-note{color:#7f93a6}
+
+/* How it works: four clear steps, then the product video */
+.mk-home .mk-flow-steps{padding:72px 6% 64px}
+.mk-home .mk-flow-steps .mk-feature-intro h2{font-size:36px!important;margin:10px auto 0!important}
+.mk-home .mk-flow-steps .mk-flow-grid{max-width:1180px;margin:32px auto 0;grid-template-columns:repeat(4,1fr);gap:16px}
+.mk-home .mk-flow-steps .mk-flow-grid article{padding:22px 20px;border:1px solid rgba(112,160,204,.18)!important;border-radius:14px;background:#0d2135}
+.mk-home .mk-flow-steps .mk-flow-grid svg{display:block;box-sizing:content-box;width:22px;height:22px;padding:11px;border-radius:12px;background:rgba(57,200,245,.12);color:#79c8ff}
+.mk-home .mk-flow-steps .mk-flow-grid b{display:block;margin:16px 0 4px;font-size:12px}
+.mk-home .mk-flow-steps .mk-flow-grid h3{margin:0 0 8px;font-size:20px;color:#fff}
+.mk-home .mk-flow-steps .mk-flow-grid p{font-size:14.5px;line-height:1.55}
+.mk-home .mk-flow-steps .mk-video{margin-top:40px;max-width:1040px}
+
+/* Why MetrixIQ */
+.mk-home .mk-product-compact{padding:72px 6%!important}
+.mk-home .mk-product-compact .mk-product-copy p{font-size:15px!important;line-height:1.65!important}
+.mk-home .mk-product-points-six span{font-size:13px}
+.mk-home .mk-product-copy>a{font-size:15px}
+.mk-mobile-kpis{display:none}
+
+/* Explore solutions */
+.mk-home .mk-solutions-compact{padding:64px 6% 56px!important}
+.mk-home .mk-solutions-compact .mk-feature-intro h2{font-size:34px!important}
+.mk-home .mk-solutions-compact .mk-solution-links-grid{gap:16px!important}
+.mk-home .mk-solutions-compact .mk-solution-links-grid a{padding:22px!important;min-height:150px!important}
+.mk-home .mk-solutions-compact .mk-solution-links-grid i{font-size:12px!important}
+.mk-home .mk-solutions-compact .mk-solution-links-grid b{font-size:18px!important}
+.mk-home .mk-solutions-compact .mk-solution-links-grid p{font-size:14px!important}
+.mk-home .mk-solutions-compact .mk-solution-links-grid span{font-size:14px!important}
+.mk-home .mk-compact-more a{font-size:14px}
+
+/* Resources: dark band instead of a white strip */
+.mk-home .mk-qa-resources{padding:40px 6%;background:#0b1d30;border-block:1px solid rgba(112,160,204,.12);color:#fff}
+.mk-home .mk-qa-resources span{font-size:12px;color:#79c8ff}
+.mk-home .mk-qa-resources h2{color:#fff}
+.mk-home .mk-qa-resources p{font-size:15px;color:#9fb0c1}
+.mk-home .mk-qa-resources a{color:#79c8ff;font-size:15px}
+
+/* FAQ */
+.mk-home .mk-faq-compact{padding:64px 6%!important}
+.mk-home .mk-faq-compact .mk-feature-intro h2{font-size:34px!important}
+.mk-home .mk-faq-compact .mk-faq-grid{margin-top:28px!important;gap:12px!important}
+.mk-home .mk-faq-compact .mk-faq-grid details{padding:0 18px!important}
+.mk-home .mk-faq-compact .mk-faq-grid summary{padding:18px 0!important;font-size:15px!important;line-height:1.4}
+.mk-home .mk-faq-compact .mk-faq-grid p{font-size:14.5px!important;line-height:1.6!important;margin:0 0 18px!important}
+
+/* Closing call to action and footer */
+.mk-home .mk-closing{padding:56px 6%!important}
+.mk-home .mk-closing span{font-size:12px}
+.mk-home .mk-closing h2{font-size:30px!important}
+.mk-home .mk-closing-actions>a{font-size:14px;padding:15px 24px}
+.mk-home .mk-public-footer{padding:28px 6%!important}
+.mk-home .mk-public-footer p{font-size:13px}
+.mk-home .mk-public-footer nav{font-size:13px;gap:18px}
+
+@media(max-width:1000px){
+  .mk-home .mk-flow-steps .mk-flow-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:760px){
+  .mk-home .mk-trial-benefits{grid-template-columns:1fr!important;gap:8px!important}
+  .mk-home .mk-benefits b{font-size:13px!important}
+  .mk-home .mk-home-pricing{padding:48px 0 44px!important}
+  .mk-home .mk-home-pricing-head{align-items:stretch!important;padding:0 20px}
+  .mk-home .mk-home-pricing-head h2{font-size:30px!important}
+  .mk-home .mk-home-pricing-head p{font-size:14px!important}
+  .mk-home .mk-home-pricing-controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  /* Plans sit side by side and swipe, instead of one very long list. */
+  .mk-swipe-hint{display:block;margin:0 0 12px;text-align:center;font-size:13px;color:#9fb0c1}
+  .mk-swipe-hint b{color:#79c8ff}
+  .mk-home .mk-home-plan-grid{display:flex!important;width:100%!important;gap:12px!important;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 20px 14px;box-sizing:border-box;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .mk-home .mk-home-plan-grid::-webkit-scrollbar{display:none}
+  .mk-home .mk-home-plan-grid article{flex:0 0 84%;scroll-snap-align:center}
+  .mk-home .mk-home-activation,.mk-home .mk-home-trust-row{width:calc(100% - 40px)!important}
+  .mk-home .mk-home-trust-row>span{padding:10px 8px!important}
+  .mk-home .mx-offers{padding:44px 20px}
+  .mk-home .mk-flow-steps{padding:48px 20px}
+  .mk-home .mk-flow-steps .mk-feature-intro h2,.mk-home .mk-solutions-compact .mk-feature-intro h2,.mk-home .mk-faq-compact .mk-feature-intro h2{font-size:28px!important}
+  .mk-home .mk-product-compact{padding:48px 20px!important}
+  /* Phones: three big numbers instead of a tiny dashboard picture. */
+  .mk-home .mk-dashboard-wrap-live{display:none!important}
+  .mk-mobile-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .mk-mobile-kpis>div{padding:16px 10px;border:1px solid rgba(112,160,204,.2);border-radius:14px;background:#0d2135;text-align:center}
+  .mk-mobile-kpis strong{display:block;font-size:26px;letter-spacing:-.03em;color:#fff}
+  .mk-mobile-kpis .blue strong{color:#7cb6ff}
+  .mk-mobile-kpis .green strong{color:#6ee7b7}
+  .mk-mobile-kpis .red strong{color:#fca5a5}
+  .mk-mobile-kpis span{display:block;margin-top:4px;font-size:12px;line-height:1.3;color:#b4c2d0}
+  .mk-mobile-kpis small{grid-column:1/-1;font-size:11px;color:#7f93a6;text-align:center}
+  .mk-home .mk-solutions-compact,.mk-home .mk-faq-compact{padding:48px 20px!important}
+  .mk-home .mk-qa-resources{padding:32px 20px}
+  .mk-home .mk-closing{padding:44px 20px!important}
+  .mk-home .mk-closing h2{font-size:26px!important}
+  .mk-home .mk-public-footer{padding:28px 20px!important}
+}
+@media(max-width:560px){
+  .mk-home .mk-flow-steps .mk-flow-grid{grid-template-columns:1fr}
+}

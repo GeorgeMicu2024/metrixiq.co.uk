@@ -9,6 +9,7 @@ import LandingAuthModal, { LandingAuthTrigger } from "./LandingAuth";
 import { PLAN_CATALOG, formatPlanPrice } from "../lib/config/plans";
 import { PUBLIC_CONTACT_EMAIL, PUBLIC_LINKEDIN_URL } from "../lib/seo/site";
 import { demoHref, publishedTestimonials, videoEmbedUrl, videoFileUrl } from "../lib/config/marketing";
+import { HOME_FAQS } from "../lib/seo/homeFaqs";
 
 const benefits=["Scorecards","Compliance","Coaching","Multi-site"];
 const carriers=[
@@ -31,14 +32,15 @@ const solutionLinks=[
   ["/fleet-performance-management","Fleet Performance Management","Move from KPI movement into management action."],
 ];
 
-const faqs=[
-  ["Is MetrixIQ built for Amazon DSPs?","Yes. MetrixIQ is built around the weekly reports UK Amazon Delivery Service Partners (DSPs) already download: the DSP scorecard, Customer Delivery Feedback (CDF), POD, DCR, eMentor and other quality reports. Import them and see each driver's scores, who needs coaching and how each station is trending. MetrixIQ is independent and is not affiliated with or endorsed by Amazon."],
-  ["What is MetrixIQ?","MetrixIQ is fleet and driver performance software for delivery operations. It brings operational reports, driver scorecards, compliance metrics, coaching workflows and management reporting into one workspace."],
-  ["Who is MetrixIQ designed for?","Delivery operators, fleet managers, site managers and operations teams that need a clearer way to monitor driver and site performance."],
-  ["Can MetrixIQ work across multiple sites?","Yes. MetrixIQ is built around site-aware data and role-based access, so teams can review individual sites while retaining fleet-level visibility where permissions allow."],
-  ["What performance data can be managed?","Driver scorecards, safety and compliance metrics, recurring operational reports, coaching evidence and other structured fleet-performance data."],
-  ["Does MetrixIQ replace source systems?","No. MetrixIQ is an intelligence and management layer that helps teams organise, reconcile and interpret operational evidence while keeping source reports in context."],
+
+const flowSteps=[
+  ["01","Import","Upload the weekly scorecard, CDF, POD, DCR and eMentor files as Excel, CSV or PDF.",<path key="i" d="M12 15V4m0 0-4 4m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/>],
+  ["02","Match","Transporter IDs are linked to the right driver automatically, every week.",<path key="m" d="M8 7h11m0 0-3-3m3 3-3 3M16 17H5m0 0 3-3m-3 3 3 3"/>],
+  ["03","Analyse","See every driver's scores, trends and who has dropped below target.",<path key="a" d="M4 20V10m6 10V4m6 16v-7m4 7H3"/>],
+  ["04","Act","Coach drivers, send each one their scorecard on WhatsApp and track follow-up.",<path key="c" d="m5 12.5 4.5 4.5L19 7.5"/>],
 ];
+
+const mobileKpis=[["611","Active drivers","blue"],["98.8%","DCR this week","green"],["54","Drivers to coach","red"]];
 
 function CarrierLogo({kind,name}){
   if(kind==="amazon") return <span className="carrier-logo carrier-amazon" aria-label={name}><b>amazon</b><i>⌣</i><small>logistics</small></span>;
@@ -149,7 +151,14 @@ export default function Landing(){
     <div className="mk-feature-intro compact"><span>CUSTOMERS</span><h2>What delivery teams say.</h2></div>
     <div className="mk-testimonials-grid">{testimonials.map((t)=><figure key={t.name+t.quote}><blockquote>“{t.quote}”</blockquote><figcaption><b>{t.name}</b>{[t.role,t.company].filter(Boolean).length?<small>{[t.role,t.company].filter(Boolean).join(", ")}</small>:null}</figcaption></figure>)}</div>
   </section>:null}
-  <LandingPricing/><PricingOffers id="home-offers"/>
+
+  <section id="how-it-works" className="mk-flow mk-flow-steps">
+    <div className="mk-feature-intro compact"><span>HOW IT WORKS</span><h2>From report to action in four steps.</h2></div>
+    <div className="mk-flow-grid">
+      {flowSteps.map(([num,title,body,icon])=><article key={num}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icon}</svg><b>{num}</b><h3>{title}</h3><p>{body}</p></article>)}
+    </div>
+    {videoFile?<div className="mk-video"><video src={videoFile} poster={videoFile.replace(/\.mp4$/,".jpg")} controls muted playsInline preload="none" aria-label="MetrixIQ product tour with sample data"/></div>:videoUrl?<div className="mk-video"><iframe src={videoUrl} title="MetrixIQ product tour" loading="lazy" allow="encrypted-media; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/></div>:null}
+  </section>
 
   <section id="features" className="mk-product-showcase mk-product-compact">
     <div className="mk-product-copy">
@@ -167,15 +176,10 @@ export default function Landing(){
       <TrackedLink href="/solutions" eventParams={{ cta_label: "Explore solutions", cta_location: "homepage_product" }}>Explore the platform →</TrackedLink>
     </div>
     <div className="mk-dashboard-wrap mk-dashboard-wrap-live"><HeroDashboardPreview/></div>
+    <div className="mk-mobile-kpis" aria-label="Example dashboard numbers">{mobileKpis.map(([value,label,tone])=><div className={tone} key={label}><strong>{value}</strong><span>{label}</span></div>)}<small>Example numbers from the sample workspace</small></div>
   </section>
 
-  <section id="how-it-works" className="mk-flow mk-flow-compact">
-    <div className="mk-flow-compact-title"><span>HOW IT WORKS</span><h2>From report to action.</h2></div>
-    <div className="mk-flow-grid">
-      {[["01","Import","Bring reports in."],["02","Match","Keep identity consistent."],["03","Analyse","Find trends and exceptions."],["04","Act","Coach and follow up."]].map(x=><article key={x[0]}><b>{x[0]}</b><i/><h3>{x[1]}</h3><p>{x[2]}</p></article>)}
-    </div>
-    {videoFile?<div className="mk-video"><video src={videoFile} poster={videoFile.replace(/\.mp4$/,".jpg")} controls muted playsInline preload="none" aria-label="MetrixIQ product tour with sample data"/></div>:videoUrl?<div className="mk-video"><iframe src={videoUrl} title="MetrixIQ product tour" loading="lazy" allow="encrypted-media; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/></div>:null}
-  </section>
+  <LandingPricing/><PricingOffers id="home-offers"/>
 
   <section className="mk-solution-links mk-solutions-compact">
     <div className="mk-feature-intro compact"><span>EXPLORE SOLUTIONS</span><h2>Three workflows that cover the core operation.</h2></div>
@@ -188,14 +192,14 @@ export default function Landing(){
     <Link href="/resources">Browse resources →</Link>
   </section>
   <section id="faq" className="mk-faq mk-faq-compact">
-    <div className="mk-feature-intro compact"><span>FAQ</span><h2>Quick answers.</h2></div>
-    <div className="mk-faq-grid">{faqs.slice(0,3).map(([q,a])=><details key={q}><summary>{q}<span>＋</span></summary><p>{a}</p></details>)}</div>
+    <div className="mk-feature-intro compact"><span>FAQ</span><h2>Questions DSP owners ask.</h2></div>
+    <div className="mk-faq-grid">{HOME_FAQS.map(([q,a])=><details key={q}><summary>{q}<span>＋</span></summary><p>{a}</p></details>)}</div>
   </section>
 
   <section id="get-started" className="mk-closing" data-plan-count={plans.length} data-starting-price={planPrice(plans[0])}><div><span>READY TO SEE IT IN YOUR OPERATION?</span><h2>Bring the data together. Make the next action obvious.</h2></div><div className="mk-closing-actions"><LandingAuthTrigger mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_closing">Start free trial →</LandingAuthTrigger><TrackedLink className="mk-closing-demo" href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_closing" }}>Book a demo</TrackedLink></div></section>
 
   <footer className="mk-public-footer">
-    <Link href="/"><Brand /></Link>
+    <Link href="/"><Brand inverse/></Link>
     <p>Fleet and driver performance intelligence for modern delivery operations.</p>
     <nav><Link href="/use-cases">Use cases</Link><Link href="/resources">Resources</Link><Link href="/about">About</Link><Link href="/contact">Contact</Link>{PUBLIC_CONTACT_EMAIL ? <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`}>Email</a> : null}{PUBLIC_LINKEDIN_URL ? <a href={PUBLIC_LINKEDIN_URL} rel="me noopener noreferrer" target="_blank">LinkedIn</a> : null}<Link href="/security">Security</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><CookieSettingsButton /></nav>
   </footer>
