@@ -18,6 +18,11 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
     const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",...(engine==="webkit-touch"?{isMobile:true,hasTouch:true,deviceScaleFactor:3}:{})});
     let fixtureRole="manager";
     const financeRows=[];
+    let operationalFixtures=false;
+    const driverId="00000000-0000-4000-8000-000000000031";
+    const driver={id:driverId,trid:"QA-OPS",full_name:"Synthetic Operations Driver",site:"DZM1",status:"active"};
+    const weeklyOps={id:"00000000-0000-4000-8000-000000000032",driver_id:driverId,drivers:driver,site:"DZM1",week_label:"W48",period_start:"2026-11-22",period_end:"2026-11-28",scorecard_score:90,dcr:99.4,pod:99.2,iadc:85,delivered:500,raw_data:{metric_granularity:"weekly",calendar_week:"W48",dwc:90,source_files:["DZM1-W48-Scorecard.pdf"],pod_detail:{opportunities:500,success:496,bypass:0,rejects:4,blurryPhoto:4}}};
+    const dailyOps={...weeklyOps,id:"00000000-0000-4000-8000-000000000033",week_label:"W48:2026-11-28",period_start:"2026-11-28",raw_data:{metric_granularity:"daily",calendar_week:"W48",metric_date:"2026-11-28",dwc:88}};
     const permissions={view_dashboard:true,view_driver_data:true,view_scorecards:true,view_reports:true};
     await context.addInitScript(value=>{localStorage.setItem("sb-hsbxqiuvciwalxogqceb-auth-token",JSON.stringify(value));},session);
     await context.routeWebSocket("**/*", socket=>socket.close());
@@ -46,6 +51,7 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
         assert.equal(url.searchParams.get("organization_id"),"eq."+org.id);
         return route.fulfill({status:200,headers:{...headers,"access-control-expose-headers":"content-range","content-range":financeRows.length?"0-"+(financeRows.length-1)+"/"+financeRows.length:"*/0"},json:financeRows});
       }
+      else if(operationalFixtures&&path.endsWith("/driver_metrics")){body=url.searchParams.has("iadc")?[weeklyOps,dailyOps]:[weeklyOps];}
       else if(path.endsWith("/profiles")) body={full_name:"Synthetic QA",email:user.email};
       else if(path.endsWith("/organizations")) body={stripe_customer_id:null,stripe_subscription_id:null};
       else if(path.includes("/rest/v1/")&&!path.includes("/rpc/")) body=(req.headers().accept||"").includes("vnd.pgrst.object")?null:[];
@@ -200,6 +206,48 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
     await finance.getByText("£3,840.00",{exact:true}).first().waitFor();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Finance must not overflow page width");
     console.log("PASS Finance four tabs, synthetic import/save/history/forecast "+engine+" "+width+"px");
+    operationalFixtures=true;
+    for(const [module,heading,selector,searchSelector] of [
+      ["iadc","IADC Performance",".iadcpro",".iadcpro-search input"],
+      ["dcr","DCR — Delivery Completion Rate",".dcrscorecard",".iadcpro-search input"],
+      ["pod","POD Quality — DZM1",".podv2",".podv3-search input"]
+    ]){
+      await page.goto(origin+"/app?view="+module,{waitUntil:"domcontentloaded"});
+      const root=page.locator(selector);
+      await root.getByRole("heading",{name:heading,exact:true}).waitFor({timeout:20000});
+      const search=root.locator(searchSelector);
+      await search.waitFor();
+      if(module==="iadc"){
+        await root.getByRole("button",{name:"Weekly",exact:true}).click();
+        await root.getByRole("button",{name:"DWC",exact:true}).click();
+        await root.getByRole("heading",{name:"DWC Performance",exact:true}).waitFor();
+        await root.getByRole("button",{name:"IADC",exact:true}).click();
+        await root.getByRole("button",{name:"Daily",exact:true}).click();
+      }
+      if(module==="pod"){
+        await root.getByRole("button",{name:"With Rejects",exact:true}).click();
+        await root.getByRole("button",{name:"Reset filters",exact:true}).click();
+        await root.getByLabel("Drivers per exported image",{exact:true}).selectOption("25");
+        await root.getByLabel("Drivers per exported image",{exact:true}).selectOption("12");
+      }
+      if(module==="dcr"){
+        const toggle=root.locator(".dcr-ui-toggle");
+        const before=await toggle.getAttribute("aria-pressed");
+        await toggle.click();
+        assert.notEqual(await toggle.getAttribute("aria-pressed"),before);
+        await toggle.click();
+      }
+      await search.fill("Synthetic Operations");
+      assert.equal(await search.inputValue(),"Synthetic Operations");
+      await search.fill("");
+      if(width<=700){
+        const size=await search.evaluate(el=>({font:parseFloat(getComputedStyle(el).fontSize),height:el.getBoundingClientRect().height}));
+        assert.ok(size.font>=16&&size.height>=43.5,module+" mobile search geometry "+JSON.stringify(size));
+      }
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),module+" page must not overflow");
+      await page.screenshot({path:"qa-artifacts/ui-v21-"+module+"-"+engine+"-"+width+".png"});
+      console.log("PASS UI 2.1 operational "+module+" "+engine+" "+width+"px");
+    }
     await context.close();
   } finally {await browser.close();}
 }

@@ -1,0 +1,49 @@
+/* MetrixIQ 2.1 phase 3: screen controls only. Leave exports, cards and metric colors intact. */
+@media screen {
+  .app-main:is([data-mx-module="iadc"],[data-mx-module="pod"],[data-mx-module="dcr"]) {
+    --ops-ui-ink:#132d40;--ops-ui-muted:#516678;--ops-ui-line:#dbe5eb;--ops-ui-accent:#08766c;--ops-ui-soft:#f4f8fa;
+  }
+  .app-main :is(.iadcpro,.podv2){min-width:0;max-width:100%}
+  .app-main :is(.iadcpro-hero,.podv2-head){gap:12px;flex-wrap:wrap;min-width:0}
+  .app-main :is(.iadcpro-hero,.podv2-head) h1{font-size:clamp(22px,2.5vw,28px);line-height:1.16;letter-spacing:-.035em}
+  .app-main :is(.iadcpro-hero,.podv2-head) p{font-size:13px;line-height:1.5}
+  .app-main :is(.iadcpro-controlbar,.iadcpro-filterbar,.podv3-filters){min-width:0;max-width:100%;gap:8px}
+  .app-main :is(.iadcpro-controlbar,.iadcpro-filterbar,.podv2-actions,.podv2-filter-row,.podv3-filters) :is(label,.iadcpro-search,.podv3-search){min-width:0}
+  .app-main :is(.iadcpro-controlbar,.podv2-actions) label>span{font-size:11px;font-weight:750;letter-spacing:.025em}
+  .app-main :is(.iadcpro-controlbar,.iadcpro-filterbar,.podv2-actions,.podv2-filter-row,.podv3-filters) :is(select,input:not([type="file"])){
+    min-width:0;max-width:100%;min-height:40px;border-radius:9px;font-size:14px;
+  }
+  .app-main :is(.iadcpro-controlbar,.iadcpro-filterbar,.podv2-actions,.podv2-filter-row,.podv3-filters) .btn,
+  .app-main :is(.iadcpro-tabs,.iadcpro-period-tabs,.podv2-chips) button,
+  .app-main :is(.dcr-ui-toggle,.podv3-column-toggle){
+    min-height:38px;padding:8px 12px;line-height:1.3;font-size:13px;border-radius:9px;white-space:normal;
+  }
+  .app-main :is(.iadcpro-controlbar,.iadcpro-filterbar,.podv2-actions) .btn.primary{background:#08766c;border-color:#08766c;color:#fff}
+  .app-main :is(.iadcpro-tabs,.iadcpro-period-tabs,.podv2-chips){gap:5px;max-width:100%;flex-wrap:wrap}
+  .app-main :is(.iadcpro-tabs,.iadcpro-period-tabs,.podv2-chips) button.active{background:#08766c;color:#fff}
+  .app-main :is(.iadcpro-controlbar,.iadcpro-filterbar,.podv2-actions,.podv2-filter-row,.podv3-filters) :is(button,input,select):focus-visible{
+    outline:3px solid #08766c;outline-offset:2px;
+  }
+  .app-main .podv2-actions{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+  .app-main .iadcpro-actions{flex-wrap:wrap;min-width:0;gap:8px}
+  .app-main :is(.iadcpro-kpis,.podv2-kpis) article{min-width:0}
+  @media(max-width:700px){
+    .app-main :is(.iadcpro-controlbar,.iadcpro-filterbar,.podv2-actions,.podv2-filter-row,.podv3-filters) :is(select,input:not([type="file"])){min-height:44px;font-size:16px!important}
+    .app-main :is(.iadcpro-controlbar,.iadcpro-filterbar,.podv2-actions,.podv2-filter-row,.podv3-filters) .btn,
+    .app-main :is(.iadcpro-tabs,.iadcpro-period-tabs,.podv2-chips) button,
+    .app-main :is(.dcr-ui-toggle,.podv3-column-toggle){min-height:44px}
+    .app-main .iadcpro-controlbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .app-main .iadcpro-controlbar label select{width:100%}
+    .app-main .iadcpro-actions{grid-column:1/-1;display:flex;flex-wrap:wrap}
+    .app-main .iadcpro-actions .btn{flex:1 1 110px;min-width:0}
+    .app-main .iadcpro-controlbar.dcrscorecard-controls .iadcpro-search{grid-column:1/-1}
+    .app-main .dcrscorecard-source{grid-column:1/-1}
+    .app-main .podv2-head .podv2-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .app-main .podv2-actions :is(.podv2-week-picker,.podv3-export-size,.podv3-save-image){grid-column:1/-1}
+    .app-main .podv2-actions select{width:100%}
+    .app-main .podv2-actions .btn{width:100%;min-width:0}
+    .app-main .podv3-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .app-main .podv3-search{grid-column:1/-1}
+    .app-main .podv2-filter-row{flex-wrap:wrap}
+  }
+}
