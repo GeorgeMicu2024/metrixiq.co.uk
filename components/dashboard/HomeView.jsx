@@ -1,8 +1,5 @@
 "use client";
 
-import GettingStarted from "./GettingStarted";
-import dynamic from "next/dynamic";
-const RouteProfitability = dynamic(() => import("../finance/RouteProfitability"));
 import { useEffect, useMemo, useState } from "react";
 import { avg, fmt } from "./utils";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
@@ -148,9 +145,9 @@ export default function HomeView({organizationId,session,drivers=[],kpis={},hist
   ["◆","Atlas","Process tracking IDs & send to drivers","daily-dispatch","cyan"],
  ];
  return <div className="homev2 homev2-minimal">{dataWarning&&<div className="mgrv2-notice error">{dataWarning}</div>}
-  <GettingStarted organizationId={organizationId} hasReports={siteScorecards.length>0||metricRows.length>0||history.length>0} driverCount={drivers.length} canOpen={canOpen} onNavigate={onNavigate}/>
-  {organizationId&&["owner","admin"].includes(String(session?.role||"").toLowerCase())&&canOpen("billing")&&<RouteProfitability key={JSON.stringify([organizationId,session?.user?.id||session?.id,siteFilter,sites])} scope={scope} organizationId={organizationId} sites={sites} siteFilter={siteFilter} drivers={drivers}/>}
-  <DashboardPreferences preferences={preferences} available={available}/>
+
+
+  <DashboardPreferences preferences={preferences} available={available} compact/>
   <OperationsOverviewV2 preferences={preferences.values} key={organizationId+":"+siteFilter} organizationId={organizationId} scope={scope} siteFilter={siteFilter} first={first} greeting={greet()} drivers={drivers} kpis={kpis} cards={visibleSiteScorecards} commandCenter={commandCenter} refreshKey={refreshKey} canOpen={canOpen} onNavigate={onNavigate}/>
   {preferences.values.history&&canOpen("site-scorecards")&&<details className="mx2-detail"><summary>Detailed scorecard history and site metrics</summary>
   <section className="homev2-weekly">
