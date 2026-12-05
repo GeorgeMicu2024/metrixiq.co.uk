@@ -21,6 +21,8 @@ import {
   scorecardTier,
 } from "../../lib/scorecards/driverFeedback";
 import { LoadingPanel, ErrorPanel, EmptyPanel, useLoad } from "../scorecards/ScorecardPrimitives";
+import DriverLinkPanel from "../drivers/DriverLinkPanel";
+import { fetchDriverLinkStatuses } from "../../lib/driverLinks/client";
 
 const driverId = (row) => String(row?.driver_id || row?.drivers?.id || row?.drivers?.trid || "").trim();
 const driverName = (row) => String(row?.drivers?.full_name || row?.drivers?.trid || "Unknown driver").trim();
@@ -88,6 +90,13 @@ export default function DriverFeedbackView({
   const [editedMessage, setEditedMessage] = useState("");
   const [notice, setNotice] = useState("");
   const [copiedKeys, setCopiedKeys] = useState(() => new Set());
+  const [linkStatuses, setLinkStatuses] = useState({});
+  useEffect(() => {
+    let live = true;
+    setLinkStatuses({});
+    if (organizationId) fetchDriverLinkStatuses(organizationId).then((value) => { if (live) setLinkStatuses(value); }).catch(() => {});
+    return () => { live = false; };
+  }, [organizationId]);
   const listRef = useRef(null);
   const previewRef = useRef(null);
 
@@ -288,7 +297,7 @@ export default function DriverFeedbackView({
                         <span className="feedback-driver-rank">#{row.rank}</span>
                         <span className="feedback-driver-info">
                           <strong>{driverName(row)}</strong>
-                          <small><span className="feedback-driver-trid">{row.drivers?.trid || period.site} · </span>{row.displayScore == null ? "Score unavailable" : row.issueCount ? row.issueCount + " to review" : "No flagged issues"}</small>
+                          <small><span className="feedback-driver-trid">{row.drivers?.trid || period.site} · </span>{row.displayScore == null ? "Score unavailable" : row.issueCount ? row.issueCount + " to review" : "No flagged issues"}{linkStatuses[driverId(row)] && <span className={"feedback-driver-link" + (linkStatuses[driverId(row)].lastViewedAt ? "" : " unseen")} title={linkStatuses[driverId(row)].lastViewedAt ? "Opened their scorecard link" : "Scorecard link not opened yet"}>{linkStatuses[driverId(row)].lastViewedAt ? "✓ Seen" : "Link not opened"}</span>}</small>
                         </span>
                         <span className={"feedback-driver-score " + row.tier.cls}>
                           <b>{shownScore(row.displayScore)}</b>
@@ -341,6 +350,24 @@ export default function DriverFeedbackView({
                   </div>
                   <p className="feedback-whatsapp-hint">Opens WhatsApp with this message ready. Choose the driver and press Send; nothing is sent automatically.</p>
                   {notice && <p className="feedback-notice" role="status">{notice}</p>}
+                  {selectedRow.driver_id && <DriverLinkPanel
+                    organizationId={organizationId}
+                    driverId={selectedRow.driver_id}
+                    driverName={driverName(selectedRow)}
+                    weekLabel={period.weekLabel + " " + (period.year || "")}
+                    onChange={(id, link) => setLinkStatuses((current) => {
+                      const next = { ...current };
+                      if (link?.active) next[id] = { lastViewedAt: link.lastViewedAt, viewCount: link.viewCount, createdAt: link.createdAt };
+                      else delete next[id];
+                      return next;
+                    })}
+                    onInsert={(url) => {
+                      if (draft.includes(url)) { setNotice("The link is already in this message."); return; }
+                      setEditedFor(selectedKey);
+                      setEditedMessage(draft.trimEnd() + "\n\nYour full scorecard: " + url);
+                      setNotice("Link added to the message.");
+                    }}
+                  />}
                 </>
               ) : <p className="feedback-no-results">Choose a driver to prepare a message.</p>}
             </section>

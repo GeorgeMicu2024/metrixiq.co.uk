@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { signDriverLink, verifyDriverLink, driverLinkPath } from "../lib/driverLinks/token.js";
+import { buildDriverLinkScorecard, weeklyRowsForDriver, formatDriverMetric } from "../lib/driverLinks/scorecard.js";
+
+const KEY = "test-secret";
+const ID = "3f2c8a10-5b7e-4c1d-9a2b-6e8f0d1c2b3a";
+
+test("driver link token round-trips and rejects tampering", () => {
+  const token = signDriverLink(ID, KEY);
+  assert.match(token, /^[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{24}$/);
+  assert.equal(verifyDriverLink(token, KEY), ID);
+  assert.equal(verifyDriverLink(token, "other-secret"), null);
+  const [id, sig] = token.split(".");
+  assert.equal(verifyDriverLink(id + "." + (sig[0] === "A" ? "B" : "A") + sig.slice(1), KEY), null);
+  assert.equal(verifyDriverLink(signDriverLink("3f2c8a10-5b7e-4c1d-9a2b-6e8f0d1c2b3b", KEY).split(".")[0] + "." + sig, KEY), null);
+  assert.equal(verifyDriverLink("", KEY), null);
+  assert.equal(verifyDriverLink("abc", KEY), null);
+  assert.equal(verifyDriverLink(token + ".x", KEY), null);
+  assert.equal(driverLinkPath(ID, KEY), "/d/" + token);
+});
+
+const driver = { id: "d1", site: "DLS2" };
+const week = (period_end, values = {}, extra = {}) => ({
+  driver_id: "d1", site: "DLS2", period_end, week_label: "Week " + period_end.slice(5, 7) + period_end.slice(8), created_at: period_end + "T10:00:00Z",
+  mentor_score: 850, dcr: 99.95, dsc_dpmo: 300, lor: 0, pod: 99.995, cc: 99.95, ce_dpmo: 0, cdf_dpmo: 3000, psb: 0, ...values, ...extra,
+});
+
+test("weekly rows skip daily rows and other sites, keep the most complete row per week", () => {
+  const rows = weeklyRowsForDriver(driver, [
+    week("2026-11-22"),
+    week("2026-11-29", { dcr: null, pod: null }),
+    week("2026-11-29", {}, { created_at: "2026-11-29T09:00:00Z" }),
+    week("2026-12-01", {}, { raw_data: { metric_granularity: "daily" } }),
+    week("2026-12-06", {}, { site: "DLS4" }),
+  ]);
+  assert.deepEqual(rows.map((row) => row.period_end), ["2026-11-22", "2026-11-29"]);
+  assert.equal(rows[1].dcr, 99.95);
+});
+
+test("driver scorecard shows score, metrics, focus items and trend", () => {
+  const card = buildDriverLinkScorecard(driver, [
+    week("2026-11-22"),
+    week("2026-11-29", { mentor_score: 790, pod: 97.5 }),
+  ]);
+  assert.equal(card.weekLabel, "Week 1129");
+  assert.equal(card.trend.length, 2);
+  assert.ok(card.score < card.trend[0].score);
+  assert.equal(card.metrics.length, 9);
+  assert.equal(card.metrics.find((m) => m.key === "fico").status, "warn");
+  assert.equal(card.metrics.find((m) => m.key === "dcr").status, "good");
+  assert.ok(card.focus.some((item) => /FICO/.test(item.metric)));
+  assert.ok(card.focus.every((item) => item.gain > 0));
+});
+
+test("driver scorecard applies active manager overrides", () => {
+  const card = buildDriverLinkScorecard(driver, [week("2026-11-29", { mentor_score: 700 })], [
+    { status: "active", driver_id: "d1", week_label: "Week 1129", metric_key: "mentor_score", override_value: 850 },
+  ]);
+  assert.equal(card.metrics.find((m) => m.key === "fico").value, "850");
+});
+
+test("empty driver gives an empty scorecard", () => {
+  const card = buildDriverLinkScorecard(driver, []);
+  assert.equal(card.weekLabel, null);
+  assert.deepEqual(card.metrics, []);
+});
+
+test("metric formatting", () => {
+  assert.equal(formatDriverMetric(0.9985, "percent"), "99.85%");
+  assert.equal(formatDriverMetric(99.5, "percent"), "99.50%");
+  assert.equal(formatDriverMetric(null, "dpmo"), "—");
+  assert.equal(formatDriverMetric(812.4, "score"), "812");
+});
+
+test("driver link pages are private and wired into the app", () => {
+  const config = fs.readFileSync("next.config.mjs", "utf8");
+  assert.ok(config.includes('source: "/d/:path*"'));
+  assert.ok(config.includes('"no-referrer"'));
+  assert.ok(fs.readFileSync("app/robots.js", "utf8").includes('"/d/"'));
+  const page = fs.readFileSync("app/d/[token]/page.jsx", "utf8");
+  assert.ok(page.includes("index: false"));
+  assert.ok(!/metadata[\s\S]{0,400}driver\.name/.test(page));
+  assert.ok(fs.readFileSync("components/DeferredGoogleAnalytics.jsx", "utf8").includes('startsWith("/d/")'));
+  assert.ok(fs.readFileSync("components/drivers/Driver360V2.jsx", "utf8").includes("<DriverLinkPanel"));
+  assert.ok(fs.readFileSync("components/feedback/DriverFeedbackView.jsx", "utf8").includes("<DriverLinkPanel"));
+  const server = fs.readFileSync("lib/driverLinks/server.js", "utf8");
+  assert.ok(server.includes("authoriseManager"));
+  assert.ok(fs.readFileSync("app/api/driver-links/route.js", "utf8").match(/authoriseManager\(/g).length >= 3);
+});
