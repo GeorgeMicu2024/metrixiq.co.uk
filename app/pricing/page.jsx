@@ -2,7 +2,9 @@ import Link from "next/link";
 import PublicPageShell from "../../components/PublicPageShell";
 import StructuredData from "../../components/StructuredData";
 import TrackedLink from "../../components/TrackedLink";
-import { PLAN_CATALOG, PLAN_INCLUDES, formatPlanPrice, planIncludes } from "../../lib/config/plans";
+import PricingOffers from "../../components/offers/PricingOffers";
+import { PLAN_CATALOG, PLAN_INCLUDES, TRIAL_DAYS, formatPlanPrice, planIncludes, planIncludesLabel } from "../../lib/config/plans";
+import { MONEY_BACK_DAYS } from "../../lib/config/marketing";
 import { buildPageMetadata, SITE_NAME, SITE_URL } from "../../lib/seo/site";
 
 export const metadata = buildPageMetadata({
@@ -35,7 +37,15 @@ const pricingFaqSchema = {
       name: "Is there a free MetrixIQ plan?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Yes. The Free plan provides core fleet visibility for small teams at no monthly cost.",
+        text: "Yes. The Free plan lets you upload your weekly DSP scorecard and get site and driver scorecards as PDF, at no monthly cost. New accounts also get a 30-day free trial of every feature, with no card.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "Is there a money-back guarantee?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Yes. If MetrixIQ is not right for you, ask within 30 days of your first payment and we refund it in full.",
       },
     },
     {
@@ -107,6 +117,8 @@ export default function PricingPage() {
           </div>
         </section>
 
+        <PricingOffers />
+
         <section className="pricing-notes" id="whats-included">
           <h2>What each plan includes</h2>
           <p>Every plan has unlimited drivers and stations. The price is per company workspace, not per driver.</p>
@@ -124,7 +136,7 @@ export default function PricingPage() {
                     <th>{row.label}</th>
                     {PLAN_CATALOG.map((plan) => (
                       <td key={plan.key} aria-label={planIncludes(plan.key, row) ? "Included" : "Not included"}>
-                        {planIncludes(plan.key, row) ? (row.detail || "✓") : "—"}
+                        {planIncludesLabel(plan.key, row)}
                       </td>
                     ))}
                   </tr>
@@ -165,7 +177,15 @@ export default function PricingPage() {
           <div>
             <article>
               <h3>Can I start without paying?</h3>
-              <p>Yes. Every new account gets 7 days of full access with no card required. After the trial you can stay on the Free plan, which covers the dashboard, drivers and core performance, for as long as you like.</p>
+              <p>Yes. Every new account gets {TRIAL_DAYS} days of full access with no card required. After the trial you can stay on the Free plan for as long as you like: upload your weekly DSP scorecard and get site and driver scorecards as PDF.</p>
+            </article>
+            <article>
+              <h3>What if it is not right for us?</h3>
+              <p>Ask within {MONEY_BACK_DAYS} days of your first payment and we refund it in full. No questions, no contract.</p>
+            </article>
+            <article>
+              <h3>Will you help us set it up?</h3>
+              <p>Yes, for free. Send us your last 4 weeks of Amazon reports and we load them for you, so your scorecards and trends are ready on day one. <Link href="/contact#setup">Ask for free setup</Link>.</p>
             </article>
             <article>
               <h3>Can I move between plans?</h3>

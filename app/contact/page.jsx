@@ -47,6 +47,17 @@ export default function ContactPage() {
             <TrackedPhoneLink phoneE164={CONTACT_PHONE_E164} display={CONTACT_PHONE_DISPLAY} location="contact_demo">Call to book →</TrackedPhoneLink>
           )}
         </div>
+        <div className="public-contact-option" id="setup">
+          <div>
+            <b>Free setup, or moving from another tool</b>
+            <span>Send us your last 4 weeks of Amazon reports (scorecard, CDF, POD, eMentor) and we load them into your workspace for free. Moving from another DSP tool? We move your data across too.</span>
+          </div>
+          {PUBLIC_CONTACT_EMAIL ? (
+            <a href={`mailto:${PUBLIC_CONTACT_EMAIL}?subject=${encodeURIComponent("MetrixIQ free setup")}`}>Ask for free setup →</a>
+          ) : (
+            <TrackedPhoneLink phoneE164={CONTACT_PHONE_E164} display={CONTACT_PHONE_DISPLAY} location="contact_setup">Call us →</TrackedPhoneLink>
+          )}
+        </div>
         <div className="public-contact-option">
           <div>
             <b>Product access and evaluation</b>

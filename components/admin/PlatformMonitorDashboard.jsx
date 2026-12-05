@@ -45,7 +45,7 @@ export function PlatformMonitorDashboard({ refreshKey = 0, accounts, accountsLoa
   const counts = [
     ["Online now", metrics.online_now ?? "—", "Active in the last 2 minutes"],
     ["Registered users", metrics.registered_users ?? "—", "Unique accounts"],
-    ["Active trials", metrics.active_trials ?? "—", "7-day full access"],
+    ["Active trials", metrics.active_trials ?? "—", "30-day full access"],
     ["Stripe paid", metrics.stripe_paid ?? "—", "Active billing subscriptions"],
     ["Manual plans", metrics.manual_active ?? "—", "Active without Stripe"],
     ["Workspaces", metrics.workspaces ?? "—", "Total organisations"],

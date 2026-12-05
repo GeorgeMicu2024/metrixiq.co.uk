@@ -16,6 +16,7 @@ import { normalizeSiteCode } from "../../lib/analyzer/core";
 import { dateFromFileName, prepareMentorAnalysis, weekInputFromDate } from "../../lib/imports/mentorPeriod";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import { IMPORT_GUIDES } from "../../lib/config/importGuides";
+import { freeImportMessage, nonScorecardFiles } from "../../lib/config/plans";
 import {
   duplicateMatchesForFile,
   fetchImportChangePreview,
@@ -92,6 +93,8 @@ export default function ImportCenterV2({
   initialMentorMode="daily",
   initialMentorDate="",
   initialMentorWeek="",
+  scorecardOnly=false,
+  onUpgrade=null,
 }){
   const input=useRef(null);
   const [tab,setTab]=useState("queue");
@@ -180,7 +183,7 @@ export default function ImportCenterV2({
     const started=performance.now();
     try{
       // Destination-bearing reports are separated before the ordinary ingestion path.
-      if(importableFiles.some(f=>/\.(csv|xlsx)$/i.test(f.name)&&f.size<=5*1024*1024)){
+      if(!scorecardOnly&&importableFiles.some(f=>/\.(csv|xlsx)$/i.test(f.name)&&f.size<=5*1024*1024)){
         const XLSX=await import("xlsx");
         const scan=await scanDestinationEvidenceFiles(importableFiles,XLSX,{allowedSites:siteFilter==="all"?allowedSiteScope:[siteFilter]});
         if(currentEvidenceScope.current!==evidenceScope){setPhase("idle");setMessage("Workspace scope changed. Analyse the queue again.");return;}
@@ -201,6 +204,7 @@ export default function ImportCenterV2({
       ]);
       let result=parsed;
       if(!result.recognizedFiles)throw new Error("No supported report structure was detected in the selected files.");
+      if(scorecardOnly){const other=nonScorecardFiles(result);if(other.length)throw new Error(freeImportMessage(other));}
       if(mentorCandidate)result=prepareMentorAnalysis(result,mentorMode,mentorDate,mentorWeek);
       const detectedSites=detectedSitesForAnalysis(result);
       const missingSiteFiles=filesNeedingFallbackSite(result);
@@ -279,6 +283,7 @@ export default function ImportCenterV2({
       if(!reusePreview&&mentorCandidate&&accepted.some((file)=>MENTOR_FILE_HINT.test(file.name))){
         result=prepareMentorAnalysis(result,mentorMode,mentorDate,mentorWeek);
       }
+      if(scorecardOnly){const other=nonScorecardFiles(result);if(other.length)throw new Error(freeImportMessage(other));}
       result={...result,importContext:{...(result.importContext||{}),activitySite:activitySite||null,fallbackSite:activitySite||null,detectedSites:detectedSitesForAnalysis(result)}};
       setOperationDetail("Saving records, verifying integrity and refreshing dashboard…");
       const saved=await onImported(result,accepted,activitySite||null);
@@ -330,6 +335,7 @@ export default function ImportCenterV2({
     <div className="importv2-tabs"><button className={tab==="queue"?"active":""} onClick={()=>setTab("queue")}>Import Queue</button><button className={tab==="history"?"active":""} onClick={()=>setTab("history")}>History & Rollback</button>{canReviewConcessions&&<button className={tab==="evidence"?"active":""} disabled={busy} onClick={()=>setTab("evidence")}>Destination Evidence{evidenceBatch.length?" ("+evidenceBatch.length+")":""}</button>}</div>
     {evidenceNotice&&<div role="status" className="importv2-notice">{evidenceNotice}</div>}
     {tab==="evidence"&&canReviewConcessions&&<><section className="panel" style={{padding:16,marginBottom:12}}><h2>Restricted evidence review</h2><p>Destination evidence is not an ordinary scorecard import. Confirm the source and review exact shipment matches before saving opaque references.</p>{evidenceBatch.length>0&&<><label>Detected evidence file <select aria-label="Detected evidence file" value={evidenceIndex} onChange={e=>setEvidenceIndex(Number(e.target.value))}>{evidenceBatch.map((entry,i)=><option key={i} value={i}>{entry.name} · {entry.rows.length} rows</option>)}</select></label><button className="btn" onClick={()=>{setEvidenceBatch([]);setEvidenceIndex(0);setEvidenceNotice("");}}>Clear detected evidence</button></>}</section><ConcessionIntelligence key={JSON.stringify([organizationId,siteFilter,evidenceIndex,evidenceBatch[evidenceIndex]?.name,evidenceBatch.length])} organizationId={organizationId} siteFilter={siteFilter} allowedSites={allowedSiteScope} canReviewConcessions={canReviewConcessions} initialEvidence={evidenceBatch[evidenceIndex]||null}/></>}
+    {tab==="queue"&&scorecardOnly&&<div role="note" className="importv2-notice importv2-free-note"><b>Free plan:</b> upload your weekly DSP scorecard (PDF) to get site and driver scorecards. CDF, POD, eMentor and the other reports come with Starter.{onUpgrade&&<> <button type="button" className="btn ghost" onClick={onUpgrade}>See plans</button></>}</div>}
     {tab==="queue"&&<details className="panel importv2-guides" style={{marginBottom:12}}><summary><b>How do I get these reports?</b> <span>Step-by-step guides for each Amazon and eDriving report</span></summary><ul>{IMPORT_GUIDES.map(guide=><li key={guide.path}><a href={guide.path} target="_blank" rel="noopener">{guide.report} →</a></li>)}</ul></details>}
     {tab==="queue"&&<section className="panel" style={{marginBottom:16}}><div className="panel-head"><div><span className="page-kicker">SMART SITE ROUTING</span><h2>Automatic site detection</h2><p>Each file is routed to the station detected from its filename or report content. The selector is only a fallback for files with no detectable site.</p></div><select aria-label="Fallback Site" value={activitySite} onChange={(e)=>{setActivitySite(e.target.value);setMessage("");}} disabled={busy}><option value="">Auto-detect per file</option>{sites.map((site)=><option key={site} value={site}>{site}</option>)}</select></div>{preview&&<div className="importv2-notice">{detectedSitesForAnalysis(preview).length?"Detected: "+detectedSitesForAnalysis(preview).join(" · "):"No station detected in the analysed files yet."}{filesNeedingFallbackSite(preview).length?" · "+filesNeedingFallbackSite(preview).length+" file"+(filesNeedingFallbackSite(preview).length===1?" needs":"s need")+" the fallback selector.":" · All recognised files are site-routed automatically."}</div>}</section>}
     <input ref={input} type="file" multiple hidden accept={IMPORT_ACCEPT} onChange={(event)=>{addFiles(event.target.files||[]);event.target.value="";}}/>

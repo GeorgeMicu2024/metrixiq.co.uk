@@ -203,9 +203,9 @@ export function BillingProView({ access, organizationId, onAccessChanged, platfo
       {!platformAdmin && status === "free" && !access?.trial_started_at && (
         <div className="saas-billing-note">
           <b>Not ready to subscribe?</b>
-          <p>You can still unlock the full platform for 7 days with no card required.</p>
+          <p>You can still unlock the full platform for 30 days with no card required.</p>
           <button className="saas-secondary" disabled={Boolean(busy)} onClick={startTrial}>
-            {busy === "trial" ? "Starting…" : "Start 7-Day Trial"}
+            {busy === "trial" ? "Starting…" : "Start 30-Day Trial"}
           </button>
         </div>
       )}
