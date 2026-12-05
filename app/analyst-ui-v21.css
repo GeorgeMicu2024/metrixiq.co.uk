@@ -1,0 +1,50 @@
+/* MetrixIQ 2.1 phase 4: compact, evidence-first Analyst screen. */
+@media screen {
+  .app-main .analystx-root{
+    --analyst-ui-ink:#132d40;--analyst-ui-muted:#516678;--analyst-ui-accent:#08766c;--analyst-ui-line:#dbe5eb;
+    min-width:0;max-width:100%;
+  }
+  .app-main .analystx-root .analystx-hero{
+    background:#fff;color:var(--analyst-ui-ink);border:1px solid var(--analyst-ui-line);
+    padding:16px 20px;border-radius:12px;box-shadow:none;gap:12px;flex-wrap:wrap;
+  }
+  .app-main .analystx-root .analystx-hero h1{font-size:clamp(23px,3vw,30px);color:var(--analyst-ui-ink);line-height:1.17;margin:5px 0}
+  .app-main .analystx-root .analystx-hero h1 span,.app-main .analystx-root .analystx-eyebrow{color:var(--analyst-ui-accent)}
+  .app-main .analystx-root .analystx-hero p{color:var(--analyst-ui-muted);font-size:13px;line-height:1.5}
+  .app-main .analystx-root .analystx-live{color:#075f55;background:#eaf8f4;border:1px solid #d1e9e0;white-space:normal;max-width:100%;font-size:11px}
+  .app-main .analystx-root .analystx-live-dot{background:#08766c;box-shadow:none;flex:none}
+  .app-main .analystx-root :is(.analystx-compose,.analystx-answer,.analystx-side-panel,.analystx-scope,.analystx-history,.analystx-kpis article){border-radius:12px;box-shadow:none;border-color:var(--analyst-ui-line)}
+  .app-main .analystx-root .analystx-scope{gap:12px;padding:12px 16px}
+  .app-main .analystx-root .analystx-scope-note{display:block;color:var(--analyst-ui-muted);overflow-wrap:anywhere}
+  .app-main .analystx-root .analystx-kpis article{min-height:92px;padding:12px 14px}
+  .app-main .analystx-root .analystx-kpis article>span,.app-main .analystx-root .analystx-kpis em{color:var(--analyst-ui-muted);letter-spacing:0}
+  .app-main .analystx-root .analystx-workspace{gap:12px}
+  .app-main .analystx-root .analystx-answer{min-height:0}
+  .app-main .analystx-root :is(.analystx-compose,.analystx-answer,.analystx-side-panel){padding:16px}
+  .app-main .analystx-root :is(.analystx-section-title p,.analystx-scope-identity small,.analystx-answer-heading small,.analystx-muted,.analystx-side-actions button small){color:var(--analyst-ui-muted)}
+  .app-main .analystx-root .analystx-compose textarea{border-color:var(--analyst-ui-line);font-size:15px;min-height:88px}
+  .app-main .analystx-root .analystx-compose textarea::placeholder{color:#627788}
+  .app-main .analystx-root .analystx-compose form>button{background:var(--analyst-ui-accent);min-height:44px;height:auto;padding:10px 14px}
+  .app-main .analystx-root :is(.analystx-refresh,.analystx-prompt-list button,.analystx-answer-heading button,.analystx-ai-controls button,.analystx-evidence button){min-height:38px;font-size:13px;white-space:normal;border-radius:9px}
+  .app-main .analystx-root .analystx-answer-heading{flex-wrap:wrap}
+  .app-main .analystx-root .analystx-answer-heading h2{overflow-wrap:anywhere}
+  .app-main .analystx-root .analystx-conclusion{overflow-wrap:anywhere}
+  .app-main .analystx-root .analystx-side-actions button{grid-template-columns:27px minmax(0,1fr) auto}
+  .app-main .analystx-root :is(button,textarea,select,input):focus-visible{outline:3px solid var(--analyst-ui-accent);outline-offset:2px}
+  @media(max-width:1330px){
+    .app-main .analystx-root .analystx-scope-note{grid-column:1/-1;grid-row:2}
+  }
+  @media(max-width:700px){
+    .app-main .analystx-root .analystx-hero{padding:14px;align-items:flex-start}
+    .app-main .analystx-root .analystx-scope{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;gap:9px}
+    .app-main .analystx-root .analystx-scope-note{grid-row:auto;grid-column:1/-1}
+    .app-main .analystx-root .analystx-scope select{font-size:16px;min-height:44px}
+    .app-main .analystx-root .analystx-refresh{grid-column:1/-1}
+    .app-main .analystx-root .analystx-compose textarea{font-size:16px;min-height:104px}
+    .app-main .analystx-root :is(.analystx-refresh,.analystx-prompt-list button,.analystx-answer-heading button,.analystx-ai-controls button,.analystx-evidence button){min-height:44px}
+    .app-main .analystx-root .analystx-kpis article{min-height:84px;padding:10px}
+    .app-main .analystx-root .analystx-prompt-list{gap:6px}
+    .app-main .analystx-root .analystx-compose,.app-main .analystx-root .analystx-answer{padding:14px}
+    .app-main .analystx-root .analystx-ai-controls{flex-wrap:wrap}
+  }
+}
