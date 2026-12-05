@@ -1,0 +1,103 @@
+/* MetrixIQ 2.1 — opt-in screen-only workspace design primitives.
+   Keep export sheets, report print content, maps and existing Home untouched. */
+@media screen {
+  .mx2-shell .app-main:is([data-mx-module="settings"],[data-mx-module="imports"],[data-mx-module="reports"]) {
+    --miq-ui-ink:#132d40;
+    --miq-ui-muted:#516678;
+    --miq-ui-line:#dbe5eb;
+    --miq-ui-accent:#08766c;
+    --miq-ui-surface:#fff;
+    --miq-ui-soft:#f4f8fa;
+    --miq-ui-radius:12px;
+    min-width:0;
+  }
+  .app-main :is(.account-settings,.importv2-root,.reportv5-root) {
+    min-width:0; max-width:100%;
+  }
+  .app-main :is(.account-settings .page-heading,.importv2-heading,.reportv5-heading) {
+    align-items:flex-start;gap:12px;margin:0 0 16px;padding:0;flex-wrap:wrap;
+  }
+  .app-main :is(.account-settings .page-heading,.importv2-heading,.reportv5-heading) h1 {
+    color:var(--miq-ui-ink);font-size:clamp(22px,2.5vw,28px);line-height:1.16;margin:5px 0 6px;letter-spacing:-.035em;
+  }
+  .app-main :is(.account-settings .page-heading,.importv2-heading,.reportv5-heading) p {
+    color:var(--miq-ui-muted);font-size:13px;line-height:1.5;max-width:68ch;
+  }
+  .app-main :is(.importv2-heading,.reportv5-heading)>div:last-child {
+    display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-width:0;
+  }
+  .app-main :is(.account-settings .panel,.importv2-root .panel,.reportv5-no-print.panel) {
+    min-width:0;max-width:100%;border-radius:var(--miq-ui-radius);border-color:var(--miq-ui-line);
+    box-shadow:0 2px 8px rgba(19,45,64,.04);
+  }
+  .app-main :is(.account-settings .panel-head,.importv2-root .panel-head,.reportv5-no-print .panel-head) {
+    gap:12px;flex-wrap:wrap;
+  }
+  .app-main :is(.account-settings .panel-head,.importv2-root .panel-head,.reportv5-no-print .panel-head) h2 {
+    color:var(--miq-ui-ink);font-size:16px;line-height:1.25;
+  }
+  .app-main :is(.account-settings .panel-head,.importv2-root .panel-head,.reportv5-no-print .panel-head) p {
+    color:var(--miq-ui-muted);font-size:12px;line-height:1.5;
+  }
+  .app-main :is(.account-settings,.importv2-root,.reportv5-no-print) .btn {
+    min-height:38px;border-radius:9px;padding:9px 13px;font-size:13px;line-height:1.3;
+    white-space:normal;max-width:100%;
+  }
+  .app-main :is(.account-settings,.importv2-root,.reportv5-no-print) .btn.primary {
+    background:var(--miq-ui-accent);color:#fff;border-color:var(--miq-ui-accent);
+  }
+  .app-main :is(.account-settings,.importv2-root,.reportv5-no-print) .btn.primary:not(:disabled):hover {
+    background:#065e58;
+  }
+  .app-main :is(.account-settings,.importv2-root,.reportv5-no-print) .btn.ghost {
+    background:#fff;color:#29485a;border-color:#cbdce4;
+  }
+  .app-main :is(.account-settings,.importv2-root,.reportv5-no-print) :is(button,input,select,textarea,summary):focus-visible {
+    outline:3px solid #08766c;outline-offset:2px;
+  }
+  .app-main :is(.account-settings-form,.account-delete-row,.reportv5-filter-grid) label>span {
+    font-size:12px;color:var(--miq-ui-muted);font-weight:700;
+  }
+  .app-main :is(.account-settings-form,.account-delete-row,.reportv5-filter-grid,.importv2-root) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select) {
+    min-width:0;max-width:100%;min-height:40px;border-radius:9px;font-size:14px;color:var(--miq-ui-ink);
+  }
+  .app-main .account-settings-form input:disabled {color:#536779;background:#f4f7f9}
+  .app-main .account-session-panel p {font-size:12px;line-height:1.5;color:var(--miq-ui-muted)}
+  .app-main .account-danger-zone {border-color:#ecc3c8}
+  .app-main .account-delete-button {min-height:40px;font-size:13px}
+  .app-main .account-protection-note {font-size:12px;line-height:1.5}
+  .app-main :is(.importv2-tabs,.reportv5-tabs) {
+    display:flex;flex-wrap:wrap;gap:6px;padding:5px;background:var(--miq-ui-soft);
+    border:1px solid var(--miq-ui-line);border-radius:var(--miq-ui-radius);max-width:100%;
+  }
+  .app-main :is(.importv2-tabs,.reportv5-tabs)>button {
+    min-height:38px;padding:8px 12px;font-size:13px;line-height:1.25;border-radius:8px;white-space:normal;
+  }
+  .app-main :is(.importv2-tabs,.reportv5-tabs)>button.active {
+    background:var(--miq-ui-accent);color:#fff;border-color:var(--miq-ui-accent);
+  }
+  .app-main .importv2-root .importv2-drop {
+    min-width:0;max-width:100%;border-radius:var(--miq-ui-radius);
+  }
+  .app-main .reportv5-filter-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+  .app-main .reportv5-section-picker label {font-size:12px;min-height:36px;max-width:100%;overflow-wrap:anywhere}
+  .app-main :is(.reportv5-section-picker,.reportv5-driver-picker)>span {font-size:11px}
+  .app-main .reportv5-ready h3 {font-size:15px}
+  .app-main .reportv5-ready p {font-size:12px;color:var(--miq-ui-muted)}
+  .app-main .reportv5-ready article {min-width:0;overflow-wrap:anywhere}
+  .app-main .importv2-root :is(.importv2-head-actions,.importv2-mentor-controls) {flex-wrap:wrap;min-width:0}
+  @media(max-width:700px) {
+    .app-main :is(.account-settings,.importv2-root,.reportv5-no-print) .btn,
+    .app-main :is(.importv2-tabs,.reportv5-tabs)>button,
+    .app-main .account-delete-button {min-height:44px}
+    .app-main :is(.account-settings-form,.account-delete-row,.reportv5-filter-grid,.importv2-root) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select) {
+      font-size:16px;min-height:44px;
+    }
+    .app-main :is(.importv2-tabs,.reportv5-tabs)>button {flex:1 1 120px;min-width:0}
+    .app-main :is(.importv2-heading,.reportv5-heading)>div:last-child {width:100%}
+    .app-main :is(.importv2-heading,.reportv5-heading)>div:last-child .btn {flex:1 1 120px}
+    .app-main .reportv5-filter-grid {grid-template-columns:minmax(0,1fr)}
+    .app-main .reportv5-section-picker label {min-height:44px}
+    .app-main .account-settings-grid {grid-template-columns:minmax(0,1fr)}
+  }
+}
