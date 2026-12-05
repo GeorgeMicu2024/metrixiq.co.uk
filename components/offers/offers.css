@@ -9,9 +9,9 @@
 .mx-offers-promises span{display:block;font-size:13px;color:#51697a;line-height:1.45}
 .mx-offers-deals{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px}
 .mx-offers-deals article{border-radius:14px;padding:18px;background:linear-gradient(135deg,#0f3b52,#17604f);color:#fff}
-.mx-offers-deals em{font-style:normal;font-size:11px;letter-spacing:.08em;font-weight:800;opacity:.85}
-.mx-offers-deals h3{margin:6px 0;font-size:22px}
-.mx-offers-deals p{margin:4px 0;font-size:14px;line-height:1.45;opacity:.95}
+.mx-offers-deals em{color:#fff;font-style:normal;font-size:11px;letter-spacing:.08em;font-weight:800;opacity:.85}
+.mx-offers-deals h3{margin:6px 0;font-size:22px;color:#fff}
+.mx-offers-deals p{margin:4px 0;font-size:14px;line-height:1.45;color:#e6f2ee}
 .mx-offers-deals .code b{display:inline-block;padding:2px 8px;border-radius:6px;background:#fff;color:#0f3b52;letter-spacing:.05em}
 .mx-offers-compare{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center;margin-top:14px;background:#f4f8fa;border:1px solid #dfe8ee;border-radius:16px;padding:20px}
 .mx-offers-compare h3{margin:0 0 8px;font-size:20px;color:#0f2433}
