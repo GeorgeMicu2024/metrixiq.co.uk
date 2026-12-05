@@ -96,6 +96,11 @@ const nextConfig = {
         headers: noIndexHeaders,
       },
       {
+        // Personal driver scorecard links: never indexed, token never sent on.
+        source: "/d/:path*",
+        headers: [...noIndexHeaders, { key: "Referrer-Policy", value: "no-referrer" }, { key: "Cache-Control", value: "private, no-store" }],
+      },
+      {
         source: "/api/:path*",
         headers: noIndexHeaders,
       },

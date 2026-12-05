@@ -6,6 +6,7 @@ import { buildDriver360Snapshot } from "../../lib/drivers/driver360";
 import { rootCauseForRow, rootCauseTrend, recoveryPlan } from "../../lib/intelligence/rootCause";
 import { addDriverNote, fetchDriver360V2Data } from "../../lib/data/operationsV4";
 import RootCausePanel from "../intelligence/RootCausePanel";
+import DriverLinkPanel from "./DriverLinkPanel";
 import {
   Driver360DeltaGrid,
   Driver360Overview,
@@ -184,6 +185,8 @@ export default function Driver360V2({
 
     {error&&<div className="mgrv2-notice error">{error}</div>}
     {notice&&<div className="mgrv2-notice good">{notice}</div>}
+
+    {organizationId&&driver?.dbId&&<DriverLinkPanel organizationId={organizationId} driverId={driver.dbId} driverName={driver.name} weekLabel={latest.week_label||""}/>}
 
     <section className="driver360v2-kpis">
       <article><span>Points lost</span><strong>{rootCause.pointsLost}</strong><small>{rootCause.primary?rootCause.primary.label+" is the largest current gap":"Maximum point bands"}</small></article>

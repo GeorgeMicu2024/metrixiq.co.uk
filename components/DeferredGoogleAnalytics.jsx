@@ -21,6 +21,8 @@ export default function DeferredGoogleAnalytics() {
 
   useEffect(() => {
     if (!enabled) return undefined;
+    // Personal driver scorecard links: no analytics and no cookie banner.
+    if (window.location.pathname.startsWith("/d/")) return undefined;
 
     const consent = readConsent();
     if (consent === "accepted") {
