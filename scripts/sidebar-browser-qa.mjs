@@ -18,6 +18,10 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
     const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",...(engine==="webkit-touch"?{isMobile:true,hasTouch:true,deviceScaleFactor:3}:{})});
     let fixtureRole="manager";
     const financeRows=[];
+    let populatedScorecards=false;
+    const driverId="00000000-0000-4000-8000-000000000010";
+    const scorecardFixture={id:"00000000-0000-4000-8000-000000000011",organization_id:org.id,site:"DLS4",year:2026,week:48,week_label:"W48",overall_score:91.5,standing:"Fantastic",safety_standing:"Fantastic",delivery_quality_standing:"Great",capacity_standing:"Fantastic",metrics:{dcr:{value:99.4},pod:{value:99.6}}};
+    const metricFixture={id:"00000000-0000-4000-8000-000000000012",organization_id:org.id,driver_id:driverId,drivers:{id:driverId,trid:"QA001",name:"Synthetic Driver",full_name:"Synthetic Driver",site:"DLS4"},site:"DLS4",week_label:"W48",period_end:"2026-11-28",period_start:"2026-11-22",scorecard_score:90,delivered:500,dcr:99.4,pod:99.6,cc:99,mentor_score:835,dsc_dpmo:0,lor:0,ce_dpmo:0,cdf_dpmo:0,psb:0,concessions:0,raw_data:{metric_granularity:"weekly",source_files:["DLS4-W48-Scorecard.pdf"]}};
     const permissions={view_dashboard:true,view_driver_data:true,view_scorecards:true,view_reports:true};
     await context.addInitScript(value=>{localStorage.setItem("sb-hsbxqiuvciwalxogqceb-auth-token",JSON.stringify(value));},session);
     await context.routeWebSocket("**/*", socket=>socket.close());
@@ -46,6 +50,8 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
         assert.equal(url.searchParams.get("organization_id"),"eq."+org.id);
         return route.fulfill({status:200,headers:{...headers,"access-control-expose-headers":"content-range","content-range":financeRows.length?"0-"+(financeRows.length-1)+"/"+financeRows.length:"*/0"},json:financeRows});
       }
+      else if(populatedScorecards&&path.endsWith("/site_scorecards"))body=[scorecardFixture];
+      else if(populatedScorecards&&path.endsWith("/driver_metrics"))body=[metricFixture];
       else if(path.endsWith("/profiles")) body={full_name:"Synthetic QA",email:user.email};
       else if(path.endsWith("/organizations")) body={stripe_customer_id:null,stripe_subscription_id:null};
       else if(path.includes("/rest/v1/")&&!path.includes("/rpc/")) body=(req.headers().accept||"").includes("vnd.pgrst.object")?null:[];
@@ -200,6 +206,66 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
     await finance.getByText("£3,840.00",{exact:true}).first().waitFor();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Finance must not overflow page width");
     console.log("PASS Finance four tabs, synthetic import/save/history/forecast "+engine+" "+width+"px");
+    // Private screen-only UI consistency: verify navigation, controls and phone sizing.
+    for(const [module,heading,selector,button] of [
+      ["settings","Settings",".account-settings","Save profile"],
+      ["imports","Smart Data Ingestion",".importv2-root","Add files"],
+      ["reports","Management Reporting",".reportv5-root","Refresh data"]
+    ]){
+      await page.goto(origin+"/app?view="+module,{waitUntil:"domcontentloaded"});
+      const root=page.locator(selector);
+      await root.getByRole("heading",{name:heading,exact:true}).waitFor({timeout:20000});
+      const control=root.getByRole("button",{name:button,exact:true});
+      await control.waitFor();
+      const size=await control.evaluate(el=>({height:el.getBoundingClientRect().height,font:Number.parseFloat(getComputedStyle(el).fontSize)}));
+      assert.ok(size.height>=(width<=700?43.5:37.5),"Accessible control height: "+module+" "+JSON.stringify(size));
+      assert.ok(size.font>=13,"Readable action font "+module);
+      assert.ok(await root.evaluate(el=>el.getBoundingClientRect().width<=innerWidth+2),"Module width "+module);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"No document overflow: "+module);
+      if(module==="settings"&&width<=700){
+        const font=await root.locator('input[type=password]').first().evaluate(el=>Number.parseFloat(getComputedStyle(el).fontSize));
+        assert.ok(font>=16,"Mobile input should not trigger iOS automatic zoom");
+      }
+      if(module==="imports"){
+        await root.getByRole("button",{name:"History & Rollback",exact:true}).click();
+        await root.getByRole("heading",{name:"Import history",exact:true}).waitFor();
+        await root.getByRole("button",{name:"Import Queue",exact:true}).click();
+      }
+      if(module==="reports"){
+        await root.getByRole("button",{name:"Saved Reports",exact:true}).click();
+        await root.getByRole("heading",{name:"Saved report snapshots",exact:true}).waitFor();
+        await root.getByRole("button",{name:"Report Builder",exact:true}).click();
+      }
+      await page.screenshot({path:"qa-artifacts/ui-v21-"+module+"-"+engine+"-"+width+".png"});
+      console.log("PASS UI 2.1 "+module+" "+engine+" "+width+"px");
+    }
+    populatedScorecards=true;
+    await page.goto(origin+"/app?view=site-scorecards",{waitUntil:"domcontentloaded"});
+    const site=page.locator(".sitecmd-root");
+    await site.getByRole("heading",{name:"DLS4 performance",exact:true}).waitFor({timeout:20000});
+    for(const name of ["Safety","Quality","Trends","Overview"]){
+      await site.getByRole("button",{name,exact:true}).click();
+      assert.equal(await site.getByRole("button",{name,exact:true}).getAttribute("aria-current"),"page");
+    }
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Site scorecard must fit page");
+    await page.screenshot({path:"qa-artifacts/ui-v21-site-scorecards-"+engine+"-"+width+".png"});
+    await page.goto(origin+"/app?view=driver-scorecards",{waitUntil:"domcontentloaded"});
+    const register=page.locator(".scorex3-root");
+    await register.getByRole("heading",{name:"Driver Scorecards",exact:true}).waitFor({timeout:20000});
+    await register.locator(".scorex3-driver-row").first().waitFor({timeout:20000});
+    const search=register.getByRole("textbox",{name:"Search scorecards",exact:true});
+    await search.fill("not-a-driver");
+    assert.equal(await register.locator(".scorex3-driver-row").count(),0);
+    await register.getByRole("button",{name:"Reset filters",exact:true}).click();
+    assert.equal(await search.inputValue(),"");
+    await register.locator(".scorex3-driver-row").first().waitFor();
+    for(const label of ["Comfortable","Compact","Focus table","Exit focus"])await register.getByRole("button",{name:label,exact:true}).click();
+    const scroll=await register.locator(".scorex3-table-wrap").evaluate(el=>({width:el.clientWidth,content:el.scrollWidth,overflow:getComputedStyle(el).overflowX}));
+    assert.ok(scroll.content>scroll.width&&["auto","scroll"].includes(scroll.overflow),"Wide register stays internally scrollable");
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Driver scorecard must fit page");
+    if(width<=700)assert.ok(await search.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16),"Mobile scorecard search font");
+    await page.screenshot({path:"qa-artifacts/ui-v21-driver-scorecards-"+engine+"-"+width+".png"});
+    console.log("PASS UI 2.1 populated Site and Driver Scorecards "+engine+" "+width+"px");
     await context.close();
   } finally {await browser.close();}
 }
