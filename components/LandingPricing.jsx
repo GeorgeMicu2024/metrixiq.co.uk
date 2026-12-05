@@ -69,22 +69,6 @@ export default function LandingPricing() {
         })}
       </div>
       <p className="mk-home-vat-note">All prices are in GBP and include VAT. Unlimited drivers and stations on every plan. <a href="/pricing#whats-included">See what each plan includes</a></p>
-
-      <div className="mk-home-activation">
-        <div className="mk-home-activation-intro"><b>Get started in minutes</b><span>From sign-up to insights in under 5 minutes.</span></div>
-        <div className="mk-home-step"><i>1</i><span><b>Create account</b><small>Sign up with your work email</small></span></div>
-        <em>›</em>
-        <div className="mk-home-step"><i>2</i><span><b>Try every feature for 30 days</b><small>Free, no card required</small></span></div>
-        <em>›</em>
-        <div className="mk-home-step"><i>3</i><span><b>Keep Free or choose a plan</b><small>Paid plans use secure Stripe checkout</small></span></div>
-      </div>
-
-      <div className="mk-home-trust-row">
-        <span><i>♙</i><b>Built for delivery operations</b><small>Fleet, site and driver workflows</small></span>
-        <span><i>▥</i><b>Improve safety & compliance</b><small>Surface risk and exceptions</small></span>
-        <span><i>♟</i><b>Develop high-performing teams</b><small>Evidence-led coaching</small></span>
-        <span><i>◇</i><b>Run more efficient operations</b><small>Turn insight into measurable action</small></span>
-      </div>
     </section>
   );
 }
