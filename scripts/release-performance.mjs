@@ -4,6 +4,9 @@ import { gzipSync } from "node:zlib";
 import { writeFileSync } from "node:fs";
 
 const origins={baseline:"http://127.0.0.1:3001",candidate:"http://127.0.0.1:3000"};
+// Allow only the same real decorative hero source in both builds. Otherwise
+// the legacy remote IMG is blocked but the new same-origin optimizer is not.
+const heroSource="https://assets.aboutamazon.com/49/85/bc84c02248f388b84841f22255f5/unp-amazon-41776-dst1-stoke-on-trent-34.JPG";
 const browser=await chromium.launch({headless:true});
 const samples={baseline:[],candidate:[]};
 try{
@@ -12,7 +15,7 @@ try{
       const origin=origins[label];
       const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
       try{
-        await context.route("**/*",route=>route.request().url().startsWith(origin+"/")?route.continue():route.abort());
+        await context.route("**/*",route=>{const url=route.request().url();return url.startsWith(origin+"/")||url===heroSource?route.continue():route.abort();});
         const page=await context.newPage();
         const cdp=await context.newCDPSession(page);
         await cdp.send("Network.enable");
@@ -34,6 +37,7 @@ try{
         });
         await page.goto(origin+"/",{waitUntil:"networkidle",timeout:60000});
         await page.locator(".mk-hero h1").waitFor();
+        await page.waitForFunction(()=>{const img=document.querySelector(".mk-hero-photo");return Boolean(img?.complete&&img.naturalWidth>0);},{timeout:20000});
         await page.waitForFunction(()=>window.__qaLcp>0,{timeout:15000});
         await page.waitForTimeout(1200);
         const lcp=await page.evaluate(()=>window.__qaLcp);
@@ -55,7 +59,7 @@ try{
   }
   const median=values=>[...values].sort((a,b)=>a-b)[Math.floor(values.length/2)];
   const summary=Object.fromEntries(Object.entries(samples).map(([label,rows])=>[label,Object.fromEntries(["lcpMs","cssFiles","cssDecoded","cssGzipEstimate","cssEncoded","cssTransfer"].map(metric=>[metric,median(rows.map(row=>row[metric]))]))]));
-  const report={method:"Five interleaved cold mobile runs per build, 4x CPU, 100ms latency, 200000 bytes/s down; external resources blocked. Local lab LCP, not real-user field data. gzip estimate is not transfer size.",samples,summary};
+  const report={method:"Five interleaved cold mobile runs per build, 4x CPU, 100ms latency, 200000 bytes/s down; external resources blocked except the identical hero photo source; both builds must render the photo successfully. Local lab LCP, not real-user field data. gzip estimate is not transfer size.",samples,summary};
   writeFileSync("qa-artifacts/release-performance.json",JSON.stringify(report,null,2));
   console.log(JSON.stringify(summary,null,2));
   // Enforce delivered performance independently from the existing source budget.
