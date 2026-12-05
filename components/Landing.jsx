@@ -119,7 +119,8 @@ export default function Landing(){
       alt=""
       aria-hidden="true"
       fill
-      preload
+      loading="lazy"
+      fetchPriority="low"
       sizes="100vw"
     />
     <div className="mk-hero-bg"/>
