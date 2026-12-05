@@ -4,7 +4,7 @@ import test from "node:test";
 import { NAV_GROUPS } from "../components/dashboard/navigation.js";
 
 test("Driver Feedback appears immediately after Driver Scorecards exactly once", () => {
-  const quickAccess = NAV_GROUPS.find((group) => group.label === "QUICK ACCESS");
+  const quickAccess = NAV_GROUPS.find((group) => group.label === "MAIN");
   const scorecardsIndex = quickAccess.items.findIndex(([id]) => id === "driver-scorecards");
 
   assert.ok(scorecardsIndex >= 0);

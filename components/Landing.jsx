@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import Brand from "./Brand";
 import CookieSettingsButton from "./CookieSettingsButton";
@@ -112,13 +113,14 @@ export default function Landing(){
   <header className="mk-header"><Link href="/"><Brand inverse/></Link><nav><a href="#features">Features</a><Link href="/solutions">Solutions</Link><Link href="/pricing">Pricing</Link><Link href="/resources">Resources</Link><Link href="/about">About</Link><TrackedLink href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_header" }}>Book a demo</TrackedLink></nav><div><LandingAuthTrigger mode="signin" fallbackHref="/login" ctaLocation="homepage_header">Sign in</LandingAuthTrigger><LandingAuthTrigger className="mk-get" mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_header">Start 7-Day Free Trial <b>→</b></LandingAuthTrigger></div></header>
 
   <section className="mk-hero">
-    <img
+    <Image
       className="mk-hero-photo"
       src="https://assets.aboutamazon.com/49/85/bc84c02248f388b84841f22255f5/unp-amazon-41776-dst1-stoke-on-trent-34.JPG"
       alt=""
       aria-hidden="true"
-      fetchPriority="high"
-      decoding="async"
+      fill
+      preload
+      sizes="100vw"
     />
     <div className="mk-hero-bg"/>
     <div className="mk-hero-amazon-sign" aria-hidden="true"><b>amazon</b><i>⌣</i></div>

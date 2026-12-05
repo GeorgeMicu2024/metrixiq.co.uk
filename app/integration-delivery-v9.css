@@ -42,3 +42,10 @@
 .integ9-empty{min-height:100px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;color:#82909b}
 @media(max-width:1150px){.integ9-kpis{grid-template-columns:repeat(3,1fr)}.integ9-layout,.integ9-health-layout{grid-template-columns:1fr}}
 @media(max-width:720px){.integ9-heading{align-items:flex-start;flex-direction:column}.integ9-kpis{grid-template-columns:1fr 1fr}.integ9-editor-two,.integ9-health-grid,.integ9-doc-grid{grid-template-columns:1fr}.integ9-usage-chart{height:150px}}
+/* Import Center: links to the step-by-step report guides */
+.importv2-guides{padding:14px 18px}
+.importv2-guides>summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;font-size:13px;color:#26394c}
+.importv2-guides>summary span{font-size:12px;color:#7a8a99}
+.importv2-guides ul{margin:12px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.importv2-guides a{display:block;border:1px solid #dfe7ed;border-radius:10px;padding:10px 12px;color:#0b7f70;font-size:12px;font-weight:700;background:#fbfcfd}
+.importv2-guides a:hover{border-color:#9fd7cd;background:#f1f9f6}

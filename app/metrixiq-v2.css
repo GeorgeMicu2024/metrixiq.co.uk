@@ -64,3 +64,9 @@
   .mx2-shell .sidebar.open .app-nav{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
   .mx2-shell .mobile-overlay{touch-action:none;overscroll-behavior:none}
 }
+/* Simple sidebar: MAIN pages, everything else under "More" */
+.mx2-shell .sidebar .app-nav .nav-more{margin-top:4px}
+.mx2-shell .sidebar .app-nav .nav-more-group .nav-section{margin:12px 10px 4px}
+.mx2-shell .sidebar .app-nav .nav-more .nav-quick-more>button em{margin-left:auto;background:#ffffff14;color:#a6b8ca}
+.sidebar.compact .app-nav .nav-more-group>div>button{justify-content:center}
+.sidebar.compact .app-nav .nav-more-group .nav-section{display:none}

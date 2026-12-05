@@ -122,31 +122,28 @@ try {
           console.log("PASS daily briefing visibility, dashboard preference persistence and reset "+fixture.role+" "+viewport.width+"px");
           if(viewport.width<600) await page.getByRole("button",{name:"Toggle navigation"}).click();
           // Verify the actual signed-in navigation, not a mocked session.
-          const quick=page.locator(".app-nav .nav-group").filter({has:page.locator(".nav-section",{hasText:"QUICK ACCESS"})});
+          const quick=page.locator(".app-nav .nav-group").filter({has:page.locator(".nav-section",{hasText:"MAIN"})});
           const quickLabels=()=>quick.locator(":scope > div:not(.nav-quick-more) button i").allTextContents();
-          const primary=["Home","Daily Dispatch","Site Scorecards","Driver Scorecards","AI Analyst"];
           const initiallyVisible=await quickLabels();
           assert.ok(initiallyVisible.includes("Home"),"Signed-in user must have Home");
-          assert.ok(initiallyVisible.every(label=>primary.includes(label)),"Unexpected shortcut while collapsed");
-          const more=quick.getByRole("button",{name:"Show more quick access modules"});
-          if(fixture.role==="MANAGER") assert.ok(await more.isVisible(),"Manager must be able to reveal secondary shortcuts");
+          if(fixture.role==="MANAGER"){
+            assert.ok(initiallyVisible.includes("CHECK LOR")&&initiallyVisible.includes("NDNR")&&initiallyVisible.includes("Driver Feedback"));
+            assert.equal(initiallyVisible.indexOf("NDNR"),initiallyVisible.indexOf("CHECK LOR")+1);
+            assert.equal(initiallyVisible.indexOf("Driver Feedback"),initiallyVisible.indexOf("Driver Scorecards")+1);
+          }
+          const more=page.locator(".app-nav").getByRole("button",{name:"Show more pages"});
+          if(fixture.role==="MANAGER") assert.ok(await more.isVisible(),"Manager must be able to reveal the More pages");
           if(await more.count()){
             await more.click();
-            const expanded=await quickLabels();
-            assert.ok(expanded.length>initiallyVisible.length);
-            if(fixture.role==="MANAGER"){
-              assert.ok(expanded.includes("CHECK LOR")&&expanded.includes("NDNR")&&expanded.includes("Driver Feedback"));
-              assert.equal(expanded.indexOf("NDNR"),expanded.indexOf("CHECK LOR")+1);
-              assert.equal(expanded.indexOf("Driver Feedback"),expanded.indexOf("Driver Scorecards")+1);
-            }
-            await quick.getByRole("button",{name:"Show fewer quick access modules"}).click();
+            assert.ok(await page.locator(".app-nav .nav-more-group").count()>0);
+            await page.locator(".app-nav").getByRole("button",{name:"Hide more pages"}).click();
             assert.deepEqual(await quickLabels(),initiallyVisible);
           }
           console.log("PASS real authenticated sidebar disclosure "+fixture.role+" "+viewport.width+"px");
           assert.equal(await page.locator(".sidebar").getByText("Super Admin",{exact:true}).count(),0,"Ordinary fixtures must not see Super Admin");
-          // Open the collapsed administration group before checking visibility.
-          const adminGroup=page.locator(".app-nav .nav-group-toggle").filter({hasText:"ADMINISTRATION"});
-          if(await adminGroup.count() && await adminGroup.getAttribute("aria-expanded")==="false") await adminGroup.click();
+          // Open "More" before checking the administration pages.
+          const moreToggle=page.locator(".app-nav").getByRole("button",{name:"Show more pages"});
+          if(await moreToggle.count()) await moreToggle.click();
           assert.equal(await page.locator(".app-nav").getByText("Super Admin",{exact:true}).count(),0);
           if(fixture.role==="VIEWER"){
             assert.equal(await page.locator(".app-nav").getByText("Plans & Billing",{exact:true}).count(),0);

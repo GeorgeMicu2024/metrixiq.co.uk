@@ -62,6 +62,14 @@ const noIndexHeaders = [
 const nextConfig = {
   turbopack: { root: process.cwd() },
   poweredByHeader: false,
+  // The homepage hero photo is Amazon's own picture. Next.js resizes it and
+  // serves it as AVIF/WebP from our domain (cached), instead of the browser
+  // downloading the full-size original from assets.aboutamazon.com.
+  images: {
+    formats: ["image/avif", "image/webp"],
+    remotePatterns: [{ protocol: "https", hostname: "assets.aboutamazon.com", pathname: "/**" }],
+    minimumCacheTTL: 2678400,
+  },
   allowedDevOrigins: ["localhost", "127.0.0.1", "192.168.68.111"],
 
   async redirects() {
