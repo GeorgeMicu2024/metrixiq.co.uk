@@ -12,6 +12,7 @@ import "../integration-delivery-v9.css";
 import "../account-settings.css";
 import "../analyst-v3.css";
 import "../heatmap.css";
+import "../analyst-ui-v21.css";
 import ClientErrorListener from "../../components/ClientErrorListener";
 
 export const metadata = {
