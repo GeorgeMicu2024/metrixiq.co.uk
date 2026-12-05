@@ -143,6 +143,19 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
     await page.getByRole("heading",{name:"District intensity",exact:true}).waitFor({timeout:20000});
     assert.equal(await page.getByRole("button",{name:"Concession Intelligence",exact:true}).count(),0,"A user without incident management must not gain access from the direct link");
     console.log("PASS direct Concessions Heatmap navigation and valid ISO date "+engine+" "+width+"px");
+    // Clean-home and finance authorization checks, using only intercepted synthetic data.
+    await page.goto(origin+"/app",{waitUntil:"domcontentloaded"});
+    await page.locator(".homev2-minimal").waitFor();
+    assert.equal(await page.getByText("Get MetrixIQ ready for your team",{exact:true}).count(),0);
+    assert.equal(await page.getByRole("heading",{name:"Route Profitability Centre",exact:true}).count(),0);
+    await page.getByLabel("Customise dashboard",{exact:true}).click();
+    await page.getByRole("button",{name:"Reset dashboard layout",exact:true}).waitFor();
+    await page.getByLabel("Customise dashboard",{exact:true}).click();
+    assert.equal(await page.locator(".sidebar .app-nav").getByText("FINANCE",{exact:true}).count(),0);
+    await page.goto(origin+"/app?view=finance",{waitUntil:"domcontentloaded"});
+    await page.locator(".homev2-minimal").waitFor();
+    assert.equal(await page.locator(".finance-page").count(),0,"manager cannot access finance via direct URL");
+    console.log("PASS clean Home and manager Finance restriction "+engine+" "+width+"px");
     await context.close();
   } finally {await browser.close();}
 }
