@@ -66,7 +66,20 @@ export default function RouteProfitability({scope,organizationId,sites=[],siteFi
    }catch(e){if(!controller.signal.aborted&&mounted.current)setError(e.message||"Unable to load financial history.");}
    finally{if(request.current===controller&&mounted.current){request.current=null;setLoading(false);}}
  }
- return <details className="panel" style={{padding:16,minWidth:0}}>
+ return <details className="panel route-finance-centre" style={{padding:16,minWidth:0}}>
+  <style>{`/* Keep intrinsic widths inside the finance module without hiding document overflow. */
+.route-finance-centre { min-width:0; max-width:100%; box-sizing:border-box; overflow-wrap:anywhere; }
+.route-finance-centre :where(div,section,details,fieldset,label,summary) { min-width:0; max-width:100%; box-sizing:border-box; }
+.route-finance-centre :where(input,select,button) { min-width:0; max-width:100%; box-sizing:border-box; }
+.route-finance-centre button.btn, .route-finance-centre summary { white-space:normal; overflow-wrap:anywhere; }
+.route-finance-centre input[type=file] { width:100%; }
+.route-finance-centre input[type=date] { min-inline-size:0; max-inline-size:100%; }
+.route-finance-centre :where(label) { display:block; }
+@media (max-width:600px) {
+  .route-finance-centre > div,
+  .route-finance-centre div[style*="display: grid"]:not([style*="grid-template-columns"]) { grid-template-columns:minmax(0,1fr); }
+}
+`}</style>
   <summary style={{cursor:"pointer",fontWeight:700}}>Route Profitability Centre</summary>
   <div style={{display:"grid",gap:16,paddingTop:16}}>
    <div><b>{scope}</b><p>GBP excluding VAT. Include all allocated costs; enter 0 only when a cost is genuinely zero. Route contribution is not verified net profit. Drafts remain temporary until you confirm Save.</p></div>
