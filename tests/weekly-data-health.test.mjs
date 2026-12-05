@@ -66,3 +66,26 @@ test("weekly comparison handles year boundary and nonempty sources",()=>{
   assert.equal(compareWeeklyHealth({...current,week:"W01",end:"2027-01-03"},{...prior,week:"W52",end:"2026-12-27"}).comparable,true);
   assert.equal(compareWeeklyHealth({...current,records:0},prior).comparable,false);
 });
+
+import {mapHealthSites} from "../lib/governance/weeklyHealth.mjs";
+test("site requests run with bounded concurrency and retain site order",async()=>{
+  let active=0,max=0;
+  const results=await mapHealthSites(["DZM1","DLS2","DLS4","DXM3"],async site=>{
+    active++;max=Math.max(max,active);
+    await Promise.resolve();
+    active--;
+    if(site==="DLS2")throw new Error("unavailable");
+    return {site};
+  },new AbortController().signal,2);
+  assert.equal(max,2);
+  assert.deepEqual(results,[{site:"DZM1"},{site:"DLS2",error:true},{site:"DLS4"},{site:"DXM3"}]);
+});
+test("aborted site requests never expose stale results or launch queued work",async()=>{
+  const abort=new AbortController();
+  let calls=0;
+  const results=await mapHealthSites(["DZM1","DLS2","DLS4"],async site=>{
+    calls++;abort.abort();return {site};
+  },abort.signal,1);
+  assert.equal(calls,1);
+  assert.deepEqual(results,[]);
+});
