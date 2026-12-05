@@ -39,7 +39,7 @@ export function PlanOnboardingView({ organizationId, organizationName, onComplet
             <h1>Choose how you want to start</h1>
             <p>
               {organizationName || "Your workspace"} is ready. Start free permanently,
-              or unlock the full platform for 7 days — no card required.
+              or unlock the full platform for 30 days — no card required.
             </p>
           </div>
           <button className="saas-link" onClick={onLogout}>Sign out</button>
@@ -53,9 +53,9 @@ export function PlanOnboardingView({ organizationId, organizationName, onComplet
             <small>Permanent free workspace</small>
 
             <ul>
-              <li>✓ Core fleet dashboard</li>
-              <li>✓ Driver directory</li>
-              <li>✓ Keep your account and data</li>
+              <li>✓ Upload the weekly DSP scorecard</li>
+              <li>✓ Site & driver scorecards as PDF</li>
+              <li>✓ Dashboard and driver directory</li>
             </ul>
 
             <button
@@ -68,9 +68,9 @@ export function PlanOnboardingView({ organizationId, organizationName, onComplet
           </article>
 
           <article className="saas-choice featured">
-            <span className="saas-plan-badge premium">7-DAY PREMIUM TRIAL</span>
+            <span className="saas-plan-badge premium">30-DAY PREMIUM TRIAL</span>
             <h2>Unlock everything</h2>
-            <strong>7 days</strong>
+            <strong>30 days</strong>
             <small>No payment method required</small>
 
             <ul>
@@ -85,7 +85,7 @@ export function PlanOnboardingView({ organizationId, organizationName, onComplet
               disabled={Boolean(busy)}
               onClick={() => choose("trial")}
             >
-              {busy === "trial" ? "Starting trial…" : "Start 7-Day Free Trial"}
+              {busy === "trial" ? "Starting trial…" : "Start 30-Day Free Trial"}
             </button>
 
             <p className="saas-fine">
