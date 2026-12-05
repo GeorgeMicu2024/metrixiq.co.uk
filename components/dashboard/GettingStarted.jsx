@@ -1,4 +1,7 @@
 "use client";
+import {useEffect,useState} from "react";
+import {getSupabaseBrowserClient} from "../../lib/supabase/client";
+import {fetchSiteCards} from "../../lib/data/scorecardData";
 import useSyncedPreference from "../hooks/useSyncedPreference";
 import {
   GETTING_STARTED_KEY,
@@ -9,7 +12,7 @@ import {
 
 const EMPTY = { dismissed: false, visited: {} };
 
-export default function GettingStarted({ organizationId, hasReports, driverCount, canOpen, onNavigate, dedicated = false }) {
+export default function GettingStarted({ organizationId, hasReports, driverCount, canOpen, onNavigate, dedicated = false, sites = [], refreshKey = 0 }) {
   const [state, setState] = useSyncedPreference({
     organizationId,
     key: GETTING_STARTED_KEY,
@@ -17,7 +20,16 @@ export default function GettingStarted({ organizationId, hasReports, driverCount
     fallback: EMPTY,
     normalize: normalizeGettingStarted,
   });
-  const steps = buildGettingStartedSteps({ hasReports, driverCount, canOpen, visited: state.visited });
+  const [reportEvidence,setReportEvidence]=useState(null);
+  const sitesKey=JSON.stringify(sites);
+  useEffect(()=>{
+    let current=true;
+    if(!dedicated||!organizationId)return;
+    const allowed=new Set(JSON.parse(sitesKey).map(site=>String(site).trim().toUpperCase()));
+    fetchSiteCards(getSupabaseBrowserClient(),organizationId).then(cards=>{if(current)setReportEvidence({organizationId,sitesKey,found:(cards||[]).some(card=>allowed.has(String(card.site||"").trim().toUpperCase()))});}).catch(()=>{if(current)setReportEvidence(null);});
+    return()=>{current=false;};
+  },[dedicated,organizationId,sitesKey,refreshKey]);
+  const steps = buildGettingStartedSteps({ hasReports:hasReports||Boolean(reportEvidence?.organizationId===organizationId&&reportEvidence?.sitesKey===sitesKey&&reportEvidence?.found), driverCount, canOpen, visited: state.visited });
   if (!dedicated && !shouldShowGettingStarted(state, steps)) return null;
   const doneCount = steps.filter((step) => step.done).length;
   const open = (step) => {
