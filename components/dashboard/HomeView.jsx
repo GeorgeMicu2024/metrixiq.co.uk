@@ -1,6 +1,7 @@
 "use client";
 
 import GettingStarted from "./GettingStarted";
+import { DemoDataOffer } from "./DemoData";
 import dynamic from "next/dynamic";
 const RouteProfitability = dynamic(() => import("../finance/RouteProfitability"));
 import { useEffect, useMemo, useState } from "react";
@@ -22,7 +23,7 @@ function historyMetric(rows,site,key){
  return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
 }
 
-export default function HomeView({organizationId,session,drivers=[],kpis={},history=[],metricRows=[],refreshKey=0,siteFilter="all",sites=[],commandCenter,dataWarning="",onNavigate,canOpen=()=>true}){
+export default function HomeView({organizationId,session,drivers=[],kpis={},history=[],metricRows=[],refreshKey=0,siteFilter="all",sites=[],commandCenter,dataWarning="",onNavigate,canOpen=()=>true,onLoadDemo=null}){
  const preferences=useDashboardPreferences(session?.user?.id||session?.id,organizationId);
  const available=id=>id==="imports"?canOpen("imports"):["trend","sites","history"].includes(id)?canOpen("site-scorecards"):true;
  const scope=siteFilter==="all"?"All Sites":siteFilter;
@@ -148,6 +149,7 @@ export default function HomeView({organizationId,session,drivers=[],kpis={},hist
   ["◆","Atlas","Process tracking IDs & send to drivers","daily-dispatch","cyan"],
  ];
  return <div className="homev2 homev2-minimal">{dataWarning&&<div className="mgrv2-notice error">{dataWarning}</div>}
+  {onLoadDemo&&canOpen("imports")&&<DemoDataOffer onLoad={onLoadDemo}/>}
   <GettingStarted organizationId={organizationId} hasReports={siteScorecards.length>0||metricRows.length>0||history.length>0} driverCount={drivers.length} canOpen={canOpen} onNavigate={onNavigate}/>
   {organizationId&&["owner","admin"].includes(String(session?.role||"").toLowerCase())&&canOpen("billing")&&<RouteProfitability key={JSON.stringify([organizationId,session?.user?.id||session?.id,siteFilter,sites])} scope={scope} organizationId={organizationId} sites={sites} siteFilter={siteFilter} drivers={drivers}/>}
   <DashboardPreferences preferences={preferences} available={available}/>

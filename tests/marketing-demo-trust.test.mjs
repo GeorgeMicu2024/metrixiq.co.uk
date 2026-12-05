@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { demoHref, publishedTestimonials, videoEmbedUrl } from "../lib/config/marketing.js";
+import { demoHref, publishedTestimonials, videoEmbedUrl, videoFileUrl } from "../lib/config/marketing.js";
 
 const read = (path) => fs.readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
@@ -23,4 +23,12 @@ test("empty or incomplete testimonials stay hidden", () => {
   assert.deepEqual(publishedTestimonials(), []);
   assert.deepEqual(publishedTestimonials([{ quote: "", name: "A" }, { quote: "Good", name: "" }]), []);
   assert.equal(publishedTestimonials([{ quote: "Good", name: "A" }]).length, 1);
+});
+
+test("product video can be a file served by the site", () => {
+  assert.equal(videoFileUrl("/videos/metrixiq-tour.mp4"), "/videos/metrixiq-tour.mp4");
+  assert.equal(videoFileUrl("https://evil.example/x.mp4"), "");
+  assert.equal(videoFileUrl("/videos/../secret.mp4"), "");
+  assert.equal(videoFileUrl(""), "");
+  assert.equal(videoEmbedUrl("/videos/metrixiq-tour.mp4"), "");
 });

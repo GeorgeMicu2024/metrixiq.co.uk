@@ -6,7 +6,7 @@ import LandingPricing from "./LandingPricing";
 import LandingAuthModal, { LandingAuthTrigger } from "./LandingAuth";
 import { PLAN_CATALOG, formatPlanPrice } from "../lib/config/plans";
 import { PUBLIC_CONTACT_EMAIL, PUBLIC_LINKEDIN_URL } from "../lib/seo/site";
-import { demoHref, publishedTestimonials, videoEmbedUrl } from "../lib/config/marketing";
+import { demoHref, publishedTestimonials, videoEmbedUrl, videoFileUrl } from "../lib/config/marketing";
 
 const benefits=["Scorecards","Compliance","Coaching","Multi-site"];
 const carriers=[
@@ -107,6 +107,7 @@ export default function Landing(){
  const demoProps=demoIsExternal?{target:"_blank",rel:"noopener noreferrer"}:{};
  const testimonials=publishedTestimonials();
  const videoUrl=videoEmbedUrl();
+ const videoFile=videoFileUrl();
  return <main className="marketing mk-home">
   <header className="mk-header"><Link href="/"><Brand inverse/></Link><nav><a href="#features">Features</a><Link href="/solutions">Solutions</Link><Link href="/pricing">Pricing</Link><Link href="/resources">Resources</Link><Link href="/about">About</Link><TrackedLink href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_header" }}>Book a demo</TrackedLink></nav><div><LandingAuthTrigger mode="signin" fallbackHref="/login" ctaLocation="homepage_header">Sign in</LandingAuthTrigger><LandingAuthTrigger className="mk-get" mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_header">Start 7-Day Free Trial <b>→</b></LandingAuthTrigger></div></header>
 
@@ -170,7 +171,7 @@ export default function Landing(){
     <div className="mk-flow-grid">
       {[["01","Import","Bring reports in."],["02","Match","Keep identity consistent."],["03","Analyse","Find trends and exceptions."],["04","Act","Coach and follow up."]].map(x=><article key={x[0]}><b>{x[0]}</b><i/><h3>{x[1]}</h3><p>{x[2]}</p></article>)}
     </div>
-    {videoUrl?<div className="mk-video"><iframe src={videoUrl} title="MetrixIQ product tour" loading="lazy" allow="encrypted-media; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/></div>:null}
+    {videoFile?<div className="mk-video"><video src={videoFile} poster={videoFile.replace(/\.mp4$/,".jpg")} controls muted playsInline preload="none" aria-label="MetrixIQ product tour with sample data"/></div>:videoUrl?<div className="mk-video"><iframe src={videoUrl} title="MetrixIQ product tour" loading="lazy" allow="encrypted-media; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/></div>:null}
   </section>
 
   <section className="mk-solution-links mk-solutions-compact">
