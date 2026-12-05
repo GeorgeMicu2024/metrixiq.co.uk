@@ -24,8 +24,9 @@ export function useDashboardPreferences(userId,organizationId){
  return {values,notice,ready:!!key&&stored.key===key,toggle:id=>save({...values,[id]:!values[id]}),reset:()=>save(null)};
 }
 
-export default function DashboardPreferences({preferences,available}){
- return <details className="mx2-detail"><summary>Customise dashboard</summary>
+export default function DashboardPreferences({preferences,available,compact=false}){
+ return <details className={compact?"mx-dashboard-preferences":"mx2-detail"}><summary aria-label="Customise dashboard">{compact?<span aria-hidden="true">⚙</span>: "Customise dashboard"}</summary>
+ {compact&&<style>{`.mx-dashboard-preferences{min-width:0;max-width:100%;margin:0 0 6px}.mx-dashboard-preferences>summary{margin-left:auto;width:36px;height:36px;display:grid;place-items:center;cursor:pointer;background:white;border:1px solid #dbe5ee;border-radius:10px;color:#204d5b;font-size:18px;list-style:none}.mx-dashboard-preferences>summary::-webkit-details-marker{display:none}.mx-dashboard-preferences[open]{background:#fff;border:1px solid #dbe5ee;border-radius:12px;padding:10px}.mx-dashboard-preferences[open]>summary{margin-bottom:8px}`}</style>}
  <p className="mx2-caption">Choose the sections you want to see. Preferences are stored on this browser, separately for your account and workspace. They do not grant additional permissions.</p>
  <div style={{display:"flex",flexWrap:"wrap",gap:12}}>{DASHBOARD_SECTIONS.filter(([id])=>available(id)).map(([id,label])=><label key={id} style={{display:"flex",alignItems:"center",gap:6}}><input type="checkbox" checked={preferences.values[id]} disabled={!preferences.ready} onChange={()=>preferences.toggle(id)}/>{label}</label>)}</div>
  <div style={{marginTop:12}}><button type="button" className="btn ghost" disabled={!preferences.ready} onClick={preferences.reset}>Reset dashboard layout</button></div>

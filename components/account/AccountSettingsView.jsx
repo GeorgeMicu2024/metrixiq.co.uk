@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import GettingStarted from "../dashboard/GettingStarted";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 
 async function sessionHeaders(supabase) {
@@ -14,7 +15,7 @@ async function sessionHeaders(supabase) {
   };
 }
 
-export default function AccountSettingsView({ platformAdmin=false }) {
+export default function AccountSettingsView({ platformAdmin=false, gettingStarted=null }) {
   const [email,setEmail]=useState("");
   const [name,setName]=useState("");
   const [password,setPassword]=useState("");
@@ -117,6 +118,7 @@ export default function AccountSettingsView({ platformAdmin=false }) {
     {error&&<div className="saas-error">{error}</div>}
     {message&&<div className="saas-success">{message}</div>}
 
+    {gettingStarted?.organizationId && <GettingStarted {...gettingStarted} dedicated/>}
     <div className="account-settings-grid">
       <section className="panel">
         <div className="panel-head"><div><h2>Profile</h2><p>Your personal MetrixIQ account details.</p></div></div>
