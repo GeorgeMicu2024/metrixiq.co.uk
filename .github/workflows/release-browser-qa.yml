@@ -53,8 +53,15 @@ jobs:
             done
             curl --fail --silent "http://127.0.0.1:$port/" >/dev/null
           done
-          node scripts/release-performance.mjs
-          node scripts/sidebar-browser-qa.mjs
+          # Run both mandatory checks, even if one fails.
+          PERF_STATUS=0
+          BROWSER_STATUS=0
+          node scripts/release-performance.mjs || PERF_STATUS=$?
+          node scripts/sidebar-browser-qa.mjs || BROWSER_STATUS=$?
+          if [ "$PERF_STATUS" -ne 0 ] || [ "$BROWSER_STATUS" -ne 0 ]; then
+            echo "::error::Performance status=$PERF_STATUS; authenticated browser status=$BROWSER_STATUS"
+            exit 1
+          fi
           # The pixel differential is specific to the 2.0 release. The measured
           # performance budget above remains mandatory for every main PR/push.
           if [ "$GITHUB_REF" = "refs/heads/release/metrixiq-v2" ] || [ "${GITHUB_HEAD_REF:-}" = "release/metrixiq-v2" ]; then
