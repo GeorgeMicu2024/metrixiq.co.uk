@@ -49,3 +49,37 @@ test("invalid returned monetary values remain unknown",()=>{
  assert.equal(fromFinancialRecord({revenue_pence:null}).revenue,"");
  assert.equal(fromFinancialRecord({revenue_pence:0}).revenue,"0.00");
 });
+
+import { financialPeriodKey, analyzeFinancialHistory } from "../lib/finance/routeProfitability.mjs";
+test("financial reporting periods use UTC calendar dates and Monday weeks",()=>{
+ assert.equal(financialPeriodKey("2026-12-06","week"),"2026-11-30");
+ assert.equal(financialPeriodKey("2026-12-07","week"),"2026-12-07");
+ assert.equal(financialPeriodKey("2027-01-01","week"),"2026-12-28");
+ assert.equal(financialPeriodKey("2026-12-05","month"),"2026-12");
+ assert.equal(financialPeriodKey("2026-12-05","day"),"2026-12-05");
+ assert.equal(financialPeriodKey("2026-02-30","week"),null);
+});
+test("financial analytics reconciles station, period and cost breakdown totals",()=>{
+ const rows=[dated,{...dated,site:"DZM1",routeDate:"2026-12-07",revenue:"100"}];
+ const a=analyzeFinancialHistory(rows,2,"week");
+ assert.equal(a.available,true);
+ assert.deepEqual(a.byPeriod.map(x=>x.key),["2026-11-30","2026-12-07"]);
+ assert.deepEqual(a.bySite.map(x=>x.key),["DLS4","DZM1"]);
+ assert.equal(a.summary.profit,700);
+ assert.equal(a.byPeriod.reduce((sum,x)=>sum+x.profit,0),700);
+ assert.equal(a.bySite.reduce((sum,x)=>sum+x.revenue,0),26500);
+ assert.equal(a.costs.reduce((sum,x)=>sum+x.pence,0),25800);
+ assert.equal(a.losses[0].profit,-2900);
+});
+test("financial analytics refuses truncated or corrupt history",()=>{
+ assert.equal(analyzeFinancialHistory([dated],2).available,false);
+ assert.equal(analyzeFinancialHistory([{...dated,fuel:""}],1).available,false);
+ assert.equal(analyzeFinancialHistory([{...dated,site:""}],1).available,false);
+ assert.equal(analyzeFinancialHistory([dated],1,"invalid").available,false);
+});
+test("loss ranking is capped and most negative first",()=>{
+ const rows=Array.from({length:12},(_,i)=>({...dated,routeCode:"CA_A"+i,revenue:String(i)}));
+ const a=analyzeFinancialHistory(rows,rows.length);
+ assert.equal(a.losses.length,10);assert.equal(a.losses[0].profit,-12900);
+ assert.equal(a.summary.lossRoutes,12);
+});
