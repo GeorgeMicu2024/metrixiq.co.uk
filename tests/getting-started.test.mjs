@@ -34,7 +34,11 @@ test("saved state is cleaned before use", () => {
   assert.deepEqual(normalizeGettingStarted({ dismissed: 1, visited: { team: true, x: "yes" } }), { dismissed: true, visited: { team: true } });
 });
 
-test("Home shows the first-steps card", () => {
+test("First steps are accessible in Settings, not displayed on Home", () => {
   const home = fs.readFileSync(new URL("../components/dashboard/HomeView.jsx", import.meta.url), "utf8");
-  assert.ok(home.includes("<GettingStarted "));
+  const settings = fs.readFileSync(new URL("../components/account/AccountSettingsView.jsx", import.meta.url), "utf8");
+  const dashboard = fs.readFileSync(new URL("../components/DashboardClient.jsx", import.meta.url), "utf8");
+  assert.ok(!home.includes("<GettingStarted "));
+  assert.ok(settings.includes("<GettingStarted {...gettingStarted} dedicated"));
+  assert.match(dashboard, /case "settings": view = <AccountSettingsView[^>]*gettingStarted=/);
 });
