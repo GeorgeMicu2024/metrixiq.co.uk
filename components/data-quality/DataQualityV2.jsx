@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import WeeklyDataHealth from "./WeeklyDataHealth";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import { isUsablePersonName } from "../../lib/identity";
 import { resolveDriverIdentity, resolveUnmatchedDriverRecord, syncDriverDirectory } from "../../lib/data/dataQuality";
@@ -12,7 +13,7 @@ function tone(score) {
   return "bad";
 }
 
-export default function DataQualityV2({ organizationId, onImport, canResolve = false }) {
+export default function DataQualityV2({ organizationId, onImport, canResolve = false, sites = [], siteFilter = "all", refreshKey = 0 }) {
   const [state, setState] = useState({ loading: true, error: "", data: null });
   const [tab, setTab] = useState("overview");
   const [busy, setBusy] = useState("");
@@ -100,6 +101,7 @@ export default function DataQualityV2({ organizationId, onImport, canResolve = f
       </div>
     </div>
 
+    <WeeklyDataHealth organizationId={organizationId} sites={sites} siteFilter={siteFilter} refreshKey={refreshKey} expanded/>
     {notice && <div className="gov-notice">{notice}</div>}
 
     <section className="dqv2-health">
