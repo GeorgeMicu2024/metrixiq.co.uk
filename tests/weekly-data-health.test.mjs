@@ -31,3 +31,20 @@ test("complete record evidence is distinguished from metric completeness",()=>{
   const row=summarizeHealth([{dcr:99,pod:99,iadc:80,cdf_dpmo:1,concessions:0}]);
   assert.equal(healthStatus([row]),"All monitored metrics present");
 });
+
+import {summarizeLiveData} from "../lib/ai-lab/live-summary.mjs";
+test("AI health distinguishes missing metrics and zero DNR from absent DNR",()=>{
+  const report=summarizeLiveData({site:"DZM1",period:"W48",metricRows:[{dcr:99,pod:99,iadc:null},{dcr:null}],concessionRows:[{dnr:0}]});
+  assert.equal(report.dataHealth.status,"missing metric evidence");
+  assert.ok(report.dataHealth.missingMetrics.includes("IADC"));
+  assert.ok(report.dataHealth.partiallyPopulatedMetrics.includes("DCR"));
+  assert.equal(report.dataHealth.dnrEvidenceAvailable,true);
+  assert.equal(report.dataHealth.feedbackEvidenceAvailable,false);
+});
+test("AI health does not infer absent metrics from truncated retrieval",()=>{
+  const report=summarizeLiveData({site:"DLS2",period:"W48",metricRows:[{dcr:99}],truncated:{metrics:true}});
+  assert.equal(report.dataHealth.status,"partial retrieval");
+  assert.deepEqual(report.dataHealth.missingMetrics,[]);
+  assert.equal(report.dataHealth.metricCoverageUnknown,true);
+  assert.equal(report.dataHealth.dnrEvidenceAvailable,false);
+});
