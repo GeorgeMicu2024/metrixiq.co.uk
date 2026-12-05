@@ -61,7 +61,7 @@ jobs:
            // No external network access or live credentials for this fixture.
            await context.route("**/*",route=>{const url=new URL(route.request().url());if(url.hostname==="127.0.0.1"||url.hostname==="finance-qa.invalid")return route.fallback();return route.abort();});
            await page.goto(base,{waitUntil:"domcontentloaded"});
-           await page.getByText("Route Profitability Centre",{exact:true}).click();
+           await page.locator("details.panel > summary").filter({hasText:"Route Profitability Centre"}).click();
            await page.locator('input[type=file]').setInputFiles({name:"routes.csv",mimeType:"text/csv",buffer:Buffer.from("station,route_date,route_code,revenue_gbp_ex_vat\nDLS4,2026-12-05,CA_A12,165.00\n")});
            await page.getByText("1 routes · Revenue £165.00 · Costs not provided",{exact:true}).waitFor();
            await page.getByRole("button",{name:"Replace draft with imported routes"}).click();
@@ -78,9 +78,9 @@ jobs:
            await page.getByRole("button",{name:"Load records"}).click();
            await page.getByRole("heading",{name:"Financial analytics",exact:true}).waitFor();
            assert.ok(await page.getByText("CA_A12",{exact:true}).count()>0);
-           const [csv]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Download CSV"}).click()]);
+           const [csv]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Download CSV",exact:true}).click()]);
            assert.match(await readFile(await csv.path(),"utf8"),/CA_A12/);
-           const [excel]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Download Excel"}).click()]);
+           const [excel]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Download Excel",exact:true}).click()]);
            const wb=XLSX.read(await readFile(await excel.path()),{type:"buffer"});
            assert.deepEqual(wb.SheetNames,["Summary","Routes","Stations","Weeks","Costs"]);
            await page.getByText("Financial forecasting · What-if planner",{exact:true}).click();
