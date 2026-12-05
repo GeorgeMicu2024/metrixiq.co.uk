@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import ConcessionIntelligence from "../customer-feedback/ConcessionIntelligence";
+import WeeklyDataHealth from "../data-quality/WeeklyDataHealth";
 import { scanDestinationEvidenceFiles } from "../../lib/analytics/destinationEvidenceImport";
 import { analyseFiles } from "../../lib/imports/workerAnalysis";
 import {
@@ -322,6 +323,7 @@ export default function ImportCenterV2({
   }
 
   return <div className="importv2-root">
+    <WeeklyDataHealth organizationId={organizationId} sites={scopedSites} siteFilter={siteFilter} refreshKey={history.length+":"+phase}/>
     <div className="importv2-heading">
       <div><span className="page-kicker">IMPORT CENTER V2</span><h1>Smart Data Ingestion</h1><p>Analyse first, review duplicates and data quality, then write trusted evidence to the workspace.</p></div>
       <div><button className="btn ghost" onClick={()=>setTab("history")}>Import history</button><button className="btn primary" onClick={()=>input.current?.click()} disabled={busy}>Add files</button></div>

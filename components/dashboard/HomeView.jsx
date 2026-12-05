@@ -1,6 +1,7 @@
 "use client";
 
 import GettingStarted from "./GettingStarted";
+import WeeklyDataHealth from "../data-quality/WeeklyDataHealth";
 import { useEffect, useMemo, useState } from "react";
 import { avg, fmt } from "./utils";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
@@ -146,6 +147,7 @@ export default function HomeView({organizationId,session,drivers=[],kpis={},hist
   ["◆","Atlas","Process tracking IDs & send to drivers","daily-dispatch","cyan"],
  ];
  return <div className="homev2 homev2-minimal">{dataWarning&&<div className="mgrv2-notice error">{dataWarning}</div>}
+  {canOpen("data-quality")&&<WeeklyDataHealth organizationId={organizationId} sites={sites} siteFilter={siteFilter} refreshKey={refreshKey} onOpen={()=>onNavigate("data-quality")}/>}
   <GettingStarted organizationId={organizationId} hasReports={siteScorecards.length>0||metricRows.length>0||history.length>0} driverCount={drivers.length} canOpen={canOpen} onNavigate={onNavigate}/>
   <DashboardPreferences preferences={preferences} available={available}/>
   <OperationsOverviewV2 preferences={preferences.values} key={organizationId+":"+siteFilter} organizationId={organizationId} scope={scope} siteFilter={siteFilter} first={first} greeting={greet()} drivers={drivers} kpis={kpis} cards={visibleSiteScorecards} commandCenter={commandCenter} refreshKey={refreshKey} canOpen={canOpen} onNavigate={onNavigate}/>
