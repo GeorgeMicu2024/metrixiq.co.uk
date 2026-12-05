@@ -5,7 +5,9 @@ import StructuredData from "./StructuredData";
 import { buildArticleSchemas, RESOURCE_LIST } from "../lib/seo/resources";
 
 export default function ResourceArticle({ article }) {
-  const related = RESOURCE_LIST.filter((item) => item.slug !== article.slug).slice(0, 3);
+  const others = RESOURCE_LIST.filter((item) => item.slug !== article.slug);
+  // Prefer guides of the same kind (import guides next to import guides).
+  const related = [...others.filter((item) => item.kind === article.kind), ...others.filter((item) => item.kind !== article.kind)].slice(0, 3);
 
   return (
     <>
@@ -30,6 +32,9 @@ export default function ResourceArticle({ article }) {
             <section key={section.title}>
               <h2>{section.title}</h2>
               {(section.paragraphs || []).map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+              {section.steps?.length ? (
+                <ol className="resource-steps">{section.steps.map((item) => <li key={item}>{item}</li>)}</ol>
+              ) : null}
               {section.bullets?.length ? (
                 <ul>{section.bullets.map((item) => <li key={item}>{item}</li>)}</ul>
               ) : null}

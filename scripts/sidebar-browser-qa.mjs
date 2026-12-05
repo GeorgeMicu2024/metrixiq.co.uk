@@ -79,9 +79,8 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
       await page.waitForFunction(()=>document.body.style.position==="fixed");
       assert.ok(Math.abs(await background()-original)<=1,"Opening must preserve the background position");
       const nav=page.locator(".sidebar .app-nav");
-      const more=nav.getByRole("button",{name:"Show more quick access modules"});
+      const more=nav.getByRole("button",{name:"Show more pages"});
       await more.click();
-      await nav.getByRole("button",{name:/QUALITY & COMPLIANCE/i}).click();
       await nav.evaluate(el=>{el.scrollTop=0;});
       const box=await nav.boundingBox();
       assert.ok(box,"Drawer must be visible");
@@ -114,29 +113,25 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
       // Separately verify the normal pointer interaction at the top of the page.
       await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
       await openMenu();
-      await nav.getByRole("button",{name:/QUALITY & COMPLIANCE/i}).click();
-      await nav.getByRole("button",{name:"Show fewer quick access modules"}).click();
+      await nav.getByRole("button",{name:"Hide more pages"}).click();
       console.log("PASS mobile scroll isolation, drawer scroll, backdrop and restored position "+engine);
     }else{
       await openMenu();
     }
     const sidebar=page.locator(".sidebar .app-nav");
-    const quick=sidebar.locator(".nav-group").filter({has:page.locator(".nav-section",{hasText:"QUICK ACCESS"})});
+    const quick=sidebar.locator(".nav-group").filter({has:page.locator(".nav-section",{hasText:"MAIN"})});
     const labels=()=>quick.locator(":scope > div:not(.nav-quick-more) button i").allTextContents();
     // The synthetic workspace has no DLS2/DLS4/DZM1 station and is not DCSL, so the
     // station-only Daily Dispatch (DCSL wave plan) page is hidden for it.
-    const expected=["Home","Site Scorecards","Driver Scorecards","AI Analyst"];
+    // MAIN pages stay visible; everything else is under "More", grouped by topic.
+    const expected=["Home","Driver Scorecards","Driver Feedback","Site Scorecards","CHECK LOR","NDNR","CHECK eMentor","Driver Coaching","Drivers","Import Center"];
     assert.deepEqual(await labels(),expected);
-    const administration=sidebar.getByRole("button",{name:/ADMINISTRATION/i});
-    await administration.click();
+    assert.equal(await sidebar.getByText("Plans & Billing",{exact:true}).count(),0,"More pages start hidden");
+    const more=sidebar.getByRole("button",{name:"Show more pages"});
+    await more.click();
     assert.equal(await sidebar.getByText("Super Admin",{exact:true}).count(),0);
     assert.ok(await sidebar.getByText("Plans & Billing",{exact:true}).isVisible());
-    await administration.click();
-    const more=quick.getByRole("button",{name:"Show more quick access modules"});
-    await more.click();
-    assert.equal(await labels().then(x=>x.length),8); // 9 quick-access pages minus the station-only Daily Dispatch
-    assert.deepEqual((await labels()).slice(1,4),["CHECK LOR","NDNR","CHECK eMentor"]);
-    await quick.getByRole("button",{name:"Show fewer quick access modules"}).click();
+    await sidebar.getByRole("button",{name:"Hide more pages"}).click();
     assert.deepEqual(await labels(),expected);
     if(width<=900) {
       const height=await quick.locator(":scope > div:not(.nav-quick-more) button").first().evaluate(el=>el.getBoundingClientRect().height);
@@ -147,8 +142,8 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
     await page.screenshot({path:"qa-artifacts/sidebar-"+engine+"-"+width+"-expanded.png"});
     console.log("PASS synthetic authenticated sidebar: "+engine+" "+width+"px, disclosure, order, role restriction");
     // Direct sidebar entry must open the actual map without visiting CDF first.
-    const quality=sidebar.getByRole("button",{name:/QUALITY & COMPLIANCE/i});
-    if(await quality.getAttribute("aria-expanded")==="false") await quality.click();
+    const moreToggle=sidebar.getByRole("button",{name:"Show more pages"});
+    if(await moreToggle.count()) await moreToggle.click();
     await sidebar.getByRole("button",{name:"Concessions Heatmap",exact:true}).click();
     await page.getByRole("heading",{name:"Concessions Heatmap",exact:true}).waitFor({timeout:20000});
     assert.equal(new URL(page.url()).searchParams.get("view"),"concession-heatmap");

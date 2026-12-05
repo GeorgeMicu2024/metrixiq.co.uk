@@ -82,8 +82,8 @@ test("NDNR export contains route groups, all parcels and escaped values", () => 
   assert.doesNotMatch(svg, /Galin & <name>/);
 });
 
-test("NDNR is a distinct quick-access tab immediately below CHECK LOR", () => {
-  const quick = NAV_GROUPS.find(group => group.label === "QUICK ACCESS").items.map(item => item[0]);
+test("NDNR is a distinct main-menu tab immediately below CHECK LOR", () => {
+  const quick = NAV_GROUPS.find(group => group.label === "MAIN").items.map(item => item[0]);
   assert.equal(quick.indexOf("ndnr"), quick.indexOf("check-lor") + 1);
   assert.equal(NAV_GROUPS.flatMap(group => group.items).filter(item => item[0] === "ndnr").length, 1);
 });

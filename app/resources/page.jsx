@@ -3,12 +3,12 @@ import PublicPageShell from "../../components/PublicPageShell";
 import TrackedLink from "../../components/TrackedLink";
 import StructuredData from "../../components/StructuredData";
 import { buildPageMetadata } from "../../lib/seo/site";
-import { RESOURCE_LIST, resourceHubSchema } from "../../lib/seo/resources";
+import { DSP_ARTICLE_LIST, GENERAL_RESOURCE_LIST, IMPORT_GUIDE_LIST, resourceHubSchema } from "../../lib/seo/resources";
 
 export const metadata = buildPageMetadata({
   title: "Delivery Operations Performance Resources",
   description:
-    "Practical delivery-operations guides covering driver scorecards, fleet KPIs, compliance monitoring, coaching and data quality.",
+    "Guides for UK Amazon DSPs: the DSP scorecard explained, cutting CDF and DNR concessions, eMentor coaching, and step-by-step report import guides.",
   path: "/resources",
 });
 
@@ -23,12 +23,46 @@ export default function ResourcesPage() {
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Resources" }]}
       >
         <section>
+          <h2>Guides for Amazon Delivery Service Partners</h2>
+          <p>
+            Practical advice for UK DSP owners and managers on the weekly scorecard, customer feedback, concessions and driver safety.
+          </p>
+          <div className="resource-grid">
+            {DSP_ARTICLE_LIST.map((article) => (
+              <Link href={article.path} key={article.slug}>
+                <span>{article.eyebrow}</span>
+                <h3>{article.title}</h3>
+                <p>{article.description}</p>
+                <div><small>{article.readingTime}</small><b>Read guide →</b></div>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <section id="import-guides">
+          <h2>Step-by-step import guides</h2>
+          <p>
+            How to download each Amazon and eDriving report and import it into MetrixIQ, and where you will see the results.
+          </p>
+          <div className="resource-grid">
+            {IMPORT_GUIDE_LIST.map((article) => (
+              <Link href={article.path} key={article.slug}>
+                <span>{article.eyebrow}</span>
+                <h3>{article.title}</h3>
+                <p>{article.description}</p>
+                <div><small>{article.readingTime}</small><b>Read guide →</b></div>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <section>
           <h2>Performance and operations guides</h2>
           <p>
             These guides focus on the management work behind the metrics: choosing useful KPIs, separating performance from data-quality problems, reviewing trends across reporting periods and turning operational evidence into consistent follow-up.
           </p>
           <div className="resource-grid">
-            {RESOURCE_LIST.map((article) => (
+            {GENERAL_RESOURCE_LIST.map((article) => (
               <Link href={article.path} key={article.slug}>
                 <span>{article.eyebrow}</span>
                 <h3>{article.title}</h3>
