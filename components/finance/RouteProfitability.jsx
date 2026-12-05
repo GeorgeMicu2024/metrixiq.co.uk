@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { calculateRoute, summarizeRoutes, formatGBP, MONEY_FIELDS, DB_MONEY_FIELDS, financialPayload, fromFinancialRecord, isRouteDate, toPence } from "../../lib/finance/routeProfitability.mjs";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
+import FinancialAnalytics from "./FinancialAnalytics";
 
 const labels = { revenue:"Revenue", driverPay:"Driver pay", fuel:"Fuel", vehicle:"Vehicle costs", rescue:"Rescue costs", other:"Other costs" };
 const empty = (id,site="") => ({id,site,routeDate:"",routeCode:"",...Object.fromEntries(MONEY_FIELDS.map(k=>[k,""]))});
@@ -83,6 +84,7 @@ export default function RouteProfitability({scope,organizationId,sites=[],siteFi
    <button className="btn ghost" type="button" disabled={loading||busy||!allowedSites.length} onClick={load}>{loading?"Loading…":"Load records"}</button>
    {message&&<p role="status">{message}</p>}{error&&<p role="alert" className="mgrv2-notice error">{error}</p>}
    {history&&<div><p>{history.site} · {history.from} to {history.to} · {history.count} records</p>{history.count!==history.rows.length?<p role="alert">Only {history.rows.length} of {history.count} records returned. Totals are withheld; shorten the date range.</p>:history.rows.length?<Totals rows={history.rows}/>:<p>No accessible records for this period.</p>}
+   {history.count===history.rows.length&&history.rows.length>0&&<FinancialAnalytics rows={history.rows} count={history.count}/>}
    <div style={{overflowX:"auto"}}><table style={{width:"100%",textAlign:"left"}}><thead><tr>{["Date","Station","Route","Revenue","Cost","Contribution","Margin"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{history.rows.map(row=>{const r=calculateRoute(row);return <tr key={JSON.stringify([row.site,row.routeDate,row.routeCode])}><td>{row.routeDate}</td><td>{row.site}</td><td>{row.routeCode}</td><td>{r.complete?formatGBP(r.revenue):"—"}</td><td>{r.complete?formatGBP(r.cost):"—"}</td><td>{r.complete?formatGBP(r.profit):"—"}</td><td>{r.complete?marginText(r.margin):"—"}</td></tr>;})}</tbody></table></div></div>}
   </div>
  </details>;
