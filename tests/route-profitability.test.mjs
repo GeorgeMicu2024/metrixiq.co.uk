@@ -83,3 +83,23 @@ test("loss ranking is capped and most negative first",()=>{
  assert.equal(a.losses.length,10);assert.equal(a.losses[0].profit,-12900);
  assert.equal(a.summary.lossRoutes,12);
 });
+
+const driverA="11111111-1111-4111-8111-111111111111";
+const driverB="22222222-2222-4222-8222-222222222222";
+test("optional driver attribution validates UUID and preserves unassigned records",()=>{
+ const [p]=financialPayload([{...dated,driverId:driverA}],"org1",["DLS4"]);
+ assert.equal(p.driver_id,driverA);assert.equal(fromFinancialRecord(p).driverId,driverA);
+ assert.equal(financialPayload([dated],"org1",["DLS4"])[0].driver_id,null);
+ assert.throws(()=>financialPayload([{...dated,driverId:"invalid"}],"org1",["DLS4"]),/driver identity/);
+});
+test("financial analytics groups by stable driver ID, not names, and includes unassigned",()=>{
+ const rows=[{...dated,driverId:driverA},{...dated,routeDate:"2026-12-06",driverId:driverA},{...dated,site:"DZM1",driverId:driverB},{...dated,routeCode:"CA_A13"}];
+ const a=analyzeFinancialHistory(rows,rows.length);
+ assert.equal(a.available,true);
+ assert.equal(a.byDriver.find(r=>r.key===driverA).included,2);
+ assert.equal(a.byDriver.find(r=>r.key==="unassigned").included,1);
+ assert.equal(a.byDriver.reduce((sum,r)=>sum+r.profit,0),a.summary.profit);
+ assert.equal(a.byRoute.length,3);
+ assert.equal(a.byRoute.find(r=>r.site==="DLS4"&&r.routeCode===dated.routeCode).included,2);
+ assert.equal(a.byRoute.reduce((sum,r)=>sum+r.cost,0),a.summary.cost);
+});
