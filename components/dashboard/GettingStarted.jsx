@@ -9,7 +9,7 @@ import {
 
 const EMPTY = { dismissed: false, visited: {} };
 
-export default function GettingStarted({ organizationId, hasReports, driverCount, canOpen, onNavigate }) {
+export default function GettingStarted({ organizationId, hasReports, driverCount, canOpen, onNavigate, dedicated = false }) {
   const [state, setState] = useSyncedPreference({
     organizationId,
     key: GETTING_STARTED_KEY,
@@ -18,7 +18,7 @@ export default function GettingStarted({ organizationId, hasReports, driverCount
     normalize: normalizeGettingStarted,
   });
   const steps = buildGettingStartedSteps({ hasReports, driverCount, canOpen, visited: state.visited });
-  if (!shouldShowGettingStarted(state, steps)) return null;
+  if (!dedicated && !shouldShowGettingStarted(state, steps)) return null;
   const doneCount = steps.filter((step) => step.done).length;
   const open = (step) => {
     setState((current) => ({ ...current, visited: { ...current.visited, [step.id]: true } }));
@@ -32,7 +32,7 @@ export default function GettingStarted({ organizationId, hasReports, driverCount
           <h2>Get MetrixIQ ready for your team</h2>
           <p>{doneCount} of {steps.length} done</p>
         </div>
-        <button type="button" className="mx-gs-hide" onClick={() => setState((current) => ({ ...current, dismissed: true }))}>Hide</button>
+        {!dedicated && <button type="button" className="mx-gs-hide" onClick={() => setState((current) => ({ ...current, dismissed: true }))}>Hide</button>}
       </header>
       <div className="mx-gs-bar" aria-hidden="true"><i style={{ width: `${Math.round((doneCount / steps.length) * 100)}%` }} /></div>
       <ol>
