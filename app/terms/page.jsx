@@ -42,6 +42,9 @@ export default function TermsPage() {
         <p>
           Plan prices are shown in pounds sterling (GBP) and include VAT. Paid plans are billed in advance, monthly or annually, through our payment provider Stripe, and renew automatically until cancelled from Plans &amp; Billing.
         </p>
+        <p>
+          New workspaces get a 30-day free trial with no card. Money-back guarantee: if MetrixIQ is not right for you, ask us within 30 days of your first payment for a paid plan and we will refund that payment in full. The guarantee applies once per company. Promotional codes are applied at checkout, cannot be combined and follow the terms shown with the offer.
+        </p>
       </section>
 
       <section>

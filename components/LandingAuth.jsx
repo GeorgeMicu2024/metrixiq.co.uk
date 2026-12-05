@@ -262,12 +262,12 @@ export default function LandingAuthModal() {
         <div className="mk-auth-brand"><span>W</span><b>Metrix<span>IQ</span></b></div>
 
         <div className="mk-auth-heading">
-          <small>{register ? (intent === "trial" ? "7-DAY PREMIUM TRIAL" : selectedPlan ? `${selectedPlan.toUpperCase()} PLAN` : "CREATE WORKSPACE") : "WELCOME BACK"}</small>
-          <h2>{register ? (intent === "trial" ? "Start your 7-Day Free Trial" : "Create your MetrixIQ account") : "Sign in to MetrixIQ"}</h2>
+          <small>{register ? (intent === "trial" ? "30-DAY PREMIUM TRIAL" : selectedPlan ? `${selectedPlan.toUpperCase()} PLAN` : "CREATE WORKSPACE") : "WELCOME BACK"}</small>
+          <h2>{register ? (intent === "trial" ? "Start your 30-Day Free Trial" : "Create your MetrixIQ account") : "Sign in to MetrixIQ"}</h2>
           <p>
             {register
               ? intent === "trial"
-                ? "Full platform access for 7 days. No card required."
+                ? "Full platform access for 30 days. No card required."
                 : selectedPlan
                   ? `${selectedPlan} is selected on ${interval === "year" ? "annual" : "monthly"} billing. Create your workspace to continue.`
                   : "Create a secure fleet workspace in a few moments."

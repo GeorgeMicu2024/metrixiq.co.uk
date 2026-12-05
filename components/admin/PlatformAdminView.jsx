@@ -158,7 +158,7 @@ export function PlatformAdminView() {
       <AppPerformanceMonitor />
       <section className="saas-admin-summary">
         <article><span>REGISTERED USERS</span><strong>{summary.uniqueUsers}</strong><small>All accounts</small></article>
-        <article><span>ACTIVE TRIALS</span><strong>{summary.trials}</strong><small>7-day premium access</small></article>
+        <article><span>ACTIVE TRIALS</span><strong>{summary.trials}</strong><small>30-day premium access</small></article>
         <article><span>ACTIVE PLANS</span><strong>{summary.paid}</strong><small>Includes manually enabled plans</small></article>
         <article><span>SUSPENDED</span><strong>{summary.suspended}</strong><small>Workspace access blocked</small></article>
       </section>

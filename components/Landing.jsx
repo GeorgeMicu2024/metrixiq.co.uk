@@ -4,6 +4,7 @@ import Brand from "./Brand";
 import CookieSettingsButton from "./CookieSettingsButton";
 import TrackedLink from "./TrackedLink";
 import LandingPricing from "./LandingPricing";
+import PricingOffers from "./offers/PricingOffers";
 import LandingAuthModal, { LandingAuthTrigger } from "./LandingAuth";
 import { PLAN_CATALOG, formatPlanPrice } from "../lib/config/plans";
 import { PUBLIC_CONTACT_EMAIL, PUBLIC_LINKEDIN_URL } from "../lib/seo/site";
@@ -110,7 +111,7 @@ export default function Landing(){
  const videoUrl=videoEmbedUrl();
  const videoFile=videoFileUrl();
  return <main className="marketing mk-home">
-  <header className="mk-header"><Link href="/"><Brand inverse/></Link><nav><a href="#features">Features</a><Link href="/solutions">Solutions</Link><Link href="/pricing">Pricing</Link><Link href="/resources">Resources</Link><Link href="/about">About</Link><TrackedLink href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_header" }}>Book a demo</TrackedLink></nav><div><LandingAuthTrigger mode="signin" fallbackHref="/login" ctaLocation="homepage_header">Sign in</LandingAuthTrigger><LandingAuthTrigger className="mk-get" mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_header">Start 7-Day Free Trial <b>→</b></LandingAuthTrigger></div></header>
+  <header className="mk-header"><Link href="/"><Brand inverse/></Link><nav><a href="#features">Features</a><Link href="/solutions">Solutions</Link><Link href="/pricing">Pricing</Link><Link href="/resources">Resources</Link><Link href="/about">About</Link><TrackedLink href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_header" }}>Book a demo</TrackedLink></nav><div><LandingAuthTrigger mode="signin" fallbackHref="/login" ctaLocation="homepage_header">Sign in</LandingAuthTrigger><LandingAuthTrigger className="mk-get" mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_header">Start 30-Day Free Trial <b>→</b></LandingAuthTrigger></div></header>
 
   <section className="mk-hero">
     <Image
@@ -128,10 +129,10 @@ export default function Landing(){
       <span>SCORECARD SOFTWARE FOR UK DELIVERY SERVICE PARTNERS (DSPs)</span>
       <h1>Turn fleet data into <em>clear action.</em></h1>
       <p>Import your weekly DSP scorecard, CDF, POD and eMentor reports. See every driver&apos;s scores, who needs coaching and how each station is trending, without rebuilding spreadsheets every week.</p>
-      <div className="mk-actions"><LandingAuthTrigger mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_hero">Start 7-Day Free Trial <b>→</b></LandingAuthTrigger><TrackedLink href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_hero" }}>Book a 15-min demo</TrackedLink><a className="mk-how-link" href="#how-it-works">See how it works</a></div>
+      <div className="mk-actions"><LandingAuthTrigger mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_hero">Start 30-Day Free Trial <b>→</b></LandingAuthTrigger><TrackedLink href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_hero" }}>Book a 15-min demo</TrackedLink><a className="mk-how-link" href="#how-it-works">See how it works</a></div>
       <div className="mk-benefits mk-trial-benefits">
         <span><i>✓</i><b>No card required</b></span>
-        <span><i>✓</i><b>Every feature free for 7 days</b></span>
+        <span><i>✓</i><b>Every feature free for 30 days</b></span>
         <span><i>✓</i><b>Then stay on Free or pick a plan</b></span>
       </div>
     </div>
@@ -148,7 +149,7 @@ export default function Landing(){
     <div className="mk-feature-intro compact"><span>CUSTOMERS</span><h2>What delivery teams say.</h2></div>
     <div className="mk-testimonials-grid">{testimonials.map((t)=><figure key={t.name+t.quote}><blockquote>“{t.quote}”</blockquote><figcaption><b>{t.name}</b>{[t.role,t.company].filter(Boolean).length?<small>{[t.role,t.company].filter(Boolean).join(", ")}</small>:null}</figcaption></figure>)}</div>
   </section>:null}
-  <LandingPricing/>
+  <LandingPricing/><PricingOffers id="home-offers"/>
 
   <section id="features" className="mk-product-showcase mk-product-compact">
     <div className="mk-product-copy">
