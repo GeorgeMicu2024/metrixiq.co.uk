@@ -6,6 +6,7 @@ export const NAV_GROUPS = [
   { label: "PEOPLE & FEEDBACK", items: [["driver-master", "Driver Master"], ["drivers", "Drivers"], ["team", "Team & Access"]] },
   { label: "AI & REPORTS", items: [["ai-lab", "AI Lab"], ["simulator", "What-if Simulator"], ["management-views", "Management Views"], ["reports", "Report Builder"]] },
   { label: "DATA & TOOLS", items: [["imports", "Import Center"], ["data-quality", "Data Quality"], ["audit", "Audit Center"], ["integrations", "Integration Hub"], ["reliability", "Reliability Center"], ["developer-platform", "Integration & API"]] },
+  { label: "FINANCE", items: [["finance", "Route Profitability Centre"]] },
   { label: "ADMINISTRATION", items: [["portfolio", "Enterprise Portfolio"], ["enterprise-settings", "Enterprise Settings"], ["billing", "Plans & Billing"], ["settings", "Settings"], ["admin", "Super Admin"]] },
 ];
 
@@ -18,7 +19,7 @@ export const NAV_ICONS = Object.freeze({
   mentor:"◇",concessions:"◆","concession-heatmap":"▧","daily-concessions":"▤","check-lor":"⌕",ndnr:"▣","check-mentor":"✓",evidence:"⌕",coaching:"✓","manager-chat":"✉",notifications:"♢",intelligence:"✦",
   "ai-lab":"✧",simulator:"≈",imports:"⇧","data-quality":"⌁","management-views":"☷",audit:"◴",integrations:"⇄",
   reliability:"◌","developer-platform":"⌘",portfolio:"▦","enterprise-settings":"⚙",reports:"▤",
-  billing:"£",settings:"⚙",team:"◉",admin:"♛",
+  finance:"£",billing:"£",settings:"⚙",team:"◉",admin:"♛",
 });
 
 export function navSection(index) {
