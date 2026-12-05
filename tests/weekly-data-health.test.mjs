@@ -48,3 +48,21 @@ test("AI health does not infer absent metrics from truncated retrieval",()=>{
   assert.equal(report.dataHealth.metricCoverageUnknown,true);
   assert.equal(report.dataHealth.dnrEvidenceAvailable,false);
 });
+
+import {compareWeeklyHealth} from "../lib/governance/weeklyHealth.mjs";
+const prior={site:"DZM1",week:"W47",end:"2026-11-22",...summarizeHealth([{dcr:99,iadc:80},{dcr:98,iadc:81}])};
+const current={site:"DZM1",week:"W48",end:"2026-11-29",...summarizeHealth([{dcr:99},{dcr:null}])};
+test("weekly comparison measures source coverage and lost evidence, not KPI changes",()=>{
+  const result=compareWeeklyHealth(current,prior);
+  assert.equal(result.comparable,true);
+  assert.equal(result.changes.find(x=>x.metric==="dcr").coverageDeltaPp,-50);
+  assert.equal(result.changes.find(x=>x.metric==="iadc").lostEvidence,true);
+});
+test("weekly comparison rejects gaps, different sites and truncated data",()=>{
+  for(const p of [{...prior,end:"2026-11-15"},{...prior,site:"DLS2"},{...prior,partial:true},null])
+    assert.equal(compareWeeklyHealth(current,p).comparable,false);
+});
+test("weekly comparison handles year boundary and nonempty sources",()=>{
+  assert.equal(compareWeeklyHealth({...current,week:"W01",end:"2027-01-03"},{...prior,week:"W52",end:"2026-12-27"}).comparable,true);
+  assert.equal(compareWeeklyHealth({...current,records:0},prior).comparable,false);
+});
