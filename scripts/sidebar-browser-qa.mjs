@@ -200,6 +200,39 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
     await finance.getByText("£3,840.00",{exact:true}).first().waitFor();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Finance must not overflow page width");
     console.log("PASS Finance four tabs, synthetic import/save/history/forecast "+engine+" "+width+"px");
+    // Private screen-only UI consistency: verify navigation, controls and phone sizing.
+    for(const [module,heading,selector,button] of [
+      ["settings","Settings",".account-settings","Save profile"],
+      ["imports","Smart Data Ingestion",".importv2-root","Add files"],
+      ["reports","Management Reporting",".reportv5-root","Refresh data"]
+    ]){
+      await page.goto(origin+"/app?view="+module,{waitUntil:"domcontentloaded"});
+      const root=page.locator(selector);
+      await root.getByRole("heading",{name:heading,exact:true}).waitFor({timeout:20000});
+      const control=root.getByRole("button",{name:button,exact:true});
+      await control.waitFor();
+      const size=await control.evaluate(el=>({height:el.getBoundingClientRect().height,font:Number.parseFloat(getComputedStyle(el).fontSize)}));
+      assert.ok(size.height>=(width<=700?43.5:37.5),"Accessible control height: "+module+" "+JSON.stringify(size));
+      assert.ok(size.font>=13,"Readable action font "+module);
+      assert.ok(await root.evaluate(el=>el.getBoundingClientRect().width<=innerWidth+2),"Module width "+module);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"No document overflow: "+module);
+      if(module==="settings"&&width<=700){
+        const font=await root.locator('input[type=password]').first().evaluate(el=>Number.parseFloat(getComputedStyle(el).fontSize));
+        assert.ok(font>=16,"Mobile input should not trigger iOS automatic zoom");
+      }
+      if(module==="imports"){
+        await root.getByRole("button",{name:"History & Rollback",exact:true}).click();
+        await root.getByRole("heading",{name:"Import history",exact:true}).waitFor();
+        await root.getByRole("button",{name:"Import Queue",exact:true}).click();
+      }
+      if(module==="reports"){
+        await root.getByRole("button",{name:"Saved Reports",exact:true}).click();
+        await root.getByRole("heading",{name:"Saved report snapshots",exact:true}).waitFor();
+        await root.getByRole("button",{name:"Report Builder",exact:true}).click();
+      }
+      await page.screenshot({path:"qa-artifacts/ui-v21-"+module+"-"+engine+"-"+width+".png"});
+      console.log("PASS UI 2.1 "+module+" "+engine+" "+width+"px");
+    }
     await context.close();
   } finally {await browser.close();}
 }
