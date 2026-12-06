@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
 import PostcodeLocationMap from "./PostcodeLocationMap";
+import ConcessionAreaRanking from "./ConcessionAreaRanking";
 import {formatNumber as num} from "./heatScale";
 import {getSupabaseBrowserClient} from "../../lib/supabase/client";
 import {buildDeliveryHeatmap,fetchDeliveryHeatmapEvents,heatmapWindows,HEATMAP_PERIODS} from "../../lib/analytics/deliveryHeatmap";
@@ -94,5 +95,6 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
         <p>Street points are approximate postcode references, not exact delivery addresses. Contains OS data © Crown copyright and database right 2026; Royal Mail and National Statistics copyright and database right 2026. <a href="/geo/codepoint/licence.txt" target="_blank" rel="noreferrer">Reference licence</a>.</p>
       </details>
     </section>}
+    {result&&<ConcessionAreaRanking key={JSON.stringify([organizationId,siteFilter,scopeKey,periodSelection,end,customStart])} result={result} site={site} canReviewConcessions={detailed}/>}
   </div>;
 }
