@@ -100,3 +100,10 @@ test("removing sample data only touches marked rows and runs on the server", () 
   assert.match(route, /auth\.getUser\(token\)/);
   assert.match(route, /created_by === user\.id/);
 });
+
+test("sample PSB is generated as defects rather than a success percentage",()=>{
+ const {files}=buildDemoFiles(NOW);
+ const scores=files.filter(f=>f.type==="application/json").flatMap(f=>JSON.parse(f.text).drivers.map(x=>x.PSB));
+ assert.ok(scores.every(x=>Number.isInteger(x)&&x>=0&&x<=2));
+ assert.ok(scores.includes(0)&&scores.some(x=>x>0));
+});
