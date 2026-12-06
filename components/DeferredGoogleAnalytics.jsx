@@ -19,7 +19,8 @@ function readConsent() {
 export default function DeferredGoogleAnalytics() {
   const enabled = Boolean(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
   const pathname=usePathname();
-  const isPublic=isPublicAnalyticsPath(pathname);
+  // Explicitly exclude personal driver links as well as all non-public routes.
+  const isPublic=typeof pathname === "string" && !pathname.startsWith("/d/") && isPublicAnalyticsPath(pathname);
   const [ready, setReady] = useState(false);
   const [openSettingsToken, setOpenSettingsToken] = useState(0);
 
