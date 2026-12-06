@@ -85,7 +85,7 @@ export default function ConcessionLocationImport({organizationId,siteFilter,allo
   finally{if(mounted.current)setSaving(false);}
  }
  return <details className="hm-card" aria-label="Concession postcode import" style={{marginTop:12}}>
-  <summary style={{fontWeight:700,cursor:"pointer"}}>Import concessions</summary>
+  <summary className="btn primary" style={{fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,minHeight:44,width:"100%",boxSizing:"border-box",listStyle:"none"}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg><span>Import concessions</span></summary>
   <p className="hm-note">Upload your Amazon concession report. We identify the report type automatically. Only confirmed shipment locations appear on the map.</p>
   {!canUpload?<p className="hm-note">Select one authorised station to import reports.</p>:<fieldset disabled={busy||saving} style={{display:"grid",gap:12,border:0,padding:0,minWidth:0}}>
    <label>Amazon concessions report (CSV/XLSX)<input type="file" accept=".csv,.xlsx" onChange={e=>chooseReport(e.target.files?.[0])}/></label>
