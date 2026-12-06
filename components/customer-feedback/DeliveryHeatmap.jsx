@@ -2,6 +2,7 @@
 import {useEffect,useMemo,useState} from "react";
 import PostcodeLocationMap from "./PostcodeLocationMap";
 import ConcessionAreaRanking from "./ConcessionAreaRanking";
+import {fetchWeeklyConcessionCoverage} from "../../lib/analytics/weeklyConcessionCoverage";
 import {formatNumber as num} from "./heatScale";
 import {getSupabaseBrowserClient} from "../../lib/supabase/client";
 import {buildDeliveryHeatmap,fetchDeliveryHeatmapEvents,heatmapWindows,HEATMAP_PERIODS} from "../../lib/analytics/deliveryHeatmap";
@@ -51,6 +52,19 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
       .finally(()=>clearTimeout(timeout));
     return()=>{active=false;clearTimeout(timeout);controller.abort();};
   },[organizationId,siteFilter,scopeKey,end,weeks,period,customStart,key,window,metric]);
+  const [coverage,setCoverage]=useState({key:"",loading:true,data:null,error:""});
+  useEffect(()=>{
+    if(!window||!organizationId)return;
+    let active=true;
+    const controller=new AbortController();
+    setCoverage({key,loading:true,data:null,error:""});
+    const timeout=setTimeout(()=>{if(active){active=false;controller.abort();setCoverage({key,loading:false,data:null,error:"Weekly reports took too long to load."});}},15000);
+    fetchWeeklyConcessionCoverage(getSupabaseBrowserClient(),{organizationId,site:siteFilter,allowedSites:scopeKey?scopeKey.split(","):[],start:window.start,end:window.end,includeSupplemental:detailed,signal:controller.signal})
+      .then(data=>{if(active)setCoverage({key,loading:false,data,error:""});})
+      .catch(error=>{if(active)setCoverage({key,loading:false,data:null,error:"Weekly report coverage is unavailable."});})
+      .finally(()=>clearTimeout(timeout));
+    return()=>{active=false;clearTimeout(timeout);controller.abort();};
+  },[key,window,organizationId,siteFilter,scopeKey,detailed]);
   const result=useMemo(()=>state.key===key&&!state.loading&&!state.error&&window?buildDeliveryHeatmap(state.rows,{organizationId,site:siteFilter,allowedSites:scopeKey?scopeKey.split(","):[],end,weeks,period,customStart,metric,includePostcodes:detailed}):null,[state,key,window,organizationId,siteFilter,scopeKey,end,weeks,period,customStart,metric,detailed]);
   const term=search.trim().toUpperCase().replace(/\s/g,"");
   const postcodes=useMemo(()=>(result?.postcodeUnits||[]).filter(p=>!term||p.postcode.replace(/\s/g,"").includes(term)),[result,term]);
@@ -81,10 +95,26 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
     {!window&&<p className="hm-inline-alert" role="alert">Select a valid date range.</p>}
     {loading&&<div className="hm-skeleton hm-skeleton-map" role="status">Loading concessions…</div>}
     {state.key===key&&state.error&&<section className="hm-card hm-error" role="alert"><b>We could not load concessions.</b><p>{state.error}</p><button className="btn primary" onClick={()=>setRetry(n=>n+1)}>Retry</button></section>}
+    {window&&<section className="hm-card" aria-label="Weekly concession report coverage" style={{marginBottom:12}}>
+      <div className="hm-card-head"><div><h2>All imported weekly concessions</h2><p>Dedicated concession reports · Complete report weeks within selected dates</p></div></div>
+      {(coverage.key!==key||coverage.loading)?<p role="status" className="hm-note">Loading weekly concession reports…</p>:coverage.error?<p role="alert" className="hm-note">{coverage.error}</p>:coverage.data&&<>
+        <div className="hm-insight-grid">
+          <div><span>Weekly reported DNR</span><strong data-testid="weekly-concession-total">{num(coverage.data.total)}</strong><small>{num(coverage.data.reportCount)} station-week reports</small></div>
+          <div><span>Individual DNR events</span><strong>{result?num(result.current):"—"}</strong><small>Detailed CDF source</small></div>
+          <div><span>Full postcode available</span><strong>{result&&detailed?num(result.unitMappedCurrent):"—"}</strong><small>Eligible for location lookup</small></div>
+        </div>
+        {coverage.data.sites.length>0&&<details><summary>Weekly totals by site</summary><div className="hm-ranking-list">{coverage.data.sites.map(row=><div className="hm-ranking-row hm-ranking-area" key={row.site}><b>{row.site}</b><div/><strong>{num(row.count)}</strong></div>)}</div></details>}
+        <p className="hm-note">Weekly totals are reported separately from individual events because the two sources may overlap. Driver-only reports have no destination postcode. Only verified postcode evidence can be placed on the map; do not infer a delivery location from a driver's station.</p>
+        {coverage.data.partialReports>0&&<p className="hm-note">{num(coverage.data.partialReports)} overlapping partial-week reports excluded; select complete Monday–Sunday weeks to include them.</p>}
+        {coverage.data.unverifiedReports>0&&<p className="hm-note">{num(coverage.data.unverifiedReports)} report groups have no verified year/week source and are excluded from this total.</p>}
+        {coverage.data.supplementalUnavailable&&<p className="hm-note">Supplemental DZM1 report is unavailable; weekly total may be incomplete.</p>}
+        {!coverage.data.reportCount&&<p className="hm-note">No verified complete-week reports for these dates and stations.</p>}
+      </>}
+    </section>}
     {result&&<section className="hm-card hm-map-card" aria-label="Concessions overview">
       <div className="hm-map-head">
-        <div><h2>{detailed?"Street-level concessions":"Concession totals"}</h2><p>Imported DNR concessions · {windowText}</p></div>
-        <div className="hm-total"><strong>{num(result.current)}</strong><span>Total concessions</span></div>
+        <div><h2>{detailed?"Street-level concessions":"Concession totals"}</h2><p>Detailed CDF DNR events · {windowText}</p></div>
+        <div className="hm-total"><strong>{num(result.current)}</strong><span>Individual DNR events</span></div>
       </div>
       {detailed?<PostcodeLocationMap key={key} units={postcodes} selected={selectedPostcode} onSelect={setSelectedPostcode} filtered={Boolean(term)} totalConcessions={result.current} />:
         <div className="hm-empty" role="status">Street-level postcode locations require concession review permission. You can still export authorised district totals.</div>}
