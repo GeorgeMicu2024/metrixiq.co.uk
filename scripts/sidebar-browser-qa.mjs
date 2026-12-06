@@ -18,6 +18,7 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
     const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",...(engine==="webkit-touch"?{isMobile:true,hasTouch:true,deviceScaleFactor:3}:{})});
     let fixtureRole="manager";
     let heatmapFixture=false;
+    let referenceFixture=false,referenceRequests=0;
     const financeRows=[];
     const permissions={view_dashboard:true,view_driver_data:true,view_scorecards:true,view_reports:true};
     await context.addInitScript(value=>{localStorage.setItem("sb-hsbxqiuvciwalxogqceb-auth-token",JSON.stringify(value));},session);
@@ -54,11 +55,14 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
         return route.fulfill({status:200,headers:{...headers,"access-control-expose-headers":"content-range","content-range":financeRows.length?"0-"+(financeRows.length-1)+"/"+financeRows.length:"*/0"},json:financeRows});
       }
       else if(heatmapFixture && path.endsWith("/feedback_events")) {
-        throw Error("Dedicated heatmap must never query CDF feedback events");
+        if(!referenceFixture)throw Error("Dedicated heatmap must never query CDF feedback events");
+        referenceRequests++;
+        const date=new Date().toISOString().slice(0,10);
+        body=[{id:"reference-only",organization_id:org.id,site:"DLS4",feedback_date:date,postal_code:"LS12 1AA",dnr_concession:true,tracking_id:"QA-REFERENCE-1"}];
       }
       else if(heatmapFixture && path.endsWith("/concession_records")) {
         const date=new Date().toISOString().slice(0,10);
-        body=["LS12 1AA","LS12 1AA","LS12 1AB","LS12 1AB"].map((postal_code,i)=>({id:"qa-event-"+i,organization_id:org.id,site:i===3?"DZM1":"DLS4",event_date:date,postal_code,concession_type:"DNR",concession_count:1,shipment_id:"QA-TRACK-"+i}));
+        body=(referenceFixture?[]:["LS12 1AA","LS12 1AA","LS12 1AB","LS12 1AB"]).map((postal_code,i)=>({id:"qa-event-"+i,organization_id:org.id,site:i===3?"DZM1":"DLS4",event_date:date,postal_code,concession_type:"DNR",concession_count:1,shipment_id:"QA-TRACK-"+i}));
         const site=url.searchParams.get("site");
         if(site?.startsWith("eq."))body=body.filter(row=>row.site===site.slice(3));
       }
@@ -302,6 +306,25 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
         console.log("PASS map pinch in/out "+(native?"Chromium native CDP multi-touch":"WebKit synthetic DOM touch events")+" "+await map.getAttribute("aria-label"));
       }
       await page.screenshot({path:"qa-artifacts/heatmap-"+engine+".png"});
+      referenceFixture=true;
+      referenceRequests=0;
+      await page.reload({waitUntil:"domcontentloaded"});
+      const referenceButton=page.getByRole("button",{name:"Show previous location map (CDF reference)",exact:true});
+      await referenceButton.waitFor({timeout:20000});
+      assert.equal(referenceRequests,0,"No CDF requests without opt-in");
+      const weekly=page.getByTestId("weekly-concession-total");
+      await weekly.waitFor();
+      const beforeReference=await weekly.textContent();
+      await referenceButton.click();
+      await page.locator("svg[data-map-zoom]").waitFor({timeout:20000});
+      assert.ok(referenceRequests>0,"Opt-in loads separate reference map");
+      assert.equal(await weekly.textContent(),beforeReference,"CDF reference must not change scorecard totals");
+      assert.match(await page.locator(".hm-map-head").textContent(),/CDF reference events/);
+      await page.getByRole("button",{name:"Return to scorecard-only locations",exact:true}).click();
+      await page.locator("svg[data-map-zoom]").waitFor({state:"detached"});
+      assert.equal(await weekly.textContent(),beforeReference);
+      console.log("PASS empty dedicated source and opt-in geographic reference without mixed totals "+engine);
+      referenceFixture=false;
       heatmapFixture=false;
       delete permissions.manage_incidents;
     }
