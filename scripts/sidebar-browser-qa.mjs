@@ -54,8 +54,11 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
         return route.fulfill({status:200,headers:{...headers,"access-control-expose-headers":"content-range","content-range":financeRows.length?"0-"+(financeRows.length-1)+"/"+financeRows.length:"*/0"},json:financeRows});
       }
       else if(heatmapFixture && path.endsWith("/feedback_events")) {
+        throw Error("Dedicated heatmap must never query CDF feedback events");
+      }
+      else if(heatmapFixture && path.endsWith("/concession_records")) {
         const date=new Date().toISOString().slice(0,10);
-        body=["LS12 1AA","LS12 1AA","LS12 1AB","LS12 1AB"].map((postal_code,i)=>({id:"qa-event-"+i,organization_id:org.id,site:i===3?"DZM1":"DLS4",feedback_date:date,postal_code,dnr_concession:true,tracking_id:"QA-TRACK-"+i}));
+        body=["LS12 1AA","LS12 1AA","LS12 1AB","LS12 1AB"].map((postal_code,i)=>({id:"qa-event-"+i,organization_id:org.id,site:i===3?"DZM1":"DLS4",event_date:date,postal_code,concession_type:"DNR",concession_count:1,shipment_id:"QA-TRACK-"+i}));
         const site=url.searchParams.get("site");
         if(site?.startsWith("eq."))body=body.filter(row=>row.site===site.slice(3));
       }
