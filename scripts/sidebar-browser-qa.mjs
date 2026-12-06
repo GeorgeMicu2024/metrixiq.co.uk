@@ -185,8 +185,9 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
       heatmapFixture=true;
       permissions.manage_incidents=true;
       await page.goto(origin+"/app?view=concession-heatmap",{waitUntil:"domcontentloaded"});
-      const station=page.getByLabel("Filter concessions by site",{exact:true});
       const globalStation=page.getByLabel("Filter workspace by site",{exact:true});
+      const station=globalStation;
+      assert.equal(await page.getByLabel("Filter concessions by site",{exact:true}).count(),0,"Only the global site selector should exist");
       await station.locator("option[value='DLS4']").waitFor({state:"attached",timeout:20000});
       const checkStation=async(site,count)=>{
         await station.selectOption(site);
@@ -313,13 +314,12 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
         console.log("PASS map pinch in/out "+(native?"Chromium native CDP multi-touch":"WebKit synthetic DOM touch events")+" "+await map.getAttribute("aria-label"));
       }
       await page.screenshot({path:"qa-artifacts/heatmap-"+engine+".png"});
-      await page.getByText("Match concession locations",{exact:true}).click();
+      await page.getByText("Import concessions",{exact:true}).click();
       const panel=page.locator('details[aria-label="Concession postcode import"]');
-      await panel.getByLabel("Company / DSP code").fill("DCSL");
       const date=new Date().toISOString().slice(0,10);
-      await panel.getByLabel("Delivery Concessions report (CSV/XLSX)",{exact:true}).setInputFiles({name:"concessions.csv",mimeType:"text/csv",buffer:Buffer.from("Tracking Number,Service Area,DSP,Concession Date,Concession Type,Postcode\nQA-IMPORT-1,DLS4,DCSL,"+date+",DNR,LS12 1AA\n")});
+      await panel.getByLabel("Amazon concessions report (CSV/XLSX)",{exact:true}).setInputFiles({name:"concessions.csv",mimeType:"text/csv",buffer:Buffer.from("Tracking Number,Service Area,DSP,Concession Date,Concession Type,Postcode\nQA-IMPORT-1,DLS4,DCSL,"+date+",DNR,LS12 1AA\n")});
       await panel.getByRole("button",{name:"Preview matched locations"}).click();
-      await panel.getByText("Matched postcodes",{exact:true}).waitFor();
+      await panel.getByText("Matched locations",{exact:true}).waitFor();
       await panel.getByLabel("I have checked that these matched records are authorised, confirmed DNR concessions from this station.").check();
       await panel.getByRole("button",{name:"Save verified locations"}).click();
       await page.waitForFunction(()=>document.querySelector(".hm-total strong")?.textContent==="4");

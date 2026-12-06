@@ -163,14 +163,14 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
       {points.length>0&&<>
         <div className="hm-area-summary" aria-label="Visible area totals">
           <div><strong data-testid="heatmap-visible-events">{formatNumber(viewport.events)}</strong><span>Concessions in view</span></div>
-          <div><strong>{formatNumber(viewport.locations)}</strong><span>Postcode locations</span></div>
+          <div><strong>{formatNumber(viewport.locations)}</strong><span>Postcode / sector locations</span></div>
           <div><strong>{formatNumber(mapped)}</strong><span>{filtered?"Matched & located":"Located concessions"}</span></div>
         </div>
         <div className="hm-density-toolbar" aria-label="Map display">
           <div className="hm-display-toggle" role="group" aria-label="Concession map mode">
             <button type="button" aria-pressed={mapMode==="heat"} onClick={()=>setMapMode("heat")}>Heatmap</button>
             <button type="button" aria-pressed={mapMode==="hotspots"} onClick={()=>setMapMode("hotspots")}>Hotspots</button>
-          </div><small>{mapMode==="heat"?"Colour intensity shows nearby recorded concession counts":"Numbered clusters show exact recorded counts"}</small>
+          </div><small>{mapMode==="heat"?"Colour intensity shows recorded concession concentration (sectors are approximate)":"Numbered clusters show recorded counts"}</small>
         </div>
         <div className="hm-map hm-street-map">
           <svg ref={svgRef} viewBox={"0 0 "+W+" "+H} role="group" aria-label="Postcode reference location plot" data-map-zoom={effectiveZoom} data-map-span={span} className="hm-map-svg">
@@ -186,7 +186,7 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
             {span<=3000&&(()=>{const labels=[],used=new Set(),cells=new Set();for(const [name,,coords] of visibleRoads){if(!name||used.has(name))continue;const [e,n]=coords[Math.floor(coords.length/2)],x=px(e),y=py(n);const cell=Math.floor(x/95)+":"+Math.floor(y/25);if(x<35||x>W-35||y<12||y>H-15||cells.has(cell))continue;cells.add(cell);used.add(name);labels.push(<text key={name} x={x} y={y} textAnchor="middle" fontSize="9.5" fontWeight="600" fill="#5f5848" stroke="#f3f0e8" strokeWidth="3" paintOrder="stroke" pointerEvents="none">{name}</text>);if(labels.length>=65)break;}return labels;})()}
             {viewport.groups.map(g=>{
               const p=g.points.length===1?g.points[0]:null;
-              const label=p?p.postcode+" postcode reference: "+g.count+" current events":g.count+" concessions across "+g.points.length+" postcode locations; zoom in";
+              const label=p?p.postcode+(p.precision==="sector"?" approximate sector centre: ":" postcode reference: ")+g.count+" current events":g.count+" concessions across "+g.points.length+" postcode locations; zoom in";
               const radius=(H===MOBILE_HEIGHT?17:12)+Math.min(10,Math.sqrt(g.count)*2.5);
               const color=g.count>=5?"#a8192d":g.count>=2?"#e35b36":"#bc7711";
               return <g key={g.key} role="button" tabIndex={0} aria-label={label} data-hotspot-count={g.count} onClick={()=>chooseGroup(g)} onMouseEnter={()=>setHover(p?.postcode||"")} onMouseLeave={()=>setHover("")} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();chooseGroup(g);}}} className="hm-hotspot">
@@ -205,7 +205,7 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
             <button type="button" aria-label="Reset postcode map" title="Fit all hotspots" onClick={reset}>⟲</button>
           </div>
           {tip&&<div className="hm-tip" style={{left:"min(max(8px,calc("+(px(tip.e)/W*100)+"% + 14px)),calc(100% - 190px))",top:"min(max(8px,calc("+(py(tip.n)/H*100)+"% - 20px)),calc(100% - 110px))"}}>
-            <b>{tip.postcode}</b>
+            <b>{tip.postcode}</b>{tip.precision==="sector"&&<div>Approximate sector centre</div>}
             <div>{tip.current} current · {tip.previous} previous</div>
             <span className={"hm-change "+changeTone(tip.change)}>{changeLabel(tip.change)}</span>
           </div>}
@@ -216,7 +216,7 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
           <span>Pinch or scroll to zoom · tap a numbered hotspot</span>
           <span role="status">{streetMode?(street.key!==tileKey||street.loading?"Loading streets…":street.missing.length?"Some street data unavailable":roadData.length?"OS Open Roads":"No street geometry here"):"Regional overview · zoom in for streets"}</span>
         </div>
-        <div className="hm-map-coverage">{formatNumber(mapped)} of {formatNumber(filtered?total:(totalConcessions??total))} concessions located{filtered?" in search results":" in selected period"}. Locations use postcode references, not exact properties.</div>
+        <div className="hm-map-coverage">{formatNumber(mapped)} of {formatNumber(filtered?total:(totalConcessions??total))} concessions located{filtered?" in search results":" in selected period"}. Locations use postcode references or approximate sector centres, not exact properties.</div>
       </>}
       {!points.length&&<div className="hm-empty">No supported postcode coordinates for this selection. Try another period or postcode.</div>}
     </>}

@@ -106,17 +106,17 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
     {detailed&&<ConcessionLocationImport key={key} organizationId={organizationId} siteFilter={siteFilter} allowedSites={allowedSites} onSaved={()=>setRetry(n=>n+1)} onPreview={rows=>{setPreview(rows?{key,rows}:null);setSearch("");setSelectedPostcode("");}}/>}
     {mapResult&&<section className="hm-card hm-map-card" aria-label="Concessions overview">
       <div className="hm-map-head">
-        <div><h2>{detailed?"Street-level concessions":"Concession totals"}</h2><p>{previewActive?"Unsaved import preview":"Dedicated concession reports"} · {windowText}</p></div>
+        <div><h2>{detailed?"Concessions by area":"Concession totals"}</h2><p>{previewActive?"Unsaved import preview":"Dedicated concession reports"} · {windowText}</p></div>
         <div className="hm-total"><strong>{num(mapResult.current)}</strong><span>Individual DNR events</span></div>
       </div>
-      {detailed&&mapResult.current===0&&<p className="hm-note" role="status">No verified concession locations saved for this period. Use Match concession locations to import the original Delivery Concessions report and optional Packages report.</p>}
+      {detailed&&mapResult.current===0&&<p className="hm-note" role="status">No verified concession locations saved for this period. Use Import concessions. Weekly driver totals cannot identify delivery locations; a shipment-level report is required.</p>}
       {detailed?<PostcodeLocationMap key={key+"|"+previewActive} units={postcodes} selected={selectedPostcode} onSelect={setSelectedPostcode} filtered={Boolean(term)} totalConcessions={mapResult.current} />:
-        <div className="hm-empty" role="status">Street-level postcode locations require concession review permission. You can still export authorised district totals.</div>}
+        <div className="hm-empty" role="status">Postcode and sector locations require concession review permission. You can still export authorised district totals.</div>}
       {detailed&&term&&<p className="hm-note">{num(selectedTotal)} concessions match this postcode search.</p>}
       <details className="hm-map-source"><summary>Data coverage &amp; sources</summary>
         <p>Identifiable duplicate shipments counted once; conflicting shipment groups excluded: {num(mapResult.conflictingShipments)}. Only authorised stations and the selected period are included.</p>
-        <p>{num(mapResult.unmappedCurrent)} events lack a valid district code. {detailed&&<>{num(mapResult.current-mapResult.unitMappedCurrent)} events lack a complete postcode. Additional coordinate lookups may be unresolved.</>} Weekly totals without location cannot be placed on a street. Counts are not failure rates or evidence of driver/customer fault.</p>
-        <p>Street points are approximate postcode references, not exact delivery addresses. Contains OS data © Crown copyright and database right 2026; Royal Mail and National Statistics copyright and database right 2026. <a href="/geo/codepoint/licence.txt" target="_blank" rel="noreferrer">Reference licence</a>.</p>
+        <p>{num(mapResult.unmappedCurrent)} events lack a valid district code. {detailed&&<>{num(mapResult.current-mapResult.unitMappedCurrent-(mapResult.sectorMappedCurrent||0))} events lack a full postcode or sector. Additional coordinate lookups may be unresolved.</>} Weekly totals without location cannot be mapped. Counts are not failure rates or evidence of driver/customer fault.</p>
+        <p>Locations are approximate postcode references or sector centres, never exact delivery addresses. Contains OS data © Crown copyright and database right 2026; Royal Mail and National Statistics copyright and database right 2026. <a href="/geo/codepoint/licence.txt" target="_blank" rel="noreferrer">Reference licence</a>.</p>
       </details>
     </section>}
     {window&&<section className="hm-card" aria-label="Weekly concession report coverage" style={{marginBottom:12}}>
@@ -125,7 +125,7 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
         <div className="hm-insight-grid">
           <div><span>Total reported concessions</span><strong data-testid="weekly-concession-total">{num(coverage.data.total)}</strong><small>{num(coverage.data.reportCount)} station-week reports</small></div>
           <div><span>Individual DNR events</span><strong>{result?num(result.current):"—"}</strong><small>Verified saved shipment locations</small></div>
-          <div><span>Full postcode available</span><strong>{result&&detailed?num(result.unitMappedCurrent):"—"}</strong><small>Eligible for location lookup</small></div>
+          <div><span>Location reference available</span><strong>{result&&detailed?num(result.unitMappedCurrent+(result.sectorMappedCurrent||0)):"—"}</strong><small>Postcode or approximate sector centre</small></div>
         </div>
         {coverage.data.sites.length>0&&<details><summary>Weekly totals by site</summary><div className="hm-ranking-list">{coverage.data.sites.map(row=><div className="hm-ranking-row hm-ranking-area" key={row.site}><b>{row.site}</b><div/><strong>{num(row.count)}</strong></div>)}</div></details>}
         <p className="hm-note">Weekly reports are the source of the total. Individual concession records are location evidence only and are never added to that total. Driver-only reports have no destination postcode.</p>

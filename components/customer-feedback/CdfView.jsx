@@ -72,12 +72,11 @@ export default function CdfView(props) {
   const activeTab=heatmapEntry?"heatmap":tab==="concessions"&&!props.canReviewConcessions?"feedback":tab;
   const inHeatmap=heatmapEntry;
   return <>
-    <nav aria-label={inHeatmap?"Concession sections":"Customer feedback sections"} style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12}}>
-      {!inHeatmap&&<button className={activeTab==="feedback"?"btn primary":"btn"} aria-pressed={activeTab==="feedback"} onClick={()=>setTab("feedback")}>CDF Feedback</button>}
+    {!inHeatmap&&<nav aria-label="Customer feedback sections" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12}}>
+      <button className={activeTab==="feedback"?"btn primary":"btn"} aria-pressed={activeTab==="feedback"} onClick={()=>setTab("feedback")}>CDF Feedback</button>
       <button className={activeTab==="heatmap"?"btn primary":"btn"} aria-pressed={activeTab==="heatmap"} onClick={()=>setTab("heatmap")}>Delivery Heatmap</button>
-      {!inHeatmap&&props.canReviewConcessions&&<button className={activeTab==="concessions"?"btn primary":"btn"} aria-pressed={activeTab==="concessions"} onClick={()=>setTab("concessions")}>Concession Intelligence</button>}
-    </nav>
-    {inHeatmap&&typeof props.onSiteFilterChange==="function"&&<div className="hm-page"><div className="hm-toolbar" style={{marginBottom:12}}><label className="hm-field"><span>Site</span><select aria-label="Filter concessions by site" value={props.siteFilter||"all"} onChange={e=>props.onSiteFilterChange(e.target.value)}><option value="all">All Sites</option>{(props.sites||[]).map(site=><option key={site} value={site}>{site}</option>)}</select></label></div></div>}
+      {props.canReviewConcessions&&<button className={activeTab==="concessions"?"btn primary":"btn"} aria-pressed={activeTab==="concessions"} onClick={()=>setTab("concessions")}>Concession Intelligence</button>}
+    </nav>}
     {activeTab==="heatmap"?<DeliveryHeatmap {...props}/>:activeTab==="concessions"?<ConcessionIntelligence key={JSON.stringify([props.organizationId,props.siteFilter,(props.allowedSites||[]).slice().sort()])} {...props}/>:<CdfFeedback {...props}/>}
   </>;
 }
