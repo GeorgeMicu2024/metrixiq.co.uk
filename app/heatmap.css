@@ -165,3 +165,34 @@
  .hm-single .hm-count-legend{left:8px;bottom:8px}
  .hm-single .hm-map-status{gap:5px}
 }
+
+/* Compact area intelligence: responsive, no second map or horizontal scroll. */
+.hm-area-ranking{margin-top:14px}
+.hm-insight-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.hm-insight-grid>div{display:flex;flex-direction:column;gap:4px;border:1px solid var(--hm-line);border-radius:12px;background:var(--hm-soft);padding:12px;min-width:0}
+.hm-insight-grid span{font-size:11px;font-weight:700;color:#53677a}
+.hm-insight-grid strong{font-size:23px;color:var(--hm-ink);letter-spacing:-.035em;overflow-wrap:anywhere}
+.hm-insight-grid small{font-size:11px;color:#53677a;line-height:1.4}
+.hm-ranking-tools{display:flex;gap:8px;flex-wrap:wrap}
+.hm-ranking-list{margin-top:10px}
+.hm-ranking-row{padding:12px 0;border-bottom:1px solid var(--hm-line);min-width:0}
+.hm-ranking-area{display:flex;gap:10px;align-items:center}
+.hm-ranking-index{min-width:24px;text-align:center;font-size:12px;font-weight:700;color:#53677a}
+.hm-ranking-area>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.hm-ranking-area b{font-size:15px;color:var(--hm-ink)}
+.hm-ranking-area small{font-size:11px;color:#53677a}
+.hm-ranking-area strong{font-size:21px;color:var(--hm-ink);font-variant-numeric:tabular-nums}
+.hm-ranking-bar{height:5px;margin:8px 0 6px 34px;background:#eef2f5;border-radius:8px;overflow:hidden}
+.hm-ranking-bar i{display:block;height:100%;border-radius:8px}
+.hm-ranking-trend{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-left:34px;font-size:11px;color:#53677a}
+.hm-ranking-trend b[data-trend="up"]{color:#b42318}
+.hm-ranking-trend b[data-trend="down"]{color:#087456}
+.hm-ranking-trend b[data-trend="new"]{color:#9a550a}
+.hm-ranking-more{margin-top:12px}
+@media(max-width:560px){
+ .hm-insight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hm-insight-grid>div:first-child{grid-column:1/-1}
+ .hm-insight-grid>div{padding:10px}
+ .hm-ranking-tools .hm-field{max-width:100%}
+ .hm-ranking-tools select{max-width:100%}
+}
