@@ -143,7 +143,7 @@
 .hm-area-summary>div+div{border-left:1px solid var(--hm-line)}
 .hm-area-summary strong{color:#13263a;font-size:24px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.1}
 .hm-area-summary>div:first-child strong{color:#9b2638}
-.hm-single .hm-map-svg{max-height:680px}
+.hm-single .hm-street-map{max-width:1088px;margin-inline:auto}
 .hm-single .hm-map-coverage{margin-top:8px;color:#627488;font-size:11px;line-height:1.4}
 .hm-count-legend{display:grid;gap:5px}
 .hm-count-key,.hm-count-key>span{display:flex;align-items:center;gap:6px}
