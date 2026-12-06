@@ -12,7 +12,7 @@ import {
   isDemoTrid,
 } from "../lib/demo/demoWorkspace.js";
 import { parseGenericMatrix } from "../lib/analyzer/spreadsheet.js";
-import { inferPeriod, inferSiteCode, normalizeSiteCode, riskFor } from "../lib/analyzer/core.js";
+import { inferPeriod, inferSiteCode, normalizeSiteCode, riskFor, numeric } from "../lib/analyzer/core.js";
 import { isValidTrid } from "../lib/identity.js";
 
 const NOW = new Date("2026-12-05T12:00:00Z");
@@ -99,4 +99,20 @@ test("removing sample data only touches marked rows and runs on the server", () 
   const route = fs.readFileSync(new URL("../app/api/demo-data/route.js", import.meta.url), "utf8");
   assert.match(route, /auth\.getUser\(token\)/);
   assert.match(route, /created_by === user\.id/);
+});
+
+
+test("all sample FICO scores and site averages respect the 850 ceiling", () => {
+  for (const now of [NOW, new Date("2027-01-06T12:00:00Z")]) {
+    const {weeks,files}=buildDemoFiles(now);
+    for(const file of files.filter(f=>f.type==="application/json")) {
+      for(const row of JSON.parse(file.text).drivers) assert.ok(row["FICO Score"]>=0 && row["FICO Score"]<=850);
+    }
+    for(const card of demoSiteScorecards(weeks)) assert.ok(card.metrics.mentor_score.value<=850);
+  }
+});
+
+
+test("FICO inputs reject invalid values without fabricating an imported score",()=>{
+  for(const key of ["mentor_score","fico","ementor"]){assert.equal(numeric(850,key),850);assert.equal(numeric(851,key),null);assert.equal(numeric(882,key),null);assert.equal(numeric(-1,key),null);}
 });
