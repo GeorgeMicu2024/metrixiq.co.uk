@@ -1,6 +1,8 @@
 "use client";
 
 import { lazy, Suspense, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { isPublicAnalyticsPath } from "../lib/analytics/publicAnalyticsScope";
 
 const GoogleAnalytics = lazy(() => import("./GoogleAnalytics"));
 const CONSENT_COOKIE = "metrixiq_analytics_consent";
@@ -16,13 +18,15 @@ function readConsent() {
 
 export default function DeferredGoogleAnalytics() {
   const enabled = Boolean(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
+  const pathname=usePathname();
+  // Explicitly exclude personal driver links as well as all non-public routes.
+  const isPublic=typeof pathname === "string" && !pathname.startsWith("/d/") && isPublicAnalyticsPath(pathname);
   const [ready, setReady] = useState(false);
   const [openSettingsToken, setOpenSettingsToken] = useState(0);
 
   useEffect(() => {
-    if (!enabled) return undefined;
-    // Personal driver scorecard links: no analytics and no cookie banner.
-    if (window.location.pathname.startsWith("/d/")) return undefined;
+    if (!enabled || !isPublic) return undefined;
+    // No analytics or cookie prompts in private workspaces, auth or driver links.
 
     const consent = readConsent();
     if (consent === "accepted") {
@@ -64,13 +68,13 @@ export default function DeferredGoogleAnalytics() {
       }
       if (timerId !== null) window.clearTimeout(timerId);
     };
-  }, [enabled]);
+  }, [enabled, isPublic]);
 
-  if (!enabled || !ready) return null;
+  if (!enabled || !ready || !isPublic) return null;
 
   return (
     <Suspense fallback={null}>
-      <GoogleAnalytics openSettingsToken={openSettingsToken} />
+      <GoogleAnalytics openSettingsToken={openSettingsToken} pathname={pathname} />
     </Suspense>
   );
 }
