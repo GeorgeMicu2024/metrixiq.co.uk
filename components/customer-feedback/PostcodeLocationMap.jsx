@@ -124,7 +124,13 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
     onZoom:previewMove,
     onEnd:commitPreview
   },points.length>0);
-  const visibleRoads=useMemo(()=>roadData.filter(([, ,coords])=>{let minE=Infinity,maxE=-Infinity,minN=Infinity,maxN=-Infinity;for(const [e,n] of coords){minE=Math.min(minE,e);maxE=Math.max(maxE,e);minN=Math.min(minN,n);maxN=Math.max(maxN,n);}return minE<=center.e+span/2&&maxE>=center.e-span/2&&minN<=center.n+vertical/2&&maxN>=center.n-vertical/2;}),[roadData,center.e,center.n,span,vertical]);
+  const indexedRoads=useMemo(()=>roadData.map(road=>{
+    let minE=Infinity,maxE=-Infinity,minN=Infinity,maxN=-Infinity;
+    for(const [e,n] of road[2]){minE=Math.min(minE,e);maxE=Math.max(maxE,e);minN=Math.min(minN,n);maxN=Math.max(maxN,n);}
+    return {road,minE,maxE,minN,maxN};
+  }),[roadData]);
+  // Retain a small margin of already loaded streets for drag previews.
+  const visibleRoads=useMemo(()=>indexedRoads.filter(r=>r.minE<=center.e+span*.7&&r.maxE>=center.e-span*.7&&r.minN<=center.n+vertical*.7&&r.maxN>=center.n-vertical*.7).map(r=>r.road),[indexedRoads,center.e,center.n,span,vertical]);
   const px=e=>W/2+(e-center.e)*W/span,py=n=>H/2-(n-center.n)*H/vertical;
   const projected=useMemo(()=>points.map(p=>({...p,x:W/2+(p.e-center.e)*W/span,y:H/2-(p.n-center.n)*H/vertical})),[points,center.e,center.n,span,vertical,H]);
   const field=useMemo(()=>concessionDensity(projected.map(p=>({x:p.x,y:p.y,count:p.current})),{width:W,height:H,rows:Math.round(128*H/W),bandwidth:densityBandwidth(span)}),[projected,H,span]);
