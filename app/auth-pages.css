@@ -278,3 +278,16 @@
 /* Home polish: readable station IDs and balanced two-panel viewport. */
 
 /* Home Site Performance: last six scorecard tier results per station. */
+/* Sign-in pages use the same blue as the website (Dec 2026). */
+.section-kicker{color:#2f6fe0}
+.section-kicker.light{color:#79c8ff}
+.auth-copy li span{background:#123a63;color:#8cc8ff}
+.auth-form input:focus{border-color:#6aa6ff;box-shadow:0 0 0 4px #e3eeff}
+.submit-btn{background:linear-gradient(135deg,#3478ff,#39c8f5);box-shadow:0 8px 22px rgba(52,120,255,.22)}
+.submit-btn:hover{background:linear-gradient(135deg,#2a68e6,#2fb4e0)}
+.auth-switch button,.auth-forgot{color:#2563eb}
+.auth-forgot{font-size:12px}
+.secure-auth-note{display:flex;gap:10px;align-items:flex-start;margin-top:18px;padding:12px;border:1px solid #e2e9ef;border-radius:12px;background:#f8fafb;color:#69788a;font-size:12px}
+.secure-auth-note>span{width:23px;height:23px;flex:0 0 23px;border-radius:50%;background:#e6efff;color:#2563eb;display:grid;place-items:center;font-weight:900}
+.secure-auth-note p{margin:0;line-height:1.5}
+.secure-auth-note b{color:#24384b}
