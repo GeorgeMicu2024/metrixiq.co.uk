@@ -69,11 +69,11 @@ function useLoad(loader, deps = []) {
 export default function CdfView(props) {
   const heatmapEntry=props.initialTab==="heatmap";
   const [tab,setTab]=useState(heatmapEntry?"heatmap":"feedback");
-  const activeTab=heatmapEntry&&tab==="feedback"?"heatmap":tab==="concessions"&&!props.canReviewConcessions?"heatmap":tab;
-  const inHeatmap=activeTab!=="feedback";
+  const activeTab=heatmapEntry&&tab==="feedback"?"heatmap":tab==="concessions"&&!props.canReviewConcessions?(heatmapEntry?"heatmap":"feedback"):tab;
+  const inHeatmap=heatmapEntry;
   return <>
     <nav aria-label={inHeatmap?"Concession sections":"Customer feedback sections"} style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12}}>
-      {!inHeatmap&&<button className="btn primary" aria-pressed={true} onClick={()=>setTab("feedback")}>CDF Feedback</button>}
+      {!inHeatmap&&<button className={activeTab==="feedback"?"btn primary":"btn"} aria-pressed={activeTab==="feedback"} onClick={()=>setTab("feedback")}>CDF Feedback</button>}
       <button className={activeTab==="heatmap"?"btn primary":"btn"} aria-pressed={activeTab==="heatmap"} onClick={()=>setTab("heatmap")}>Delivery Heatmap</button>
       {props.canReviewConcessions&&<button className={activeTab==="concessions"?"btn primary":"btn"} aria-pressed={activeTab==="concessions"} onClick={()=>setTab("concessions")}>Concession Intelligence</button>}
     </nav>
