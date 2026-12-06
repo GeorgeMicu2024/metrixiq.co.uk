@@ -27,6 +27,8 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
   const [retry,setRetry]=useState(0);
   const [selectedPostcode,setSelectedPostcode]=useState("");
   const detailed=Boolean(canReviewConcessions);
+  // Do not carry a postcode search or selected hotspot into a different station.
+  useEffect(()=>{setSearch("");setSelectedPostcode("");},[organizationId,siteFilter]);
   const [state,setState]=useState({key:"",loading:true,error:"",rows:[]});
   const scopeKey=allowedSites.slice().sort().join(",");
   const key=JSON.stringify([organizationId,siteFilter,scopeKey,end,weeks,period,customStart,metric,retry]);
@@ -40,11 +42,11 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
       if(!active)return;
       active=false;
       controller.abort();
-      setState({key,loading:false,error:"Feedback took too long. Retry or select a shorter period or one station.",rows:[]});
+      setState({key,loading:false,error:"Concessions took too long. Retry or select a shorter period or one station.",rows:[]});
     },15000);
     fetchDeliveryHeatmapEvents(getSupabaseBrowserClient(),{organizationId,site:siteFilter,allowedSites:scopeKey?scopeKey.split(","):[],end,weeks,period,customStart,metric,signal:controller.signal})
       .then(rows=>{if(active)setState({key,loading:false,error:"",rows});})
-      .catch(error=>{if(active)setState({key,loading:false,error:error?.message||"Feedback could not be loaded.",rows:[]});})
+      .catch(error=>{if(active)setState({key,loading:false,error:error?.message||"Concessions could not be loaded.",rows:[]});})
       .finally(()=>clearTimeout(timeout));
     return()=>{active=false;clearTimeout(timeout);controller.abort();};
   },[organizationId,siteFilter,scopeKey,end,weeks,period,customStart,key,window,metric]);
