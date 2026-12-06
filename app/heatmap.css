@@ -196,3 +196,11 @@
  .hm-ranking-tools .hm-field{max-width:100%}
  .hm-ranking-tools select{max-width:100%}
 }
+
+.hm-display-toggle{display:inline-flex;align-items:center;padding:3px;border:1px solid var(--hm-line);border-radius:10px;background:#f4f7f9;gap:3px}
+.hm-display-toggle button{min-height:36px;border:0;padding:7px 14px;border-radius:7px;background:transparent;color:#526477;font-weight:650;font-size:13px;cursor:pointer;touch-action:manipulation}
+.hm-display-toggle button[aria-pressed=true]{background:#fff;color:#087f75;box-shadow:0 1px 4px #0b1f3317}
+.hm-display-toggle button:focus-visible{outline:2px solid #087f75;outline-offset:2px}
+.hm-density-ramp{height:8px;min-width:126px;border-radius:5px;background:linear-gradient(90deg,#ffe79a,#ffba66,#f86d3b,#e03124,#9b0a18)}
+.hm-density-labels{display:flex;justify-content:space-between;font-size:10px;color:#334155}
+.hm-street-map .hm-hotspot text{font-variant-numeric:tabular-nums}
