@@ -1251,45 +1251,79 @@ export default function WavePlanView({site="DLS2",drivers=[]}){
      showNotice("Could not create the DZM1 WhatsApp HD images. Please try again.");
    }
  };
+ // Render a fixed-width copy so mobile preview scaling cannot crop the PNG.
+ const renderDispatchPng=async(source,selectedWave=null)=>{
+   const {toCanvas}=await import("html-to-image");
+   const width=920,siteCode=norm(site);
+   const copy=source.cloneNode(true);
+   if(selectedWave!==null){
+     Array.from(copy.querySelectorAll("section.dls4-dispatch")).forEach((wave,i)=>{if(i!==selectedWave)wave.remove()});
+   }
+   const props={width:width+"px","min-width":width+"px","max-width":width+"px",height:"auto","max-height":"none",margin:"0",transform:"none",overflow:"visible",position:"absolute",left:"-10000px",top:"0"};
+   Object.entries(props).forEach(([key,value])=>copy.style.setProperty(key,value,"important"));
+   source.parentElement.appendChild(copy);
+   try{
+     const height=Math.ceil(Math.max(copy.scrollHeight,copy.offsetHeight))+(siteCode==="DDD2"?36:0);
+     if(height<=0)throw new Error("Wave Plan has no measurable height");
+     const ios=/iPad|iPhone|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+     const cap=ios?4000000:12000000;
+     const limit=Math.min(3,Math.sqrt(cap/(width*height)),4096/Math.max(width,height));
+     const ratios=[...new Set([Math.min(3,limit),Math.min(2,limit),Math.min(1,limit)].map(v=>Math.max(0.1,Math.floor(v*100)/100)))];
+     let lastError;
+     const backgroundColor=["DLS4","DDD2"].includes(siteCode)?"#ffffff":"#05070a";
+     for(const pixelRatio of ratios){
+       for(const skipFonts of [false,true]){
+         let canvas;
+         try{
+           canvas=await toCanvas(copy,{pixelRatio,cacheBust:false,skipFonts,backgroundColor,width,height,style:{width:width+"px",minWidth:width+"px",maxWidth:width+"px",margin:"0",transform:"none",overflow:"visible",position:"static",left:"auto",top:"auto"}});
+           if(!canvas.width||!canvas.height)throw new Error("Empty export canvas");
+           const ctx=canvas.getContext("2d");
+           if(!ctx)throw new Error("Export canvas unavailable");
+           const first=ctx.getImageData(0,0,1,1).data;
+           let painted=false;
+           for(let y=1;y<=12&&!painted;y++)for(let x=1;x<=8&&!painted;x++){
+             const p=ctx.getImageData(Math.floor(canvas.width*x/9),Math.floor(canvas.height*y/13),1,1).data;
+             painted=p[3]>0&&(p[0]!==first[0]||p[1]!==first[1]||p[2]!==first[2]||p[3]!==first[3]);
+           }
+           if(!painted)throw new Error("Blank Wave Plan image");
+           const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value&&value.size?resolve(value):reject(new Error("PNG encoding failed")),"image/png"));
+           return blob;
+         }catch(error){lastError=error;console.warn("Wave Plan render retry",pixelRatio,skipFonts,error)}
+         finally{if(canvas){canvas.width=0;canvas.height=0}}
+       }
+     }
+     throw lastError||new Error("Wave Plan render failed");
+   }finally{copy.remove()}
+ };
+ const downloadDispatchPng=(blob,name)=>{
+   const url=URL.createObjectURL(blob),link=document.createElement("a");
+   link.href=url;link.download=name;document.body.appendChild(link);
+   try{link.click()}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+ };
  const exportDls4Wave=async(index)=>{
    if(norm(site)!=="DLS4"||!generated||!sheetRef.current)return;
    const sheet=sheetRef.current;
-   const waves=Array.from(sheet.querySelectorAll("section.dls4-dispatch"));
-   const wave=waves[index];
-   if(!wave){showNotice("Wave "+(index+1)+" is not available. Check hidden waves and regenerate the plan.");return}
-   const header=Array.from(sheet.children).find(child=>child.tagName==="HEADER");
-   const footer=Array.from(sheet.children).find(child=>child.tagName==="FOOTER");
-   if(!header){showNotice("DCSL header is missing. Please regenerate the plan.");return}
-   const exportSheet=document.createElement("div");
-   exportSheet.className=sheet.className;
-   exportSheet.style.cssText="width:920px;min-width:920px;max-width:920px;margin:0;transform:none;overflow:visible;position:absolute;left:-10000px;top:0;background:#ffffff";
-   exportSheet.appendChild(header.cloneNode(true));
-   exportSheet.appendChild(wave.cloneNode(true));
-   if(footer)exportSheet.appendChild(footer.cloneNode(true));
-   sheet.parentElement.appendChild(exportSheet);
+   if(!sheet.querySelectorAll("section.dls4-dispatch")[index]){showNotice("Wave "+(index+1)+" is not available. Check hidden waves and regenerate the plan.");return}
    try{
-     const {toPng}=await import("html-to-image");
-     const width=920;
-     const dataUrl=await toPng(exportSheet,{pixelRatio:3,cacheBust:true,backgroundColor:"#ffffff",width,height:exportSheet.scrollHeight,style:{width:width+"px",minWidth:width+"px",maxWidth:width+"px",margin:"0",transform:"none",overflow:"visible",position:"static",left:"auto",top:"auto"}});
-     const link=document.createElement("a");
-     link.href=dataUrl;
-     link.download="DLS4-Wave-"+(index+1)+"-"+new Date().toISOString().slice(0,10)+".png";
-     document.body.appendChild(link);link.click();link.remove();
+     const blob=await renderDispatchPng(sheet,index);
+     downloadDispatchPng(blob,"DLS4-Wave-"+(index+1)+"-"+new Date().toISOString().slice(0,10)+".png");
    }catch(error){console.error("DLS4 wave image export failed",error);showNotice("Could not save Wave "+(index+1)+" image. Please try again.")}
-   finally{exportSheet.remove()}
  };
  const exportPng=async(share=false)=>{
    if(!sheetRef.current)return;
    try{
-     const {toPng}=await import("html-to-image");
-     const node=sheetRef.current;
-     const exportWidth=920;
-     const exportHeight=node.scrollHeight+(norm(site)==="DDD2"?36:0);
-     const dataUrl=await toPng(node,{pixelRatio:3,cacheBust:true,backgroundColor:norm(site)==="DDD2"?"#ffffff":"#05070a",width:exportWidth,height:exportHeight,style:{width:exportWidth+"px",maxWidth:"none",minWidth:exportWidth+"px",margin:"0",transform:"none",overflow:"visible"}});
-     const blob=await (await fetch(dataUrl)).blob();
-     const file=new File([blob],`DCSL-Wave-Plan-${new Date().toISOString().slice(0,10)}.png`,{type:"image/png"});
-     if(share&&navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:"DCSL Wave Plan",text:`${site} Wave Plan`});return}
-     const a=document.createElement("a");a.href=dataUrl;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
+     const blob=await renderDispatchPng(sheetRef.current);
+     const name="DCSL-Wave-Plan-"+new Date().toISOString().slice(0,10)+".png";
+     if(share&&navigator.share&&typeof File==="function"){
+       try{
+         const file=new File([blob],name,{type:"image/png"});
+         if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:"DCSL Wave Plan",text:site+" Wave Plan"});return}
+       }catch(error){
+         if(error?.name==="AbortError")return;
+         console.warn("Wave Plan native share unavailable; downloading PNG",error);
+       }
+     }
+     downloadDispatchPng(blob,name);
    }catch(e){console.error("Wave Plan image export failed",e);showNotice("Could not create the Wave Plan image. Please try again.")}
  };
  return <div className="waveplan-root daily-dispatch">
