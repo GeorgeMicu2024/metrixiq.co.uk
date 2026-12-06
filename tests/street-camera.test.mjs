@@ -30,3 +30,14 @@ test("successive gesture frames accumulate without depending on React state",()=
  assert.equal(out.zoom,1);
  near(out.e,camera.e);near(out.n,camera.n);
 });
+
+test("regional zoom-out permits multiple steps below the initial fit without losing the center",()=>{
+ const options={...config,minZoom:.004};
+ let camera=start;
+ for(let i=0;i<4;i++)camera=moveStreetCamera(camera,{...options,factor:.5,x:320,y:300});
+ assert.equal(camera.zoom,.0625);
+ near(camera.e,start.e);near(camera.n,start.n);
+ const out=moveStreetCamera(camera,{...options,factor:.0001,x:320,y:300});
+ assert.equal(out.zoom,.004);
+ near(out.e,start.e);near(out.n,start.n);
+});
