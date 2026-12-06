@@ -2,6 +2,7 @@
 import {useEffect,useMemo,useState} from "react";
 import PostcodeLocationMap from "./PostcodeLocationMap";
 import ConcessionLocationImport from "./ConcessionLocationImport";
+import RepeatedDeliveryLocations from "./RepeatedDeliveryLocations";
 import {normalizeDedicatedConcessions} from "../../lib/analytics/dedicatedConcessionEvents";
 import ConcessionAreaRanking from "./ConcessionAreaRanking";
 import {fetchWeeklyConcessionCoverage} from "../../lib/analytics/weeklyConcessionCoverage";
@@ -120,6 +121,7 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
         <p>Locations are approximate postcode references or sector centres, never exact delivery addresses. Contains OS data © Crown copyright and database right 2026; Royal Mail and National Statistics copyright and database right 2026. <a href="/geo/codepoint/licence.txt" target="_blank" rel="noreferrer">Reference licence</a>.</p>
       </details>
     </section>}
+    {detailed&&window&&state.key===key&&!state.loading&&!state.error&&<RepeatedDeliveryLocations key={key} events={state.rows} organizationId={organizationId} site={siteFilter} window={window} selectedPostcode={selectedPostcode}/>}
     {window&&<section className="hm-card" aria-label="Weekly concession report coverage" style={{marginBottom:12}}>
       <div className="hm-card-head"><div><h2>Scorecard concessions</h2><p>Dedicated concession reports · Complete report weeks within selected dates</p></div></div>
       {(coverage.key!==key||coverage.loading)?<p role="status" className="hm-note">Loading weekly concession reports…</p>:coverage.error?<p role="alert" className="hm-note">{coverage.error}</p>:coverage.data&&<>
