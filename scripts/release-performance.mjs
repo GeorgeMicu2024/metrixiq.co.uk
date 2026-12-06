@@ -26,7 +26,11 @@ try{
         await page.addInitScript(()=>{
           window.__qaLcp=0;
           new PerformanceObserver(list=>{
-            for(const e of list.getEntries())window.__qaLcp=e.startTime;
+            for(const e of list.getEntries()){
+              window.__qaLcp=e.startTime;
+              const el=e.element;
+              window.__qaLcpDetail={tag:el?.tagName||null,className:typeof el?.className==="string"?el.className.slice(0,200):null,resource:e.url||null,size:e.size,renderTime:e.renderTime,loadTime:e.loadTime};
+            }
           }).observe({type:"largest-contentful-paint",buffered:true});
         });
         await page.goto(origin+"/",{waitUntil:"networkidle",timeout:60000});
@@ -34,6 +38,12 @@ try{
         await page.waitForFunction(()=>window.__qaLcp>0,{timeout:15000});
         await page.waitForTimeout(1200);
         const lcp=await page.evaluate(()=>window.__qaLcp);
+        const lcpDetail=await page.evaluate(()=>{
+          const detail=window.__qaLcpDetail||{};
+          const entry=detail.resource?performance.getEntriesByName(detail.resource,"resource").at(-1):null;
+          const navigation=performance.getEntriesByType("navigation")[0];
+          return {...detail,resourceTiming:entry?{startTime:entry.startTime,responseStart:entry.responseStart,responseEnd:entry.responseEnd,transferSize:entry.transferSize,decodedBodySize:entry.decodedBodySize}:null,documentTTFB:navigation?.responseStart??null,images:[...document.querySelectorAll(".mk-hero img")].map(img=>({source:img.currentSrc||img.src,complete:img.complete,naturalWidth:img.naturalWidth,loading:img.loading}))};
+        });
         const resources=await page.evaluate(()=>performance.getEntriesByType("resource").filter(e=>e.initiatorType==="link"||e.name.includes(".css")).map(e=>({url:e.name,encoded:e.encodedBodySize,decoded:e.decodedBodySize,transfer:e.transferSize})));
         let cssDecoded=0,cssGzipEstimate=0,cssEncoded=0,cssTransfer=0;
         for(const [url,response] of responses){
@@ -43,7 +53,7 @@ try{
           cssEncoded+=timing?.encoded||0;cssTransfer+=timing?.transfer||0;
         }
         assert.ok(responses.size>0&&cssDecoded>0&&Number.isFinite(lcp)&&lcp>0,"Required CSS/LCP measurement missing");
-        const result={trial:trial+1,lcpMs:Math.round(lcp),cssFiles:responses.size,cssDecoded,cssGzipEstimate,cssEncoded,cssTransfer};
+        const result={trial:trial+1,lcpMs:Math.round(lcp),cssFiles:responses.size,cssDecoded,cssGzipEstimate,cssEncoded,cssTransfer,lcpDetail};
         samples[label].push(result);
         console.log(label+" "+JSON.stringify(result));
       }finally{await context.close();}
