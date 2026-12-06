@@ -107,3 +107,21 @@
 .hm-exporting [data-export-exclude="true"],.hm-exporting .hm-rank-more{display:none!important}
 
 .hm-density-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0 0 10px}.hm-density-toolbar small{font-size:12px;color:var(--hm-muted)}
+
+/* Touch ownership is restricted to the map, not the surrounding dashboard. */
+.hm-map{touch-action:none;overscroll-behavior:contain}
+.hm-map-svg,.hm-map-svg *{touch-action:none;-webkit-touch-callout:none}
+.hm-map-controls{z-index:3;touch-action:manipulation}
+.hm-map-controls button{width:44px;height:44px;touch-action:manipulation}
+.hm-zoom-label{display:grid;place-items:center;min-height:24px;background:#f4f7f9;border-bottom:1px solid var(--hm-line);font-size:11px;color:var(--hm-ink);font-weight:750}
+.hm-street-map .hm-map-svg{aspect-ratio:640/400}
+.hm-density-canvas{display:block;width:100%;height:100%;pointer-events:none}
+@media(max-width:720px){
+ .hm-page .hm-card{padding:12px}
+ .hm-street-map{margin-inline:-4px}
+ .hm-street-map .hm-map-svg{aspect-ratio:640/600}
+ .hm-map-controls{right:8px;top:8px}
+ .hm-density-toolbar{gap:8px}
+ .hm-density-toolbar small{flex-basis:100%}
+ .hm-map-status{font-size:11px}
+}
