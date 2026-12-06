@@ -1,5 +1,5 @@
 "use client";
-import {useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {parseDedicatedDnrReport,parsePackagePostcodeEvidence,matchConcessionPostcodes} from "../../lib/analytics/concessionPostcodeMatching";
 
 async function readRows(file){
@@ -16,6 +16,8 @@ export default function ConcessionLocationImport({organizationId,siteFilter,allo
  const [dnrFile,setDnrFile]=useState(null),[packageFile,setPackageFile]=useState(null);
  const [verifiedStation,setVerifiedStation]=useState(false),[verifiedDnrOnly,setVerifiedDnrOnly]=useState(false);
  const [busy,setBusy]=useState(false),[result,setResult]=useState(null),[error,setError]=useState("");
+ const mounted=useRef(true);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
  const validSite=/^[A-Z]{3}\d{1,2}$/.test(siteFilter||"")&&(!allowedSites.length||allowedSites.includes(siteFilter));
  const clear=()=>{setResult(null);setError("");onPreview?.(null);};
  async function preview(){
@@ -26,10 +28,11 @@ export default function ConcessionLocationImport({organizationId,siteFilter,allo
    const c=parseDedicatedDnrReport(await readRows(dnrFile),{...scope,verifiedDnrOnly});
    const p=packageFile?parsePackagePostcodeEvidence(await readRows(packageFile),{...scope,verifiedStation}):{rows:[],invalid:0,duplicates:0,conflicts:0};
    const joined=matchConcessionPostcodes(c.rows,p.rows,scope);
+   if(!mounted.current)return;
    setResult({matched:joined.matched,unmatched:joined.unmatched,conflicting:joined.conflicting+c.conflicts+p.conflicts,excluded:c.excluded,invalid:c.invalid+p.invalid,duplicates:c.duplicates+p.duplicates,rows:joined.rows.length});
    onPreview?.(joined.rows);
-  }catch(e){setError(e?.message||"Could not match the reports.");}
-  finally{setBusy(false);}
+  }catch(e){if(mounted.current)setError(e?.message||"Could not match the reports.");}
+  finally{if(mounted.current)setBusy(false);}
  }
  return <details className="hm-card" aria-label="Concession postcode import" style={{marginTop:12}}>
   <summary style={{fontWeight:700,cursor:"pointer"}}>Match concession locations</summary>
