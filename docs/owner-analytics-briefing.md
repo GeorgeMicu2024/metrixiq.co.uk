@@ -9,3 +9,7 @@ Preview QA: check owner (popup once per login, close, reopen, sign out/in), regu
 ## Public marketing scope
 
 The client allowlists marketing paths on the production hostname, requires analytics cookie consent, sends explicit page views with sanitized URLs and excludes private/auth/driver routes. Reports also filter to the same public paths. Before production activation, turn off GA4 Enhanced measurement on the web stream to avoid automatic history/form/outbound event collection outside the explicit instrumentation. Test public-to-private and back navigation plus consent rejection and revocation with network inspection. Existing analytics may be enabled on the previous production build; do not accept analytics cookies in private areas until the scoped build is released.
+
+## Expanded owner briefing
+
+Lifetime GA4 totals are queried directly from 2026-12-06 (tracking setup date), never summed across daily unique-user counts. The five date windows fit in a single core batch. Realtime counts are property-wide and labelled separately; public page and channel summaries for the last 30 days are optional independent reports. Missing/thresholded reports remain unavailable. Registration/visitor ratio is descriptive and is not attributed conversion. No credentials or private paths are added to the browser response. Refresh runs through the existing owner-only API.
