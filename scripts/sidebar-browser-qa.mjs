@@ -193,15 +193,19 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
         const cdp=native?await context.newCDPSession(page):null;
         if(cdp)await cdp.send("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:2});
         const gesture=async(from,to)=>{
+          const committed=await map.getAttribute("data-map-zoom");
+          const frame=map.getByTestId("street-camera-frame");
           if(cdp){
             const send=(type,gap)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x:x-gap,y,id:1},{x:x+gap,y,id:2}]});
             await send("touchStart",from);
             for(let i=1;i<=4;i++){await send("touchMove",from+(to-from)*i/4);await page.waitForTimeout(35);}
+            assert.ok(await frame.getAttribute("transform"),"Camera must preview during the gesture");
+            assert.equal(await map.getAttribute("data-map-zoom"),committed,"No expensive camera commit before touch end");
             await send("touchEnd",0);
           }else{
             // WebKit Playwright does not support native multi-touch injection.
             // Dispatch DOM touch lists against the real mounted SVG.
-            await map.evaluate(async(el,{x,y,from,to})=>{
+            await map.evaluate(async(el,{x,y,from,to,committed})=>{
               const emit=(type,gap)=>{
                 const event=new Event(type,{bubbles:true,cancelable:true});
                 const touches=type==="touchend"?[]:[{identifier:1,clientX:x-gap,clientY:y,target:el},{identifier:2,clientX:x+gap,clientY:y,target:el}];
@@ -211,8 +215,10 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
               };
               emit("touchstart",from);
               for(let i=1;i<=4;i++){emit("touchmove",from+(to-from)*i/4);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));}
+              if(!el.querySelector('[data-testid="street-camera-frame"]').getAttribute("transform"))throw Error("Missing live camera preview");
+              if(el.dataset.mapZoom!==committed)throw Error("Camera committed before touch end");
               emit("touchend",0);
-            },{x,y,from,to});
+            },{x,y,from,to,committed});
           }
         };
         await gesture(25,65);
@@ -224,6 +230,32 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
         await gesture(65,25);
         await page.waitForFunction(({label,zoomed})=>Number(document.querySelector('svg[aria-label="'+label+'"]').dataset.mapZoom)<zoomed*.8,{label:await map.getAttribute("aria-label"),zoomed});
         assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-scrollBefore)<=2,"Map pinch must not scroll the document");
+        await page.waitForFunction(()=>!document.querySelector('svg[aria-label="Postcode reference location plot"]').hasAttribute("data-camera-moving"));
+        const beforePan=await map.getAttribute("data-map-zoom");
+        if(cdp){
+          await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y,id:1}]});
+          for(let i=1;i<=6;i++){await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x+10*i,y,id:1}]});await page.waitForTimeout(25);}
+          assert.ok(await map.getByTestId("street-camera-frame").getAttribute("transform"),"Pan preview must move before release");
+          await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+        }else{
+          await map.evaluate(async(el,{x,y})=>{
+            const emit=(type,dx)=>{
+              const event=new Event(type,{bubbles:true,cancelable:true});
+              Object.defineProperty(event,"touches",{value:type==="touchend"?[]:[{identifier:1,clientX:x+dx,clientY:y,target:el}]});
+              el.dispatchEvent(event);
+            };
+            emit("touchstart",0);
+            for(let i=1;i<=6;i++){emit("touchmove",10*i);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));}
+            if(!el.querySelector('[data-testid="street-camera-frame"]').getAttribute("transform"))throw Error("Missing pan preview");
+            emit("touchend",0);
+          },{x,y});
+        }
+        await page.waitForFunction(()=>!document.querySelector('svg[aria-label="Postcode reference location plot"]').hasAttribute("data-camera-moving"));
+        assert.equal(await map.getAttribute("data-map-zoom"),beforePan,"Pan must preserve zoom");
+        assert.equal(await map.getByTestId("street-camera-frame").getAttribute("transform"),null,"Preview clears after camera commit");
+        const panCount=Number(await page.getByTestId("heatmap-visible-events").textContent());
+        assert.equal(await map.locator("[data-hotspot-count]").evaluateAll(els=>els.reduce((n,el)=>n+Number(el.dataset.hotspotCount),0)),panCount);
+        console.log("PASS cached camera preview, deferred commit and pan count reconciliation "+engine);
         if(cdp){await cdp.send("Emulation.setTouchEmulationEnabled",{enabled:false});await cdp.detach();}
         console.log("PASS map pinch in/out "+(native?"Chromium native CDP multi-touch":"WebKit synthetic DOM touch events")+" "+await map.getAttribute("aria-label"));
       }

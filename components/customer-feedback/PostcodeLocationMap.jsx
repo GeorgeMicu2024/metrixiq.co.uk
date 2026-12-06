@@ -1,10 +1,11 @@
 "use client";
-import {useEffect,useMemo,useRef,useState} from "react";
+import {useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
 import {streetTileKeys,loadStreetTiles} from "../../lib/analytics/streetReference";
 import {loadPostcodeReferences} from "../../lib/analytics/postcodeReference";
 import {formatNumber,changeLabel,changeTone} from "./heatScale";
 import {viewportHotspots} from "../../lib/analytics/viewportHotspots";
 import {useMapGestures} from "./mapGestures";
+import {moveStreetCamera,streetCameraTransform} from "../../lib/analytics/streetCamera";
 import {concessionDensity,densityBandwidth} from "../../lib/analytics/concessionDensity";
 import ConcessionDensityLayer from "./ConcessionDensityLayer";
 const W=640;
@@ -50,9 +51,11 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
   const [hover,setHover]=useState("");
   const selected=controlled??ownSelected;
   const [street,setStreet]=useState({key:"",roads:[],missing:[],loading:false});
-  const svgRef=useRef(null);
+  const svgRef=useRef(null),frameRef=useRef(null);
+  const renderedCamera=useRef(null),pendingCamera=useRef(null),committingCamera=useRef(null);
   useEffect(()=>{
     const controller=new AbortController();let active=true;
+    pendingCamera.current=null;committingCamera.current=null;
     setFocus(null);setOwnSelected("");setZoom(null);
     setState({key:requested,refs:{},loading:true,error:""});
     const timer=setTimeout(()=>{if(active){active=false;controller.abort();setState({key:requested,refs:{},loading:false,error:"Reference lookup timed out. Retry."});}},12000);
@@ -83,19 +86,51 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
   const roadData=street.roads;
   const streetMode=tileKey!=="[]";
   const clampCenter=(e,n)=>({e:Math.max(0,Math.min(700000,e)),n:Math.max(0,Math.min(1300000,n))});
-  useMapGestures(svgRef,{
-    onPan:(dx,dy,rect)=>setFocus(clampCenter(center.e-dx/rect.width*span,center.n+dy/rect.height*vertical)),
-    onZoom:(factor,mx,my,rect,dx=0,dy=0)=>{
-      const fx=mx/rect.width,fy=my/rect.height;
-      const next=Math.max(1,Math.min(maxZoom,effectiveZoom*factor));
-      if(next===effectiveZoom&&!dx&&!dy)return;
-      const ratio=effectiveZoom/next;
-      const ce=center.e+(fx-.5)*span,cn=center.n-(fy-.5)*vertical;
-      setFocus(clampCenter(ce+(center.e-ce)*ratio-dx/rect.width*span*ratio,cn+(center.n-cn)*ratio+dy/rect.height*vertical*ratio));
-      setZoom(next);
+  // Preview the entire existing scene with one transform. Expensive roads,
+  // labels, density and hotspot reconciliation run once after the gesture.
+  const applyPreview=next=>{
+    const frame=frameRef.current,from=renderedCamera.current;
+    if(!frame||!from)return;
+    const t=streetCameraTransform(from,next,{width:W,height:H,baseSpan:base.span});
+    frame.setAttribute("transform","translate("+t.x+" "+t.y+") scale("+t.k+")");
+    if(svgRef.current)svgRef.current.dataset.cameraMoving="true";
+  };
+  useLayoutEffect(()=>{
+    renderedCamera.current={e:center.e,n:center.n,zoom:effectiveZoom};
+    if(committingCamera.current&&center.e===committingCamera.current.e&&center.n===committingCamera.current.n&&effectiveZoom===committingCamera.current.zoom)committingCamera.current=null;
+    const preview=pendingCamera.current||committingCamera.current;
+    if(preview)applyPreview(preview);
+    else{
+      frameRef.current?.removeAttribute("transform");
+      if(svgRef.current)delete svgRef.current.dataset.cameraMoving;
     }
+  });
+  const previewMove=(factor,x,y,rect,dx=0,dy=0)=>{
+    const camera=pendingCamera.current||committingCamera.current||renderedCamera.current;
+    if(!camera||!rect.width||!rect.height)return;
+    const next=moveStreetCamera(camera,{factor,x:x/rect.width*W,y:y/rect.height*H,dx:dx/rect.width*W,dy:dy/rect.height*H,width:W,height:H,baseSpan:base.span,maxZoom});
+    if(next.e===camera.e&&next.n===camera.n&&next.zoom===camera.zoom)return;
+    pendingCamera.current=next;
+    applyPreview(next);
+  };
+  const commitPreview=()=>{
+    const next=pendingCamera.current;
+    if(!next)return;
+    pendingCamera.current=null;committingCamera.current=next;
+    setFocus({e:next.e,n:next.n});setZoom(next.zoom);
+  };
+  useMapGestures(svgRef,{
+    onPan:(dx,dy,rect)=>previewMove(1,rect.width/2,rect.height/2,rect,dx,dy),
+    onZoom:previewMove,
+    onEnd:commitPreview
   },points.length>0);
-  const visibleRoads=useMemo(()=>roadData.filter(([, ,coords])=>{let minE=Infinity,maxE=-Infinity,minN=Infinity,maxN=-Infinity;for(const [e,n] of coords){minE=Math.min(minE,e);maxE=Math.max(maxE,e);minN=Math.min(minN,n);maxN=Math.max(maxN,n);}return minE<=center.e+span/2&&maxE>=center.e-span/2&&minN<=center.n+vertical/2&&maxN>=center.n-vertical/2;}),[roadData,center.e,center.n,span,vertical]);
+  const indexedRoads=useMemo(()=>roadData.map(road=>{
+    let minE=Infinity,maxE=-Infinity,minN=Infinity,maxN=-Infinity;
+    for(const [e,n] of road[2]){minE=Math.min(minE,e);maxE=Math.max(maxE,e);minN=Math.min(minN,n);maxN=Math.max(maxN,n);}
+    return {road,minE,maxE,minN,maxN};
+  }),[roadData]);
+  // Retain a small margin of already loaded streets for drag previews.
+  const visibleRoads=useMemo(()=>indexedRoads.filter(r=>r.minE<=center.e+span*.7&&r.maxE>=center.e-span*.7&&r.minN<=center.n+vertical*.7&&r.maxN>=center.n-vertical*.7).map(r=>r.road),[indexedRoads,center.e,center.n,span,vertical]);
   const px=e=>W/2+(e-center.e)*W/span,py=n=>H/2-(n-center.n)*H/vertical;
   const projected=useMemo(()=>points.map(p=>({...p,x:W/2+(p.e-center.e)*W/span,y:H/2-(p.n-center.n)*H/vertical})),[points,center.e,center.n,span,vertical,H]);
   const field=useMemo(()=>concessionDensity(projected.map(p=>({x:p.x,y:p.y,count:p.current})),{width:W,height:H,rows:Math.round(128*H/W),bandwidth:densityBandwidth(span)}),[projected,H,span]);
@@ -104,7 +139,7 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
   const hovered=points.find(p=>p.postcode===hover)||active;
   const tip=hovered&&px(hovered.e)>=0&&px(hovered.e)<=W&&py(hovered.n)>=0&&py(hovered.n)<=H?hovered:null;
   const mapped=points.reduce((n,p)=>n+p.current,0),total=units.reduce((n,p)=>n+p.current,0);
-  const reset=()=>{setFocus(null);setZoom(1);setOwnSelected("");onSelect?.("");};
+  const reset=()=>{pendingCamera.current=null;committingCamera.current=null;setFocus(null);setZoom(1);setOwnSelected("");onSelect?.("");};
   const chooseGroup=g=>{if(g.points.length===1){choose(g.points[0]);return;}setOwnSelected("");onSelect?.("");setHover("");setFocus(clampCenter(center.e+(g.x-W/2)*span/W,center.n-(g.y-H/2)*vertical/H));setZoom(Math.min(maxZoom,effectiveZoom*2));};
   const choose=p=>{setOwnSelected(p.postcode);onSelect?.(p.postcode);setFocus(p);setZoom(z=>Math.max(z??initialZoom,Math.min(maxZoom,base.span/1000)));};
   // Follow selections made outside the map (for example from the hotspot ranking).
@@ -116,6 +151,7 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
   },[controlled]);
   const metres=niceDistance(span*80/W),barWidth=metres*W/span;
   const major=kind=>/motorway|a road/i.test(kind);
+  const streetPaths=useMemo(()=>{const paths={minor:[],major:[]};for(const [,kind,coords] of visibleRoads){const d=coords.map(([e,n],i)=>(i?"L":"M")+(W/2+(e-center.e)*W/span).toFixed(1)+","+(H/2-(n-center.n)*H/vertical).toFixed(1)).join("");paths[major(kind)?"major":"minor"].push(d);}return {minor:paths.minor.join(" "),major:paths.major.join(" ")};},[visibleRoads,center.e,center.n,span,vertical,H]);
   const roadWidth=span<1500?1.6:span<3000?1.2:.8;
   return <div className="hm-map-wrap">
     {state.loading||state.key!==requested?<div className="hm-skeleton hm-skeleton-map" role="status"><span>Loading postcode reference coordinates…</span></div>:<>
@@ -129,10 +165,13 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
         <div className="hm-map hm-street-map">
           <svg ref={svgRef} viewBox={"0 0 "+W+" "+H} role="group" aria-label="Postcode reference location plot" data-map-zoom={effectiveZoom} data-map-span={span} className="hm-map-svg">
             <rect width={W} height={H} fill="#f3f0e8"/>
-            {visibleRoads.map(([,kind,coords],i)=>!major(kind)&&<polyline key={"c"+i} points={coords.map(([e,n])=>px(e)+","+py(n)).join(" ")} fill="none" stroke="#e1dbcd" strokeWidth={roadWidth*3+1.4} strokeLinecap="round" strokeLinejoin="round"/>)}
-            {visibleRoads.map(([,kind,coords],i)=>!major(kind)&&<polyline key={"r"+i} points={coords.map(([e,n])=>px(e)+","+py(n)).join(" ")} fill="none" stroke="#ffffff" strokeWidth={roadWidth*3} strokeLinecap="round" strokeLinejoin="round"/>)}
-            {visibleRoads.map(([,kind,coords],i)=>major(kind)&&<polyline key={"m"+i} points={coords.map(([e,n])=>px(e)+","+py(n)).join(" ")} fill="none" stroke="#f2c06a" strokeWidth={roadWidth*4.5} strokeLinecap="round" strokeLinejoin="round"/>)}
-            {visibleRoads.map(([,kind,coords],i)=>major(kind)&&<polyline key={"mi"+i} points={coords.map(([e,n])=>px(e)+","+py(n)).join(" ")} fill="none" stroke="#fde3a7" strokeWidth={roadWidth*2.6} strokeLinecap="round" strokeLinejoin="round"/>)}
+            <g ref={frameRef} data-testid="street-camera-frame">
+            <g fill="none" strokeLinecap="round" strokeLinejoin="round" pointerEvents="none">
+              <path d={streetPaths.minor} stroke="#e1dbcd" strokeWidth={roadWidth*3+1.4}/>
+              <path d={streetPaths.minor} stroke="#fff" strokeWidth={roadWidth*3}/>
+              <path d={streetPaths.major} stroke="#f2c06a" strokeWidth={roadWidth*4.5}/>
+              <path d={streetPaths.major} stroke="#fde3a7" strokeWidth={roadWidth*2.6}/>
+            </g>
             <ConcessionDensityLayer field={field} width={W} height={H}/>
             {span<=3000&&(()=>{const labels=[],used=new Set(),cells=new Set();for(const [name,,coords] of visibleRoads){if(!name||used.has(name))continue;const [e,n]=coords[Math.floor(coords.length/2)],x=px(e),y=py(n);const cell=Math.floor(x/95)+":"+Math.floor(y/25);if(x<35||x>W-35||y<12||y>H-15||cells.has(cell))continue;cells.add(cell);used.add(name);labels.push(<text key={name} x={x} y={y} textAnchor="middle" fontSize="9.5" fontWeight="600" fill="#5f5848" stroke="#f3f0e8" strokeWidth="3" paintOrder="stroke" pointerEvents="none">{name}</text>);if(labels.length>=65)break;}return labels;})()}
             {viewport.groups.map(g=>{
@@ -146,11 +185,12 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
                 <text x={g.x} y={g.y} textAnchor="middle" dominantBaseline="central" fontSize={H===MOBILE_HEIGHT?17:12} fontWeight="800" fill="#fff" pointerEvents="none">{g.count}</text>
               </g>;
             })}
+            </g>
             <g transform="translate(16 26)" pointerEvents="none"><path d={"M0 0H"+barWidth} stroke="#334155" strokeWidth="2"/><path d={"M0 -4V0M"+barWidth+" -4V0"} stroke="#334155" strokeWidth="2"/><text x="0" y="-7" fontSize="10" fontWeight="700" fill="#334155">{metres>=1000?metres/1000+" km":metres+" m"}</text></g>
           </svg>
           <div className="hm-map-controls" data-export-exclude="true">
-            <button type="button" aria-label="Zoom in postcode map" disabled={effectiveZoom>=maxZoom} onClick={()=>{setFocus(center);setZoom(Math.min(maxZoom,effectiveZoom*2));}}>+</button>
-            <button type="button" aria-label="Zoom out postcode map" disabled={effectiveZoom<=1} onClick={()=>{setFocus(center);setZoom(Math.max(1,effectiveZoom/2));}}>−</button>
+            <button type="button" aria-label="Zoom in postcode map" disabled={effectiveZoom>=maxZoom} onClick={()=>{pendingCamera.current=null;committingCamera.current=null;setFocus(center);setZoom(Math.min(maxZoom,effectiveZoom*2));}}>+</button>
+            <button type="button" aria-label="Zoom out postcode map" disabled={effectiveZoom<=1} onClick={()=>{pendingCamera.current=null;committingCamera.current=null;setFocus(center);setZoom(Math.max(1,effectiveZoom/2));}}>−</button>
             <span className="hm-zoom-label" aria-hidden="true">{effectiveZoom.toFixed(1)}×</span>
             <button type="button" aria-label="Reset postcode map" title="Fit all hotspots" onClick={reset}>⟲</button>
           </div>
