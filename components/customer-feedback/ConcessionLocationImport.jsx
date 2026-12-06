@@ -1,15 +1,25 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {parseAmazonDnrWorkbook} from "../../lib/analytics/amazonDnrWorkbook";
 import {inspectConcessionReport} from "../../lib/analytics/concessionReportInspection";
 import {saveConcessionLocations} from "../../lib/analytics/concessionLocationStore";
 import {getSupabaseBrowserClient} from "../../lib/supabase/client";
 import {parseDedicatedDnrReport,parsePackagePostcodeEvidence,matchConcessionPostcodes} from "../../lib/analytics/concessionPostcodeMatching";
 
-async function readRows(file){
+async function readRows(file,{amazonWorkbook=false}={}){
  if(!file||! /\.(csv|xlsx)$/i.test(file.name)||file.size>5*1024*1024)throw Error("Choose a CSV or XLSX report up to 5 MB.");
  const XLSX=await import("xlsx");
  const workbook=XLSX.read(await file.arrayBuffer(),{type:"array",sheetRows:50002});
- if(workbook.SheetNames.length!==1)throw Error("Use a single-sheet detail report, not a grouped summary.");
+ if(amazonWorkbook&&workbook.SheetNames.some(name=>name.trim().toLowerCase()==="dnr concessions")){
+   const names=workbook.SheetNames.filter(name=>name.trim().toLowerCase()==="dnr concessions");
+   return {dnrSheets:names.map(name=>{
+     const sheet=workbook.Sheets[name];
+     if(sheet["!fullref"]&&XLSX.utils.decode_range(sheet["!fullref"]).e.r>50000)throw Error("Report exceeds 50,000 rows.");
+     return {name,rows:XLSX.utils.sheet_to_json(sheet,{header:1,raw:false,defval:"",blankrows:false})};
+   })};
+ }
+ if(amazonWorkbook&&workbook.SheetNames.some(name=>name.trim().toLowerCase()==="dsc concessions"))throw Error("Upload the Concessions workbook with DNR Concessions, not the DSC subset.");
+ if(workbook.SheetNames.length!==1)throw Error("Use a report containing DNR Concessions or a single-sheet detail report.");
  const sheet=workbook.Sheets[workbook.SheetNames[0]];
  if(sheet["!fullref"]&&XLSX.utils.decode_range(sheet["!fullref"]).e.r>50000)throw Error("Report exceeds 50,000 rows.");
  return XLSX.utils.sheet_to_json(sheet,{header:1,raw:false,defval:"",blankrows:false});
@@ -28,7 +38,19 @@ export default function ConcessionLocationImport({organizationId,siteFilter,allo
   clear();setInspection(null);setReportRows(null);setPackageFile(null);setVerifiedDnrOnly(false);setVerifiedStation(false);
   if(!file||!validSite)return;
   setBusy(true);
-  try{const rows=await readRows(file);const report=inspectConcessionReport(rows,file.name,siteFilter);if(!mounted.current)return;setInspection(report);if(report.kind==="detail")setReportRows(rows);}
+  try{
+    const rows=await readRows(file,{amazonWorkbook:true});
+    if(rows.dnrSheets){
+      const parsed=parseAmazonDnrWorkbook(rows.dnrSheets,{organizationId,site:siteFilter});
+      if(!mounted.current)return;
+      setInspection({kind:"amazon-dnr",company:parsed.company,weeks:parsed.weeks});
+      setMatchedRows(parsed.rows);
+      setResult({matched:parsed.matched,unmatched:parsed.unmatched,conflicting:parsed.conflicts,duplicates:parsed.duplicates,excluded:parsed.excluded,invalid:parsed.invalid,rows:parsed.rows.length});
+      onPreview?.(parsed.rows);
+      return;
+    }
+    const report=inspectConcessionReport(rows,file.name,siteFilter);if(!mounted.current)return;setInspection(report);if(report.kind==="detail")setReportRows(rows);
+  }
   catch(e){if(mounted.current)setError(e?.message||"Could not recognise report.");}
   finally{if(mounted.current)setBusy(false);}
  }
@@ -68,6 +90,7 @@ export default function ConcessionLocationImport({organizationId,siteFilter,allo
     <div><span>Reported DNR · {inspection.week}</span><strong>{inspection.total}</strong><small>{inspection.site} · {inspection.drivers} driver totals available</small></div>
     <p className="hm-note">This is an Associates Concessions summary. It contains no tracking IDs or postcodes. Use the regular Concessions import for weekly totals; to put concessions on the map, upload a Delivery Concessions detail report instead. This preview does not change saved totals.</p>
    </div>}
+   {inspection?.kind==="amazon-dnr"&&<p className="hm-note">DNR Concessions · {inspection.company} · {siteFilter} · {inspection.weeks.join(", ")}. Sector centres are approximate. No Packages report needed.</p>}
    {inspection?.kind==="detail"&&<>
     <p className="hm-note">DSP: {inspection.company} · {siteFilter}</p>
     {inspection.requiresDnrConfirmation&&<label><input type="checkbox" checked={verifiedDnrOnly} onChange={e=>{setVerifiedDnrOnly(e.target.checked);clear();}}/> Confirm this detail report contains only DNR concessions.</label>}
@@ -78,7 +101,7 @@ export default function ConcessionLocationImport({organizationId,siteFilter,allo
   </fieldset>}
   {error&&<p role="alert" className="hm-note">{error}</p>}
   {result&&<div className="hm-insight-grid" role="status">
-    <div><span>Matched postcodes</span><strong>{result.matched}</strong></div><div><span>Missing postcodes</span><strong>{result.unmatched}</strong></div><div><span>Duplicates / conflicts</span><strong>{result.duplicates} / {result.conflicting}</strong></div><div><span>Excluded / invalid rows</span><strong>{result.excluded} / {result.invalid}</strong></div>
+    <div><span>Matched locations</span><strong>{result.matched}</strong></div><div><span>Missing locations</span><strong>{result.unmatched}</strong></div><div><span>Duplicates / conflicts</span><strong>{result.duplicates} / {result.conflicting}</strong></div><div><span>Excluded / invalid rows</span><strong>{result.excluded} / {result.invalid}</strong></div>
   </div>}
   {result?.matched>0&&<div style={{display:"grid",gap:8,marginTop:12}}>
    <label><input type="checkbox" checked={confirmed} disabled={saving} onChange={e=>setConfirmed(e.target.checked)}/> I have checked that these matched records are authorised, confirmed DNR concessions from this station.</label>
