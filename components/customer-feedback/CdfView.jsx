@@ -77,7 +77,7 @@ export default function CdfView(props) {
       <button className={activeTab==="heatmap"?"btn primary":"btn"} aria-pressed={activeTab==="heatmap"} onClick={()=>setTab("heatmap")}>Delivery Heatmap</button>
       {props.canReviewConcessions&&<button className={activeTab==="concessions"?"btn primary":"btn"} aria-pressed={activeTab==="concessions"} onClick={()=>setTab("concessions")}>Concession Intelligence</button>}
     </nav>
-    {inHeatmap&&typeof props.onSiteFilterChange==="function"&&<div className="hm-toolbar" style={{marginBottom:12}}><label className="hm-field"><span>Site</span><select aria-label="Filter concessions by site" value={props.siteFilter||"all"} onChange={e=>props.onSiteFilterChange(e.target.value)}><option value="all">All Sites</option>{(props.sites||[]).map(site=><option key={site} value={site}>{site}</option>)}</select></label></div>}
+    {inHeatmap&&typeof props.onSiteFilterChange==="function"&&<div className="hm-page"><div className="hm-toolbar" style={{marginBottom:12}}><label className="hm-field"><span>Site</span><select aria-label="Filter concessions by site" value={props.siteFilter||"all"} onChange={e=>props.onSiteFilterChange(e.target.value)}><option value="all">All Sites</option>{(props.sites||[]).map(site=><option key={site} value={site}>{site}</option>)}</select></label></div></div>}
     {activeTab==="heatmap"?<DeliveryHeatmap {...props}/>:activeTab==="concessions"?<ConcessionIntelligence key={JSON.stringify([props.organizationId,props.siteFilter,(props.allowedSites||[]).slice().sort()])} {...props}/>:<CdfFeedback {...props}/>}
   </>;
 }
