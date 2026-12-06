@@ -2,11 +2,13 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import {streetTileKeys,loadStreetTiles} from "../../lib/analytics/streetReference";
 import {loadPostcodeReferences} from "../../lib/analytics/postcodeReference";
-import {HeatGradients,HeatLegend,heatColor,heatLevel,changeLabel,changeTone} from "./heatScale";
+import {formatNumber,changeLabel,changeTone} from "./heatScale";
+import {viewportHotspots} from "../../lib/analytics/viewportHotspots";
 import {useMapGestures} from "./mapGestures";
 import {concessionDensity,densityBandwidth} from "../../lib/analytics/concessionDensity";
 import ConcessionDensityLayer from "./ConcessionDensityLayer";
-const W=640,H=400;
+const W=640;
+const MOBILE_HEIGHT=600,DESKTOP_HEIGHT=400;
 // Street tiles are public 10 km squares; keep recent ones so panning does not refetch them.
 const tileCache=new Map();
 async function cachedStreetTiles(keys,signal){
@@ -26,20 +28,26 @@ async function cachedStreetTiles(keys,signal){
   }
   return {roads:keys.flatMap(k=>tileCache.get(k)||[]),missing};
 }
-function bounds(points){
+function bounds(points,height){
   if(!points.length)return {e:0,n:0,span:1000};
   const east=points.map(p=>p.e),north=points.map(p=>p.n);
   const minE=Math.min(...east),maxE=Math.max(...east),minN=Math.min(...north),maxN=Math.max(...north);
-  return {e:(minE+maxE)/2,n:(minN+maxN)/2,span:Math.max(500,(maxE-minE)*1.25,(maxN-minN)*1.25*W/H)};
+  return {e:(minE+maxE)/2,n:(minN+maxN)/2,span:Math.max(500,(maxE-minE)*1.25,(maxN-minN)*1.25*W/height)};
 }
 const niceDistance=m=>{const steps=[50,100,200,250,500,1000,2000,2500,5000,10000];return steps.find(s=>s>=m*.8)||Math.round(m);};
-export default function PostcodeLocationMap({units=[],selected:controlled,onSelect}){
+export default function PostcodeLocationMap({units=[],selected:controlled,onSelect,filtered=false,totalConcessions}){
+  const [H,setHeight]=useState(DESKTOP_HEIGHT);
+  useEffect(()=>{
+    const media=window.matchMedia("(max-width: 720px)");
+    const update=()=>setHeight(media.matches?MOBILE_HEIGHT:DESKTOP_HEIGHT);
+    update();media.addEventListener("change",update);
+    return()=>media.removeEventListener("change",update);
+  },[]);
   const requested=JSON.stringify(units.map(p=>p.postcode).sort());
   const [state,setState]=useState({key:"",refs:{},loading:true,error:""});
   const [focus,setFocus]=useState(null),[zoom,setZoom]=useState(null),[retry,setRetry]=useState(0);
   const [ownSelected,setOwnSelected]=useState("");
   const [hover,setHover]=useState("");
-  const [layer,setLayer]=useState("density");
   const selected=controlled??ownSelected;
   const [street,setStreet]=useState({key:"",roads:[],missing:[],loading:false});
   const svgRef=useRef(null);
@@ -49,19 +57,19 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
     setState({key:requested,refs:{},loading:true,error:""});
     const timer=setTimeout(()=>{if(active){active=false;controller.abort();setState({key:requested,refs:{},loading:false,error:"Reference lookup timed out. Retry."});}},12000);
     loadPostcodeReferences(JSON.parse(requested),{signal:controller.signal})
-      .then(r=>{if(active)setState({key:requested,refs:r.references,loading:false,error:r.missingDistricts.length?"Some reference districts are unavailable. Unresolved records remain in the table.":""});})
+      .then(r=>{if(active)setState({key:requested,refs:r.references,loading:false,error:r.missingDistricts.length?"Some reference districts are unavailable. Unresolved records are excluded from the map count.":""});})
       .catch(()=>{if(active)setState({key:requested,refs:{},loading:false,error:"Reference lookup unavailable."});})
       .finally(()=>clearTimeout(timer));
     return()=>{active=false;clearTimeout(timer);controller.abort();};
   },[requested,retry]);
   const points=useMemo(()=>state.key===requested?units.flatMap(u=>state.refs[u.postcode]?[{...u,...state.refs[u.postcode]}]:[]):[],[units,state,requested]);
-  const base=useMemo(()=>bounds(points),[points]);
-  const busiest=useMemo(()=>points.filter(p=>p.current>0).slice().sort((a,b)=>b.current-a.current||a.postcode.localeCompare(b.postcode))[0]||null,[points]);
+  const base=useMemo(()=>bounds(points,H),[points,H]);
   const maxZoom=Math.max(1,base.span/150);
-  const initialZoom=busiest?Math.max(1,Math.min(maxZoom,base.span/1000)):1;
+  const busiest=useMemo(()=>points.filter(p=>p.current>0).reduce((best,p)=>!best||p.current>best.current?p:best,null),[points]);
+  const initialZoom=busiest&&base.span>20000?Math.min(maxZoom,base.span/5000):1;
   const effectiveZoom=zoom??initialZoom;
-  const center=focus||(zoom===null&&busiest?busiest:base),span=base.span/effectiveZoom,vertical=span*H/W;
-  const tileKey=JSON.stringify(points.length?streetTileKeys(center.e,center.n,span):[]);
+  const center=focus||(zoom===null&&initialZoom>1?busiest:base),span=base.span/effectiveZoom,vertical=span*H/W;
+  const tileKey=JSON.stringify(points.length?streetTileKeys(center.e,center.n,span,W/H):[]);
   useEffect(()=>{
     const keys=JSON.parse(tileKey);
     const controller=new AbortController();let active=true;
@@ -89,11 +97,15 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
   },points.length>0);
   const visibleRoads=useMemo(()=>roadData.filter(([, ,coords])=>{let minE=Infinity,maxE=-Infinity,minN=Infinity,maxN=-Infinity;for(const [e,n] of coords){minE=Math.min(minE,e);maxE=Math.max(maxE,e);minN=Math.min(minN,n);maxN=Math.max(maxN,n);}return minE<=center.e+span/2&&maxE>=center.e-span/2&&minN<=center.n+vertical/2&&maxN>=center.n-vertical/2;}),[roadData,center.e,center.n,span,vertical]);
   const px=e=>W/2+(e-center.e)*W/span,py=n=>H/2-(n-center.n)*H/vertical;
-  const field=useMemo(()=>layer==="density"?concessionDensity(points.map(p=>({x:W/2+(p.e-center.e)*W/span,y:H/2-(p.n-center.n)*H/vertical,count:p.current})),{bandwidth:densityBandwidth(span)}):null,[layer,points,center.e,center.n,span,vertical]);
-  const active=points.find(p=>p.postcode===selected)||(zoom===null&&!selected?busiest:null);
-  const tip=points.find(p=>p.postcode===hover)||active;
+  const projected=useMemo(()=>points.map(p=>({...p,x:W/2+(p.e-center.e)*W/span,y:H/2-(p.n-center.n)*H/vertical})),[points,center.e,center.n,span,vertical,H]);
+  const field=useMemo(()=>concessionDensity(projected.map(p=>({x:p.x,y:p.y,count:p.current})),{width:W,height:H,rows:Math.round(128*H/W),bandwidth:densityBandwidth(span)}),[projected,H,span]);
+  const viewport=useMemo(()=>viewportHotspots(projected,{width:W,height:H,cellSize:H===MOBILE_HEIGHT?58:42}),[projected,H]);
+  const active=points.find(p=>p.postcode===selected);
+  const hovered=points.find(p=>p.postcode===hover)||active;
+  const tip=hovered&&px(hovered.e)>=0&&px(hovered.e)<=W&&py(hovered.n)>=0&&py(hovered.n)<=H?hovered:null;
   const mapped=points.reduce((n,p)=>n+p.current,0),total=units.reduce((n,p)=>n+p.current,0);
-  const max=Math.max(1,...points.map(p=>p.current));
+  const reset=()=>{setFocus(null);setZoom(1);setOwnSelected("");onSelect?.("");};
+  const chooseGroup=g=>{if(g.points.length===1){choose(g.points[0]);return;}setOwnSelected("");onSelect?.("");setHover("");setFocus(clampCenter(center.e+(g.x-W/2)*span/W,center.n-(g.y-H/2)*vertical/H));setZoom(Math.min(maxZoom,effectiveZoom*2));};
   const choose=p=>{setOwnSelected(p.postcode);onSelect?.(p.postcode);setFocus(p);setZoom(z=>Math.max(z??initialZoom,Math.min(maxZoom,base.span/1000)));};
   // Follow selections made outside the map (for example from the hotspot ranking).
   useEffect(()=>{
@@ -109,48 +121,54 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
     {state.loading||state.key!==requested?<div className="hm-skeleton hm-skeleton-map" role="status"><span>Loading postcode reference coordinates…</span></div>:<>
       {state.error&&<div className="hm-inline-alert" role="status"><span>{state.error}</span><button className="btn" onClick={()=>setRetry(n=>n+1)}>Retry coordinates</button></div>}
       {points.length>0&&<>
-        <div className="hm-density-toolbar" data-export-exclude="true">
-          <div className="hm-segmented" role="radiogroup" aria-label="Concession map layer">{[["density","Heat map"],["pins","Pins"]].map(([value,label])=><button type="button" key={value} role="radio" aria-checked={layer===value} className={layer===value?"on":""} onClick={()=>setLayer(value)}>{label}</button>)}</div>
-          <button className="btn" type="button" onClick={()=>{setFocus(null);setZoom(1);setOwnSelected("");onSelect?.("");}}>Fit all hotspots</button>
-          {field&&<small>{field.visibleEvents} concessions in view · {field.visibleLocations} postcode locations</small>}
+        <div className="hm-area-summary" aria-label="Visible area totals">
+          <div><strong data-testid="heatmap-visible-events">{formatNumber(viewport.events)}</strong><span>Concessions in view</span></div>
+          <div><strong>{formatNumber(viewport.locations)}</strong><span>Postcode locations</span></div>
+          <div><strong>{formatNumber(mapped)}</strong><span>{filtered?"Matched & located":"Located concessions"}</span></div>
         </div>
-        <div className="hm-map">
-          <svg ref={svgRef} viewBox={"0 0 "+W+" "+H} role="group" aria-label="Postcode reference location plot" data-map-zoom={effectiveZoom} className="hm-map-svg">
-            <HeatGradients prefix="hm-street-glow-"/>
+        <div className="hm-map hm-street-map">
+          <svg ref={svgRef} viewBox={"0 0 "+W+" "+H} role="group" aria-label="Postcode reference location plot" data-map-zoom={effectiveZoom} data-map-span={span} className="hm-map-svg">
             <rect width={W} height={H} fill="#f3f0e8"/>
             {visibleRoads.map(([,kind,coords],i)=>!major(kind)&&<polyline key={"c"+i} points={coords.map(([e,n])=>px(e)+","+py(n)).join(" ")} fill="none" stroke="#e1dbcd" strokeWidth={roadWidth*3+1.4} strokeLinecap="round" strokeLinejoin="round"/>)}
             {visibleRoads.map(([,kind,coords],i)=>!major(kind)&&<polyline key={"r"+i} points={coords.map(([e,n])=>px(e)+","+py(n)).join(" ")} fill="none" stroke="#ffffff" strokeWidth={roadWidth*3} strokeLinecap="round" strokeLinejoin="round"/>)}
             {visibleRoads.map(([,kind,coords],i)=>major(kind)&&<polyline key={"m"+i} points={coords.map(([e,n])=>px(e)+","+py(n)).join(" ")} fill="none" stroke="#f2c06a" strokeWidth={roadWidth*4.5} strokeLinecap="round" strokeLinejoin="round"/>)}
             {visibleRoads.map(([,kind,coords],i)=>major(kind)&&<polyline key={"mi"+i} points={coords.map(([e,n])=>px(e)+","+py(n)).join(" ")} fill="none" stroke="#fde3a7" strokeWidth={roadWidth*2.6} strokeLinecap="round" strokeLinejoin="round"/>)}
-            {layer==="density"&&field?<ConcessionDensityLayer field={field} width={W} height={H}/>:points.map(p=>p.current>0&&<circle key={"g"+p.postcode} cx={px(p.e)} cy={py(p.n)} r={22+Math.sqrt(p.current/max)*46} fill={"url(#hm-street-glow-"+heatLevel(p.current,max)+")"} pointerEvents="none"/>)}
+            <ConcessionDensityLayer field={field} width={W} height={H}/>
             {span<=3000&&(()=>{const labels=[],used=new Set(),cells=new Set();for(const [name,,coords] of visibleRoads){if(!name||used.has(name))continue;const [e,n]=coords[Math.floor(coords.length/2)],x=px(e),y=py(n);const cell=Math.floor(x/95)+":"+Math.floor(y/25);if(x<35||x>W-35||y<12||y>H-15||cells.has(cell))continue;cells.add(cell);used.add(name);labels.push(<text key={name} x={x} y={y} textAnchor="middle" fontSize="9.5" fontWeight="600" fill="#5f5848" stroke="#f3f0e8" strokeWidth="3" paintOrder="stroke" pointerEvents="none">{name}</text>);if(labels.length>=65)break;}return labels;})()}
-            {points.slice().sort((a,b)=>a.current-b.current).map(p=><g key={p.postcode} role="button" tabIndex={0} aria-label={p.postcode+" postcode reference: "+p.current+" current events"} onClick={()=>choose(p)} onMouseEnter={()=>setHover(p.postcode)} onMouseLeave={()=>setHover("")} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(p);}}} className="hm-hotspot">
-              <title>{p.postcode}: {p.current} current, {p.previous} previous</title>
-              <circle cx={px(p.e)} cy={py(p.n)} r={4.5+Math.sqrt(p.current/max)*6} fill={p.current?heatColor(p.current,max):"#94a3b8"} opacity={layer==="density"&&active?.postcode!==p.postcode?.toString()? .65:1} stroke="#fff" strokeWidth="2"/>
-              {active?.postcode===p.postcode&&<circle cx={px(p.e)} cy={py(p.n)} r={11+Math.sqrt(p.current/max)*6} fill="none" stroke="#0b1f33" strokeWidth="2.2"/>}
-            </g>)}
+            {viewport.groups.map(g=>{
+              const p=g.points.length===1?g.points[0]:null;
+              const label=p?p.postcode+" postcode reference: "+g.count+" current events":g.count+" concessions across "+g.points.length+" postcode locations; zoom in";
+              const radius=(H===MOBILE_HEIGHT?17:12)+Math.min(10,Math.sqrt(g.count)*2.5);
+              const color=g.count>=5?"#a8192d":g.count>=2?"#e35b36":"#bc7711";
+              return <g key={g.key} role="button" tabIndex={0} aria-label={label} data-hotspot-count={g.count} onClick={()=>chooseGroup(g)} onMouseEnter={()=>setHover(p?.postcode||"")} onMouseLeave={()=>setHover("")} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();chooseGroup(g);}}} className="hm-hotspot">
+                <title>{label}</title><circle cx={g.x} cy={g.y} r={radius} fill={color} stroke="#fff" strokeWidth={2.5}/>
+                {p&&active?.postcode===p.postcode&&<circle cx={g.x} cy={g.y} r={radius+3} fill="none" stroke="#0b1f33" strokeWidth={2}/>}
+                <text x={g.x} y={g.y} textAnchor="middle" dominantBaseline="central" fontSize={H===MOBILE_HEIGHT?17:12} fontWeight="800" fill="#fff" pointerEvents="none">{g.count}</text>
+              </g>;
+            })}
             <g transform="translate(16 26)" pointerEvents="none"><path d={"M0 0H"+barWidth} stroke="#334155" strokeWidth="2"/><path d={"M0 -4V0M"+barWidth+" -4V0"} stroke="#334155" strokeWidth="2"/><text x="0" y="-7" fontSize="10" fontWeight="700" fill="#334155">{metres>=1000?metres/1000+" km":metres+" m"}</text></g>
           </svg>
           <div className="hm-map-controls" data-export-exclude="true">
             <button type="button" aria-label="Zoom in postcode map" disabled={effectiveZoom>=maxZoom} onClick={()=>{setFocus(center);setZoom(Math.min(maxZoom,effectiveZoom*2));}}>+</button>
             <button type="button" aria-label="Zoom out postcode map" disabled={effectiveZoom<=1} onClick={()=>{setFocus(center);setZoom(Math.max(1,effectiveZoom/2));}}>−</button>
-            <button type="button" aria-label="Reset postcode map" title="Show the whole area" onClick={()=>{setFocus(null);setZoom(1);setOwnSelected("");onSelect?.("");}}>⟲</button>
+            <span className="hm-zoom-label" aria-hidden="true">{effectiveZoom.toFixed(1)}×</span>
+            <button type="button" aria-label="Reset postcode map" title="Fit all hotspots" onClick={reset}>⟲</button>
           </div>
           {tip&&<div className="hm-tip" style={{left:"min(max(8px,calc("+(px(tip.e)/W*100)+"% + 14px)),calc(100% - 190px))",top:"min(max(8px,calc("+(py(tip.n)/H*100)+"% - 20px)),calc(100% - 110px))"}}>
             <b>{tip.postcode}</b>
             <div>{tip.current} current · {tip.previous} previous</div>
             <span className={"hm-change "+changeTone(tip.change)}>{changeLabel(tip.change)}</span>
           </div>}
-          {layer==="density"?<div className="hm-legend"><span>Relative concession density</span><div className="hm-ramp" style={{background:"linear-gradient(90deg,#ffe79a,#ffba66,#f86d3b,#e03124,#9b0a18)"}}/><div className="hm-ramp-labels"><span>Lower</span><span>Higher</span></div></div>:<HeatLegend title="Concessions per postcode" max={max}/>}
+          <div className="hm-legend hm-count-legend"><span>Recorded concessions</span><div className="hm-count-key"><span><i style={{background:"#bc7711"}}/>1</span><span><i style={{background:"#e35b36"}}/>2–4</span><span><i style={{background:"#a8192d"}}/>5+</span></div></div>
           <div className="hm-attribution">Contains OS data © Crown copyright 2026</div>
         </div>
         <div className="hm-map-status">
-          <span>{active?<>{active.postcode} · {active.current} current / {active.previous} previous · PQI {active.q} · reference {active.release}</>:"Select a hotspot to see its details."}</span>
-          <span>{mapped} of {total} postcode events located{streetMode&&<> · <span role="status">{street.key!==tileKey||street.loading?"Loading street reference…":street.missing.length?"Some street tiles unavailable; postcode positions remain approximate.":roadData.length?"Official street basemap · OS Open Roads":"No road geometry in this area."}</span></>}</span>
+          <span>Pinch or scroll to zoom · tap a numbered hotspot</span>
+          <span role="status">{streetMode?(street.key!==tileKey||street.loading?"Loading streets…":street.missing.length?"Some street data unavailable":roadData.length?"OS Open Roads":"No street geometry here"):"Zoom in for street detail"}</span>
         </div>
+        <div className="hm-map-coverage">{formatNumber(mapped)} of {formatNumber(filtered?total:(totalConcessions??total))} concessions located{filtered?" in search results":" in selected period"}. Locations use postcode references, not exact properties.</div>
       </>}
-      {!points.length&&<div className="hm-empty">No supported postcode coordinates. Use the hotspot list or the district overview.</div>}
+      {!points.length&&<div className="hm-empty">No supported postcode coordinates for this selection. Try another period or postcode.</div>}
     </>}
-    <p className="hm-note">Heat density adds nearby current-period concession counts at postcode reference points. Colours are relative to this viewport and zoom, not exact delivery addresses or failure rates.</p>
   </div>;
 }

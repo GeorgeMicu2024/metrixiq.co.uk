@@ -17,12 +17,19 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
   try {
     const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",...(engine==="webkit-touch"?{isMobile:true,hasTouch:true,deviceScaleFactor:3}:{})});
     let fixtureRole="manager";
+    let heatmapFixture=false;
     const financeRows=[];
     const permissions={view_dashboard:true,view_driver_data:true,view_scorecards:true,view_reports:true};
     await context.addInitScript(value=>{localStorage.setItem("sb-hsbxqiuvciwalxogqceb-auth-token",JSON.stringify(value));},session);
     await context.routeWebSocket("**/*", socket=>socket.close());
     await context.route("**/*",async route=>{
       const req=route.request(), url=new URL(req.url());
+      if(heatmapFixture && url.origin===origin && url.pathname==="/geo/codepoint/LS12.json") return route.fulfill({json:{district:"LS12",crs:"EPSG:27700",release:"2026-11",points:{"LS12 1AA":[426000,432000,10],"LS12 1AB":[427200,432600,10]}}});
+      if(heatmapFixture && url.origin===origin && url.pathname.startsWith("/geo/streets/")) {
+        const tile=url.pathname.split("/").pop().replace(".json.gz","");
+        const [x,y]=tile.split("-").map(Number);
+        return route.fulfill({json:{tile,crs:"EPSG:27700",roads:[["Synthetic Road","Minor Road",[[x*10000+100,y*10000+100],[x*10000+9000,y*10000+9000]]]]}});
+      }
       if(url.origin===origin && !url.pathname.startsWith("/api/")) return route.continue();
       if(url.origin!==supabase) return route.abort();
       const headers={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"GET,POST,OPTIONS,PATCH,DELETE"};
@@ -45,6 +52,10 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
         }
         assert.equal(url.searchParams.get("organization_id"),"eq."+org.id);
         return route.fulfill({status:200,headers:{...headers,"access-control-expose-headers":"content-range","content-range":financeRows.length?"0-"+(financeRows.length-1)+"/"+financeRows.length:"*/0"},json:financeRows});
+      }
+      else if(heatmapFixture && path.endsWith("/feedback_events")) {
+        const date=new Date().toISOString().slice(0,10);
+        body=["LS12 1AA","LS12 1AA","LS12 1AB"].map((postal_code,i)=>({id:"qa-event-"+i,organization_id:org.id,site:"DLS4",feedback_date:date,postal_code,dnr_concession:true,tracking_id:"QA-TRACK-"+i}));
       }
       else if(path.endsWith("/profiles")) body={full_name:"Synthetic QA",email:user.email};
       else if(path.endsWith("/organizations")) body={stripe_customer_id:null,stripe_subscription_id:null};
@@ -149,9 +160,77 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
     assert.equal(new URL(page.url()).searchParams.get("view"),"concession-heatmap");
     const date=await page.getByLabel("Heatmap report end",{exact:true}).inputValue();
     assert.match(date,/^\d{4}-\d{2}-\d{2}$/,"Default date must be valid across locales and engines");
-    await page.getByRole("heading",{name:"District intensity",exact:true}).waitFor({timeout:20000});
+    await page.getByRole("heading",{name:"Concession totals",exact:true}).waitFor({timeout:20000});
+    assert.equal(await page.locator(".hm-map-svg").count(),0,"Full postcodes remain restricted to concession reviewers");
     assert.equal(await page.getByRole("button",{name:"Concession Intelligence",exact:true}).count(),0,"A user without incident management must not gain access from the direct link");
     console.log("PASS direct Concessions Heatmap navigation and valid ISO date "+engine+" "+width+"px");
+    if(engine==="webkit-touch" || (engine==="chromium"&&width===390)){
+      heatmapFixture=true;
+      permissions.manage_incidents=true;
+      await page.goto(origin+"/app?view=concession-heatmap",{waitUntil:"domcontentloaded"});
+      const maps=[page.locator('svg[aria-label="Postcode reference location plot"]')];
+      for(const map of maps){
+        await map.waitFor({timeout:20000});
+        assert.equal(await page.locator(".hm-map-svg").count(),1,"Exactly one street map");
+        await page.waitForFunction(()=>document.querySelector('[data-testid="heatmap-visible-events"]')?.textContent==="3");
+        assert.equal(await map.locator("[data-hotspot-count]").evaluateAll(els=>els.reduce((n,el)=>n+Number(el.dataset.hotspotCount),0)),3,"Numbered hotspots sum to the visible count");
+        assert.equal(await page.getByRole("heading",{name:"District intensity",exact:true}).count(),0,"No duplicate district panel");
+        await map.scrollIntoViewIfNeeded();
+        assert.equal(await map.evaluate(el=>getComputedStyle(el).touchAction),"none");
+        if(map===maps[0]){
+          assert.ok(await map.evaluate(el=>el.querySelector("canvas")?.getContext("2d").getImageData(0,0,el.querySelector("canvas").width,el.querySelector("canvas").height).data.some((v,i)=>i%4===3&&v>0)),"Density canvas must contain visible heat pixels");
+          assert.ok(await map.evaluate(el=>el.getBoundingClientRect().height/el.getBoundingClientRect().width>=.85),"Mobile street map must have a useful near-square viewport");
+        }
+        // Reset to min zoom before pinching.
+        await map.locator("..").getByRole("button",{name:/Reset .*map/}).click();
+        await map.scrollIntoViewIfNeeded();
+        const before=Number(await map.getAttribute("data-map-zoom"));
+        const box=await map.boundingBox();
+        assert.ok(box&&box.width>100&&box.height>100);
+        const x=box.x+box.width*.45,y=box.y+box.height*.45;
+        const scrollBefore=await page.evaluate(()=>window.scrollY);
+        const native=engine==="chromium";
+        const cdp=native?await context.newCDPSession(page):null;
+        if(cdp)await cdp.send("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:2});
+        const gesture=async(from,to)=>{
+          if(cdp){
+            const send=(type,gap)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x:x-gap,y,id:1},{x:x+gap,y,id:2}]});
+            await send("touchStart",from);
+            for(let i=1;i<=4;i++){await send("touchMove",from+(to-from)*i/4);await page.waitForTimeout(35);}
+            await send("touchEnd",0);
+          }else{
+            // WebKit Playwright does not support native multi-touch injection.
+            // Dispatch DOM touch lists against the real mounted SVG.
+            await map.evaluate(async(el,{x,y,from,to})=>{
+              const emit=(type,gap)=>{
+                const event=new Event(type,{bubbles:true,cancelable:true});
+                const touches=type==="touchend"?[]:[{identifier:1,clientX:x-gap,clientY:y,target:el},{identifier:2,clientX:x+gap,clientY:y,target:el}];
+                Object.defineProperty(event,"touches",{value:touches});
+                el.dispatchEvent(event);
+                if(type==="touchmove"&&!event.defaultPrevented)throw Error("Native page gesture was not cancelled");
+              };
+              emit("touchstart",from);
+              for(let i=1;i<=4;i++){emit("touchmove",from+(to-from)*i/4);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));}
+              emit("touchend",0);
+            },{x,y,from,to});
+          }
+        };
+        await gesture(25,65);
+        await page.waitForFunction(({label,before})=>Number(document.querySelector('svg[aria-label="'+label+'"]').dataset.mapZoom)>before*1.4,{label:await map.getAttribute("aria-label"),before});
+        const zoomed=Number(await map.getAttribute("data-map-zoom"));
+        const visibleCount=Number(await page.getByTestId("heatmap-visible-events").textContent());
+        const clusterCount=await map.locator("[data-hotspot-count]").evaluateAll(els=>els.reduce((n,el)=>n+Number(el.dataset.hotspotCount),0));
+        assert.equal(clusterCount,visibleCount,"Viewport count follows zoom without duplicate events");
+        await gesture(65,25);
+        await page.waitForFunction(({label,zoomed})=>Number(document.querySelector('svg[aria-label="'+label+'"]').dataset.mapZoom)<zoomed*.8,{label:await map.getAttribute("aria-label"),zoomed});
+        assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-scrollBefore)<=2,"Map pinch must not scroll the document");
+        if(cdp){await cdp.send("Emulation.setTouchEmulationEnabled",{enabled:false});await cdp.detach();}
+        console.log("PASS map pinch in/out "+(native?"Chromium native CDP multi-touch":"WebKit synthetic DOM touch events")+" "+await map.getAttribute("aria-label"));
+      }
+      await page.screenshot({path:"qa-artifacts/heatmap-"+engine+".png"});
+      heatmapFixture=false;
+      delete permissions.manage_incidents;
+    }
     // Clean-home and finance authorization checks, using only intercepted synthetic data.
     await page.goto(origin+"/app",{waitUntil:"domcontentloaded"});
     await page.locator(".homev2-minimal").waitFor();
