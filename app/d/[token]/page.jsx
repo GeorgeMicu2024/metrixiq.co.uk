@@ -26,7 +26,7 @@ const TIER_CLASS = {
 const STATUS_TEXT = { good: "Full points", warn: "Can improve", bad: "No points", missing: "No data" };
 
 function Shell({ children }) {
-  return <main className="dl-page"><div className="dl-wrap">{children}<footer className="dl-footer">Powered by <b>MetrixIQ</b> · Only you and your managers can see this page.</footer></div></main>;
+  return <main className="dl-page"><div className="dl-wrap">{children}<footer className="dl-footer">Powered by <b>MetrixIQ</b> · Private scorecard link · Do not forward.</footer></div></main>;
 }
 
 export default async function DriverLinkPage({ params }) {
@@ -47,6 +47,8 @@ export default async function DriverLinkPage({ params }) {
   const { driver, company, scorecard } = page;
   const tierClass = TIER_CLASS[scorecard.tier] || "none";
   const maxTrend = 100;
+  const report=scorecard.report;
+  const signed=n=>n==null?"—":(n>0?"+":"")+n+" pts";
 
   return <Shell>
     <SeenBeacon token={token} />
@@ -76,6 +78,23 @@ export default async function DriverLinkPage({ params }) {
         </li>)}</ul>
       </section>
 
+      {report && <section className="dl-card dl-report">
+        <span className="dl-kicker">Individual performance report</span>
+        <h2>Last {report.weeks} available weeks</h2>
+        <div className="dl-report-kpis">
+          <div><small>Average score</small><b>{report.average??"—"}</b></div>
+          <div><small>Best score</small><b>{report.best??"—"}</b></div>
+          <div><small>vs previous report</small><b>{signed(report.weekChange)}</b></div>
+          <div><small>First to latest</small><b>{signed(report.periodChange)}</b></div>
+        </div>
+        <h3>Your action plan</h3>
+        {report.actions.length?<ol className="dl-actions">{report.actions.map(item=><li key={item.key}><b>{item.label} · up to {item.latestGap} metric pts</b><strong>{item.target}</strong><p>{item.advice}</p><small>Below full points in {item.belowTargetWeeks} of {item.measuredWeeks} measured weeks.</small></li>)}</ol>:<p>No measured metric is below full points this week. Maintain your standards.</p>}
+        {report.missing.length>0&&<p className="dl-report-note">Missing or non-applicable evidence: {report.missing.join(", ")}. Check with your manager; missing values are not treated as confirmed failures in this report.</p>}
+        <h3>Recurring opportunities</h3>
+        {report.recurringIssues.length?<ul className="dl-recurring">{report.recurringIssues.map(item=><li key={item.key}><span>{item.label}</span><b>{item.belowTargetWeeks}/{item.measuredWeeks} weeks</b></li>)}</ul>:<p>No recurring loss in the measured metrics.</p>}
+        <details className="dl-history"><summary>View weekly metric breakdown</summary>{report.metrics.map(item=><section key={item.key}><h4>{item.label}</h4><div className="dl-history-weeks">{item.history.map((w,i)=><div key={w.periodEnd||i}><small>{w.weekLabel}</small><b>{w.value}</b><small>{w.points==null?"No data":w.points+"/"+w.maxPoints+" pts"}</small></div>)}</div></section>)}</details>
+        <p className="dl-report-note">Guidance is based on available imported scorecards, not a determination of the cause of an exception. Discuss route and customer evidence with your manager. Metric points are not necessarily the same as changes in the normalised overall score.</p>
+      </section>}
       {scorecard.trend.length > 1 && <section className="dl-card">
         <h2>Last {scorecard.trend.length} weeks</h2>
         <div className="dl-trend">{scorecard.trend.map((week) => <div key={week.weekLabel} className={"tier-" + (TIER_CLASS[week.tier] || "none")}>

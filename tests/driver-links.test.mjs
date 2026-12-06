@@ -89,3 +89,16 @@ test("driver link pages are private and wired into the app", () => {
   assert.ok(server.includes("authoriseManager"));
   assert.ok(fs.readFileSync("app/api/driver-links/route.js", "utf8").match(/authoriseManager\(/g).length >= 3);
 });
+
+test("six-week driver report uses real measured periods and accurate targets",()=>{
+ const rows=[week("2026-10-25",{psb:0}),week("2026-11-01",{psb:1}),week("2026-11-08",{psb:0}),week("2026-11-15",{psb:1}),week("2026-11-22",{psb:0}),week("2026-11-29",{psb:0,dsc_dpmo:900,cdf_dpmo:6000,pod:null})];
+ const card=buildDriverLinkScorecard(driver,rows);
+ assert.equal(card.report.weeks,6);
+ assert.equal(card.metrics.find(x=>x.key==="psb").points,7);
+ assert.equal(card.report.recurringIssues.find(x=>x.key==="psb").belowTargetWeeks,2);
+ assert.equal(card.report.actions.find(x=>x.key==="dsc_dpmo").latestGap,11);
+ assert.match(card.report.actions.find(x=>x.key==="cdf_dpmo").target,/2,500/);
+ assert.ok(!card.report.actions.some(x=>x.key==="pod"));
+ assert.ok(card.report.missing.some(x=>x.includes("POD")));
+ assert.equal(card.report.weekChange,Math.round((card.score-card.trend.at(-2).score)*100)/100);
+});
