@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CONFIRMATION_RESEND_COOLDOWN_MS, requestSignupConfirmation } from "../lib/auth/confirmation.js";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Brand from "./Brand";
@@ -19,6 +20,13 @@ export default function LoginClient() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [resendCoolingDown, setResendCoolingDown] = useState(false);
+
+  useEffect(() => {
+    if (!resendCoolingDown) return undefined;
+    const timer = window.setTimeout(() => setResendCoolingDown(false), CONFIRMATION_RESEND_COOLDOWN_MS);
+    return () => window.clearTimeout(timer);
+  }, [resendCoolingDown]);
   const redirectingRef = useRef(false);
 
   useEffect(() => {
@@ -140,7 +148,7 @@ export default function LoginClient() {
           router.replace("/app");
           return;
         }
-        setNotice("If this is a new account, check your inbox and spam folder for a confirmation link. Already registered or no email received? Choose Sign in or Forgot password.");
+        setNotice("If this is a new account, check your inbox and spam folder for a confirmation link. Already registered or no email received? Choose Sign in or Forgot password. You can also request another confirmation email.");
         return;
       }
 
@@ -159,6 +167,27 @@ export default function LoginClient() {
     }
   }
 
+
+  async function resendConfirmation() {
+    if (busy || resendCoolingDown || inviteMode) return;
+    const clean = email.trim().toLowerCase();
+    setError("");
+    setNotice("");
+    if (!/^\S+@\S+\.\S+$/.test(clean)) {
+      setError("Enter a valid email address first.");
+      return;
+    }
+    setBusy(true);
+    setResendCoolingDown(true);
+    try {
+      const supabase = getSupabaseBrowserClient();
+      setNotice(await requestSignupConfirmation(supabase, clean, window.location.origin));
+    } catch {
+      setError("Could not request confirmation. Please try again later.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function forgotPassword() {
     setError("");
@@ -265,6 +294,7 @@ export default function LoginClient() {
             </>}
             <label>Email<input type="email" autoComplete="email" value={email} readOnly={invitedEmailLocked} onChange={(e) => setEmail(e.target.value)} /></label>
             <label>Password<input type="password" autoComplete={register ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} /></label>{!register && <button type="button" className="auth-forgot" disabled={busy} onClick={forgotPassword}>Forgot password?</button>}
+            {register && !inviteMode && <button className="auth-forgot" type="button" disabled={busy || resendCoolingDown} onClick={resendConfirmation}>{resendCoolingDown ? "Please wait before resending" : "Resend confirmation email"}</button>}
             {error && <div className="form-error">{error}</div>}
             {notice && <div role="status" className="form-notice">{notice}</div>}
             <button className="submit-btn" disabled={busy}>{busy ? (register ? "Creating account…" : "Signing in…") : register ? (inviteMode ? "Join workspace" : "Create workspace") : "Sign in"}<span>→</span></button>
