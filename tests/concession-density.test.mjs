@@ -29,3 +29,12 @@ test("nearby offscreen locations contribute only near edge; visible event counts
  assert.ok(densityBandwidth(500)>densityBandwidth(50000));
  assert.throws(()=>concessionDensity([],{columns:999}));
 });
+
+test("absolute density palette distinguishes isolated and dense zones regardless of viewport peak",()=>{
+ const f={values:new Float32Array([1,2,5,10]),scale:100};
+ const pixels=densityPixels(f);
+ assert.deepEqual([...pixels.slice(0,3)],[255,216,90]);
+ assert.deepEqual([...pixels.slice(8,11)],[224,49,36]);
+ assert.deepEqual([...pixels.slice(12,15)],[155,10,24]);
+ assert.deepEqual(densityPixels({...f,scale:3}),pixels);
+});

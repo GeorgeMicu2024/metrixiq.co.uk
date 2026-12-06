@@ -54,8 +54,11 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
         return route.fulfill({status:200,headers:{...headers,"access-control-expose-headers":"content-range","content-range":financeRows.length?"0-"+(financeRows.length-1)+"/"+financeRows.length:"*/0"},json:financeRows});
       }
       else if(heatmapFixture && path.endsWith("/feedback_events")) {
+        throw Error("Dedicated heatmap must never query CDF feedback events");
+      }
+      else if(heatmapFixture && path.endsWith("/concession_records")) {
         const date=new Date().toISOString().slice(0,10);
-        body=["LS12 1AA","LS12 1AA","LS12 1AB","LS12 1AB"].map((postal_code,i)=>({id:"qa-event-"+i,organization_id:org.id,site:i===3?"DZM1":"DLS4",feedback_date:date,postal_code,dnr_concession:true,tracking_id:"QA-TRACK-"+i}));
+        body=["LS12 1AA","LS12 1AA","LS12 1AB","LS12 1AB"].map((postal_code,i)=>({id:"qa-event-"+i,organization_id:org.id,site:i===3?"DZM1":"DLS4",event_date:date,postal_code,concession_type:"DNR",concession_count:1,shipment_id:"QA-TRACK-"+i}));
         const site=url.searchParams.get("site");
         if(site?.startsWith("eq."))body=body.filter(row=>row.site===site.slice(3));
       }
@@ -202,7 +205,25 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
           assert.ok(await map.evaluate(el=>el.querySelector("canvas")?.getContext("2d").getImageData(0,0,el.querySelector("canvas").width,el.querySelector("canvas").height).data.some((v,i)=>i%4===3&&v>0)),"Density canvas must contain visible heat pixels");
           assert.ok(await map.evaluate(el=>el.getBoundingClientRect().height/el.getBoundingClientRect().width>=.85),"Mobile street map must have a useful near-square viewport");
         }
-        // Reset to min zoom before pinching.
+        const modes=page.getByRole("group",{name:"Concession map mode"});
+        const heatButton=modes.getByRole("button",{name:"Heatmap",exact:true});
+        const hotspotButton=modes.getByRole("button",{name:"Hotspots",exact:true});
+        assert.equal(await heatButton.getAttribute("aria-pressed"),"true");
+        await hotspotButton.click();
+        assert.equal(await map.locator("canvas").count(),0,"Hotspots mode disables density layer");
+        await heatButton.click();
+        await map.locator("canvas").waitFor({state:"attached"});
+        const controls=map.locator("..");
+        await controls.getByRole("button",{name:"Reset postcode map"}).click();
+        const initialSpan=Number(await map.getAttribute("data-map-span"));
+        const minus=controls.getByRole("button",{name:"Zoom out postcode map"});
+        assert.equal(await minus.isEnabled(),true,"Fit bounds must not disable zoom out");
+        await minus.click();
+        await page.waitForFunction(s=>Number(document.querySelector("svg[data-map-span]").dataset.mapSpan)>s*1.9,initialSpan);
+        await minus.click();
+        await page.waitForFunction(s=>Number(document.querySelector("svg[data-map-span]").dataset.mapSpan)>s*3.9,initialSpan);
+        console.log("PASS regional zoom-out and map modes "+engine);
+        // Reset to initial fit before pinching.
         await map.locator("..").getByRole("button",{name:/Reset .*map/}).click();
         await map.scrollIntoViewIfNeeded();
         const before=Number(await map.getAttribute("data-map-zoom"));
