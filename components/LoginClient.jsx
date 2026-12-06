@@ -140,7 +140,7 @@ export default function LoginClient() {
           router.replace("/app");
           return;
         }
-        setNotice("Account created. Check your email to confirm your address, then sign in.");
+        setNotice("If this is a new account, check your inbox and spam folder for a confirmation link. Already registered or no email received? Choose Sign in or Forgot password.");
         return;
       }
 
@@ -266,7 +266,7 @@ export default function LoginClient() {
             <label>Email<input type="email" autoComplete="email" value={email} readOnly={invitedEmailLocked} onChange={(e) => setEmail(e.target.value)} /></label>
             <label>Password<input type="password" autoComplete={register ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} /></label>{!register && <button type="button" className="auth-forgot" disabled={busy} onClick={forgotPassword}>Forgot password?</button>}
             {error && <div className="form-error">{error}</div>}
-            {notice && <div className="form-notice">{notice}</div>}
+            {notice && <div role="status" className="form-notice">{notice}</div>}
             <button className="submit-btn" disabled={busy}>{busy ? (register ? "Creating account…" : "Signing in…") : register ? (inviteMode ? "Join workspace" : "Create workspace") : "Sign in"}<span>→</span></button>
           </form>
 
