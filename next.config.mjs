@@ -61,6 +61,9 @@ const noIndexHeaders = [
 
 const nextConfig = {
   turbopack: { root: process.cwd() },
+  // PDF.js resolves its Node fake worker relative to its installed package.
+  serverExternalPackages: ["pdfjs-dist"],
+  outputFileTracingIncludes: { "/api/imports/validate-pdf": ["./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"] },
   poweredByHeader: false,
   // The homepage hero photo is Amazon's own picture. Next.js resizes it and
   // serves it as AVIF/WebP from our domain (cached), instead of the browser
