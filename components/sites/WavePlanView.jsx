@@ -1251,34 +1251,33 @@ export default function WavePlanView({site="DLS2",drivers=[]}){
      showNotice("Could not create the DZM1 WhatsApp HD images. Please try again.");
    }
  };
- const exportDls4Wave=async(index)=>{
-   if(norm(site)!=="DLS4"||!generated||!sheetRef.current)return;
-   const sheet=sheetRef.current;
-   const waves=Array.from(sheet.querySelectorAll("section.dls4-dispatch"));
-   const wave=waves[index];
-   if(!wave){showNotice("Wave "+(index+1)+" is not available. Check hidden waves and regenerate the plan.");return}
-   const header=Array.from(sheet.children).find(child=>child.tagName==="HEADER");
-   const footer=Array.from(sheet.children).find(child=>child.tagName==="FOOTER");
-   if(!header){showNotice("DCSL header is missing. Please regenerate the plan.");return}
-   const exportSheet=document.createElement("div");
-   exportSheet.className=sheet.className;
-   exportSheet.style.cssText="width:920px;min-width:920px;max-width:920px;margin:0;transform:none;overflow:visible;position:absolute;left:-10000px;top:0;background:#ffffff";
-   exportSheet.appendChild(header.cloneNode(true));
-   exportSheet.appendChild(wave.cloneNode(true));
-   if(footer)exportSheet.appendChild(footer.cloneNode(true));
-   sheet.parentElement.appendChild(exportSheet);
+ // DLS4 uses direct Canvas drawing to avoid Safari foreignObject export failures.
+ const exportDls4Native=async(index=null,share=false)=>{
+   if(!sheetRef.current||!generated)return;
    try{
-     const {toPng}=await import("html-to-image");
-     const width=920;
-     const dataUrl=await toPng(exportSheet,{pixelRatio:3,cacheBust:true,backgroundColor:"#ffffff",width,height:exportSheet.scrollHeight,style:{width:width+"px",minWidth:width+"px",maxWidth:width+"px",margin:"0",transform:"none",overflow:"visible",position:"static",left:"auto",top:"auto"}});
-     const link=document.createElement("a");
-     link.href=dataUrl;
-     link.download="DLS4-Wave-"+(index+1)+"-"+new Date().toISOString().slice(0,10)+".png";
-     document.body.appendChild(link);link.click();link.remove();
-   }catch(error){console.error("DLS4 wave image export failed",error);showNotice("Could not save Wave "+(index+1)+" image. Please try again.")}
-   finally{exportSheet.remove()}
+     const {createDls4Png}=await import("../../lib/dls4-wave-export.mjs");
+     const waves=visibleGroups.map(([key,rows],i)=>{
+       const [time,wave]=key.split("|");
+       return {index:i,title:site+" · "+waveLabel(wave).toUpperCase(),parking:dzmParking(wave,time),loading:dehDisplayTime(wave,"load",time),rows};
+     }).filter(w=>index===null||w.index===index);
+     const logo=sheetRef.current.querySelector(".dcsl-mark-image");
+     const blob=await createDls4Png(waves,{textSize:planFontSize,logo,date:new Date().toLocaleDateString("en-GB",{weekday:"long",day:"2-digit",month:"long",year:"numeric"})});
+     const date=new Date().toISOString().slice(0,10);
+     const name=index===null?"DCSL-Wave-Plan-"+date+".png":"DLS4-Wave-"+(index+1)+"-"+date+".png";
+     if(share&&navigator.share&&typeof File==="function"){
+       try{
+         const file=new File([blob],name,{type:"image/png"});
+         if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:"DCSL Wave Plan",text:site+" Wave Plan"});return}
+       }catch(error){if(error?.name==="AbortError")return;console.warn("Native share failed; downloading PNG",error)}
+     }
+     const url=URL.createObjectURL(blob),link=document.createElement("a");
+     link.href=url;link.download=name;document.body.appendChild(link);
+     try{link.click()}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+   }catch(error){console.error("DLS4 native Wave Plan export failed",error);showNotice("Could not create the Wave Plan image. Please try again.")}
  };
+ const exportDls4Wave=async(index)=>{if(norm(site)==="DLS4")await exportDls4Native(index)};
  const exportPng=async(share=false)=>{
+   if(norm(site)==="DLS4")return exportDls4Native(null,share);
    if(!sheetRef.current)return;
    try{
      const {toPng}=await import("html-to-image");
