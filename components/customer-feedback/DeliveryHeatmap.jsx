@@ -1,6 +1,8 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
 import PostcodeLocationMap from "./PostcodeLocationMap";
+import ConcessionLocationImport from "./ConcessionLocationImport";
+import {normalizeDedicatedConcessions} from "../../lib/analytics/dedicatedConcessionEvents";
 import ConcessionAreaRanking from "./ConcessionAreaRanking";
 import {fetchWeeklyConcessionCoverage} from "../../lib/analytics/weeklyConcessionCoverage";
 import {formatNumber as num} from "./heatScale";
@@ -29,6 +31,7 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
   const [search,setSearch]=useState("");
   const [retry,setRetry]=useState(0);
   const [selectedPostcode,setSelectedPostcode]=useState("");
+  const [preview,setPreview]=useState(null);
   const detailed=Boolean(canReviewConcessions);
   // Do not carry a postcode search or selected hotspot into a different station.
   useEffect(()=>{setSearch("");setSelectedPostcode("");},[organizationId,siteFilter]);
@@ -66,26 +69,30 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
       .finally(()=>clearTimeout(timeout));
     return()=>{active=false;clearTimeout(timeout);controller.abort();};
   },[key,window,organizationId,siteFilter,scopeKey,detailed]);
+  const previewRows=detailed&&preview?.key===key?preview.rows:null;
+  const previewActive=Array.isArray(previewRows);
   const result=useMemo(()=>state.key===key&&!state.loading&&!state.error&&window?buildDeliveryHeatmap(state.rows,{organizationId,site:siteFilter,allowedSites:scopeKey?scopeKey.split(","):[],end,weeks,period,customStart,metric,includePostcodes:detailed}):null,[state,key,window,organizationId,siteFilter,scopeKey,end,weeks,period,customStart,metric,detailed]);
+  const previewResult=useMemo(()=>previewActive&&window?buildDeliveryHeatmap(normalizeDedicatedConcessions(previewRows.map((r,i)=>({...r,id:"preview-"+i,postcode:r.raw_data?.postcode})),{organizationId,site:siteFilter,allowedSites:scopeKey?scopeKey.split(","):[]}),{organizationId,site:siteFilter,allowedSites:scopeKey?scopeKey.split(","):[],end,weeks,period,customStart,metric,includePostcodes:true}):null,[previewActive,previewRows,window,organizationId,siteFilter,scopeKey,end,weeks,period,customStart,metric]);
+  const mapResult=previewActive?previewResult:result;
   const term=search.trim().toUpperCase().replace(/\s/g,"");
-  const postcodes=useMemo(()=>(result?.postcodeUnits||[]).filter(p=>!term||p.postcode.replace(/\s/g,"").includes(term)),[result,term]);
+  const postcodes=useMemo(()=>(mapResult?.postcodeUnits||[]).filter(p=>!term||p.postcode.replace(/\s/g,"").includes(term)),[mapResult,term]);
   const site=siteFilter==="all"?"All permitted stations":siteFilter;
   const windowText=window?(period==="all"?"All available history":prettyDate(window.start))+" – "+prettyDate(window.end):"";
   const loading=window&&(state.key!==key||state.loading);
   const selectedTotal=postcodes.reduce((n,p)=>n+p.current,0);
   function saveCsv(){
-    if(!result)return;
+    if(!mapResult)return;
     const cell=v=>{const s=String(v??"");return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
-    const lines=[["District","Current","Previous","Change"],...result.districts.map(d=>[d.district,d.current,period==="all"?"":d.previous,period==="all"?"":d.change])];
+    const lines=[["District","Current","Previous","Change"],...mapResult.districts.map(d=>[d.district,d.current,period==="all"?"":d.previous,period==="all"?"":d.change])];
     const blob=new Blob(["\ufeff"+lines.map(l=>l.map(cell).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"});
     const url=URL.createObjectURL(blob),a=document.createElement("a");
-    a.href=url;a.download="MetrixIQ-Concessions-"+siteFilter+"-"+end+".csv";
+    a.href=url;a.download=(previewActive?"MetrixIQ-Preview-Concessions-":"MetrixIQ-Concessions-")+siteFilter+"-"+end+".csv";
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
   }
   return <div className="hm-page hm-single">
     <header className="hm-header">
       <div><span className="page-kicker">CUSTOMER EXPERIENCE</span><h1>Concessions Heatmap</h1><p>{site} · {windowText}</p></div>
-      <button className="btn hm-export-summary" onClick={saveCsv} disabled={!result?.districts.length}>Export district totals</button>
+      <button className="btn hm-export-summary" onClick={saveCsv} disabled={!mapResult?.districts.length}>{previewActive?"Export preview areas":"Export district totals"}</button>
     </header>
     <section className="hm-toolbar" aria-label="Heatmap filters">
       <label className="hm-field"><span>Period</span><select aria-label="Heatmap period" value={periodSelection} onChange={e=>{setPeriod(e.target.value);setSelectedPostcode("");}}>{HEATMAP_PERIODS.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
@@ -112,21 +119,22 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
         {!coverage.data.reportCount&&<p className="hm-note">No verified complete-week reports for these dates and stations.</p>}
       </>}
     </section>}
-    {result&&<section className="hm-card hm-map-card" aria-label="Concessions overview">
+    {detailed&&<ConcessionLocationImport key={key} organizationId={organizationId} siteFilter={siteFilter} allowedSites={allowedSites} onPreview={rows=>{setPreview(rows?{key,rows}:null);setSearch("");setSelectedPostcode("");}}/>}
+    {mapResult&&<section className="hm-card hm-map-card" aria-label="Concessions overview">
       <div className="hm-map-head">
-        <div><h2>{detailed?"Street-level concessions":"Concession totals"}</h2><p>Dedicated concession reports · {windowText}</p></div>
-        <div className="hm-total"><strong>{num(result.current)}</strong><span>Individual DNR events</span></div>
+        <div><h2>{detailed?"Street-level concessions":"Concession totals"}</h2><p>{previewActive?"Unsaved import preview":"Dedicated concession reports"} · {windowText}</p></div>
+        <div className="hm-total"><strong>{num(mapResult.current)}</strong><span>Individual DNR events</span></div>
       </div>
-      {detailed&&result.current===0&&<p className="hm-note" role="status">No individual concession records with tracking data are available for this period. A detailed Delivery Concessions report with destination postcodes must be retained before this map can be populated. Weekly totals remain available above.</p>}
-      {detailed?<PostcodeLocationMap key={key} units={postcodes} selected={selectedPostcode} onSelect={setSelectedPostcode} filtered={Boolean(term)} totalConcessions={result.current} />:
+      {detailed&&mapResult.current===0&&<p className="hm-note" role="status">No individual concession records with tracking data are available for this period. A detailed Delivery Concessions report with destination postcodes must be retained before this map can be populated. Weekly totals remain available above.</p>}
+      {detailed?<PostcodeLocationMap key={key+"|"+previewActive} units={postcodes} selected={selectedPostcode} onSelect={setSelectedPostcode} filtered={Boolean(term)} totalConcessions={mapResult.current} />:
         <div className="hm-empty" role="status">Street-level postcode locations require concession review permission. You can still export authorised district totals.</div>}
       {detailed&&term&&<p className="hm-note">{num(selectedTotal)} concessions match this postcode search.</p>}
       <details className="hm-map-source"><summary>Data coverage &amp; sources</summary>
-        <p>Identifiable duplicate shipments counted once; conflicting shipment groups excluded: {num(result.conflictingShipments)}. Only authorised stations and the selected period are included.</p>
-        <p>{num(result.unmappedCurrent)} events lack a valid district code. {detailed&&<>{num(result.current-result.unitMappedCurrent)} events lack a complete postcode. Additional coordinate lookups may be unresolved.</>} Weekly totals without location cannot be placed on a street. Counts are not failure rates or evidence of driver/customer fault.</p>
+        <p>Identifiable duplicate shipments counted once; conflicting shipment groups excluded: {num(mapResult.conflictingShipments)}. Only authorised stations and the selected period are included.</p>
+        <p>{num(mapResult.unmappedCurrent)} events lack a valid district code. {detailed&&<>{num(mapResult.current-mapResult.unitMappedCurrent)} events lack a complete postcode. Additional coordinate lookups may be unresolved.</>} Weekly totals without location cannot be placed on a street. Counts are not failure rates or evidence of driver/customer fault.</p>
         <p>Street points are approximate postcode references, not exact delivery addresses. Contains OS data © Crown copyright and database right 2026; Royal Mail and National Statistics copyright and database right 2026. <a href="/geo/codepoint/licence.txt" target="_blank" rel="noreferrer">Reference licence</a>.</p>
       </details>
     </section>}
-    {result&&<ConcessionAreaRanking key={JSON.stringify([organizationId,siteFilter,scopeKey,periodSelection,end,customStart])} result={result} site={site} canReviewConcessions={detailed}/>}
+    {mapResult&&<ConcessionAreaRanking key={JSON.stringify([organizationId,siteFilter,scopeKey,periodSelection,end,customStart,previewActive])} result={mapResult} site={site+(previewActive?" · Unsaved import preview":"")} canReviewConcessions={detailed}/>}
   </div>;
 }
