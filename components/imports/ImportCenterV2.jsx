@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import ConcessionIntelligence from "../customer-feedback/ConcessionIntelligence";
 import { scanDestinationEvidenceFiles } from "../../lib/analytics/destinationEvidenceImport";
 import { analyseFiles } from "../../lib/imports/workerAnalysis";
+import { validateFreePdfQueue } from "../../lib/imports/serverPdfValidation";
 import {
   IMPORT_ACCEPT,
   fileFingerprint,
@@ -267,6 +268,8 @@ export default function ImportCenterV2({
       const acceptedNames=new Set(accepted.map(file=>file.name));
       const invalid=(preview.fileResults||[]).filter(file=>acceptedNames.has(file.name)&&file.status==="error"&&(/scorecard/i.test(file.name)||/scorecard integrity/i.test(file.error||"")));
       if(invalid.length)throw new Error(invalid.map(file=>file.error||file.name).join("; "));
+      await validateFreePdfQueue({supabase,organizationId,files:accepted,scorecardOnly});
+      if(currentEvidenceScope.current!==evidenceScope)throw new Error("Workspace scope changed. Analyse the queue again.");
       for(const file of accepted){
         if(actions[fileFingerprint(file)]!=="replace")continue;
         if(/scorecard/i.test(file.name)||preview.fileResults?.some(row=>row.name===file.name&&/scorecard/i.test(row.reportType||"")))continue;
