@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {postcodeDistrict,heatmapWindows,buildDeliveryHeatmap,fetchDeliveryHeatmapEvents} from "../lib/analytics/deliveryHeatmap.js";
+import {postcodeDistrict,heatmapWindows,buildDeliveryHeatmap,fetchDeliveryHeatmapEvents,rankConcessionAreas} from "../lib/analytics/deliveryHeatmap.js";
 
 test("normalises outward codes without returning full postcodes",()=>{
   for(const [input,expected] of [["yo21 1ab","YO21"],["LS123AB","LS12"],["SW1A 1AA","SW1A"],["EC1A","EC1A"],["GIR 0AA","GIR"],["  dl 10  ","DL10"],["invalid",null],["YO21 1A",null],[null,null],["LS12 3AB 4CD",null]])assert.equal(postcodeDistrict(input),expected,input);
@@ -72,4 +72,20 @@ test("calendar presets use complete UK calendar weeks/months and support all tim
   assert.throws(()=>heatmapWindows("2026-12-03",4,"custom","2026-12-04"));
   const r=buildDeliveryHeatmap([row("old",{feedback_date:"2020-01-01"}),row("new"),row("foreign",{organization_id:"org-b"})],{organizationId:"org-a",end:"2026-12-03",period:"all"});
   assert.equal(r.current,2);assert.equal(r.previous,0);
+});
+
+test("hotspot rankings use scoped deduplicated current and previous counts",()=>{
+ const rows=[row("a",{tracking_id:"UK000001"}),row("dup",{tracking_id:"UK000001"}),row("b",{tracking_id:"UK000002"}),row("prev",{feedback_date:"2026-11-01"}),row("new",{postal_code:"YO22 1AA"}),row("old",{postal_code:"YO23 1AA",feedback_date:"2026-11-01"}),row("unknown",{postal_code:null}),row("foreign",{site:"DLS4"})];
+ const scope={organizationId:"org-a",site:"DZM1",end:"2026-12-03",metric:"dnr",includePostcodes:true};
+ const result=buildDeliveryHeatmap(rows,scope);
+ const ranking=rankConcessionAreas(result);
+ assert.deepEqual(ranking.map(r=>[r.area,r.current,r.previous,r.trend,r.recurring]),[["YO21",2,1,"up",true],["YO22",1,0,"new",false],["YO23",0,1,"down",false]]);
+ assert.equal(ranking[0].share,50);
+ assert.equal(ranking[0].percentChange,100);
+ assert.equal(ranking[1].percentChange,null);
+ assert.equal(ranking[2].percentChange,-100);
+ assert.equal(rankConcessionAreas(result,{detail:true})[0].area,"YO21 1AB");
+ const all=rankConcessionAreas(buildDeliveryHeatmap(rows,{...scope,period:"all"}));
+ assert.ok(all.every(r=>r.previous===null&&r.change===null&&r.trend==="unavailable"&&!r.recurring));
+ assert.deepEqual(rankConcessionAreas(buildDeliveryHeatmap([],{...scope,includePostcodes:false}),{detail:true}),[]);
 });
