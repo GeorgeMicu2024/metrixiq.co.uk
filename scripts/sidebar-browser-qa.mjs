@@ -18,6 +18,7 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
     const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",...(engine==="webkit-touch"?{isMobile:true,hasTouch:true,deviceScaleFactor:3}:{})});
     let fixtureRole="manager";
     let heatmapFixture=false;
+    const savedLocations=[];
     const financeRows=[];
     const permissions={view_dashboard:true,view_driver_data:true,view_scorecards:true,view_reports:true};
     await context.addInitScript(value=>{localStorage.setItem("sb-hsbxqiuvciwalxogqceb-auth-token",JSON.stringify(value));},session);
@@ -56,9 +57,19 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
       else if(heatmapFixture && path.endsWith("/feedback_events")) {
         throw Error("Dedicated heatmap must never query CDF feedback events");
       }
-      else if(heatmapFixture && path.endsWith("/concession_records")) {
+      else if(heatmapFixture && path.endsWith("/concession_location_records")) {
+        assert.equal(url.searchParams.get("organization_id")||"eq."+org.id,"eq."+org.id);
+        if(req.method()==="POST"){
+          const payload=req.postDataJSON();
+          assert.ok(payload.every(row=>row.organization_id===org.id&&row.site==="DLS4"&&row.postcode==="LS12 1AA"));
+          assert.ok(payload.every(row=>Object.keys(row).sort().join(",")==="event_date,organization_id,postcode,shipment_id,site"));
+          assert.equal(url.searchParams.get("on_conflict"),"organization_id,shipment_id");
+          const added=payload.filter(row=>!savedLocations.some(x=>x.shipment_id===row.shipment_id)).map((row,i)=>({...row,id:"imported-"+i}));
+          savedLocations.push(...added);
+          return route.fulfill({status:201,headers,json:added.map(row=>({id:row.id}))});
+        }
         const date=new Date().toISOString().slice(0,10);
-        body=["LS12 1AA","LS12 1AA","LS12 1AB","LS12 1AB"].map((postal_code,i)=>({id:"qa-event-"+i,organization_id:org.id,site:i===3?"DZM1":"DLS4",event_date:date,postal_code,concession_type:"DNR",concession_count:1,shipment_id:"QA-TRACK-"+i}));
+        body=["LS12 1AA","LS12 1AA","LS12 1AB","LS12 1AB"].map((postcode,i)=>({id:"qa-event-"+i,organization_id:org.id,site:i===3?"DZM1":"DLS4",event_date:date,postcode,shipment_id:"QA-TRACK-"+i})).concat(savedLocations);
         const site=url.searchParams.get("site");
         if(site?.startsWith("eq."))body=body.filter(row=>row.site===site.slice(3));
       }
@@ -302,6 +313,18 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
         console.log("PASS map pinch in/out "+(native?"Chromium native CDP multi-touch":"WebKit synthetic DOM touch events")+" "+await map.getAttribute("aria-label"));
       }
       await page.screenshot({path:"qa-artifacts/heatmap-"+engine+".png"});
+      await page.getByText("Match concession locations",{exact:true}).click();
+      const panel=page.locator('details[aria-label="Concession postcode import"]');
+      await panel.getByLabel("Company / DSP code").fill("DCSL");
+      const date=new Date().toISOString().slice(0,10);
+      await panel.getByLabel("Delivery Concessions report (CSV/XLSX)",{exact:true}).setInputFiles({name:"concessions.csv",mimeType:"text/csv",buffer:Buffer.from("Tracking Number,Service Area,DSP,Concession Date,Concession Type,Postcode\nQA-IMPORT-1,DLS4,DCSL,"+date+",DNR,LS12 1AA\n")});
+      await panel.getByRole("button",{name:"Preview matched locations"}).click();
+      await panel.getByText("Matched postcodes",{exact:true}).waitFor();
+      await panel.getByLabel("I have checked that these matched records are authorised, confirmed DNR concessions from this station.").check();
+      await panel.getByRole("button",{name:"Save verified locations"}).click();
+      await page.waitForFunction(()=>document.querySelector(".hm-total strong")?.textContent==="4");
+      assert.equal(savedLocations.length,1);
+      console.log("PASS verified concession location import and map refresh "+engine);
       heatmapFixture=false;
       delete permissions.manage_incidents;
     }
