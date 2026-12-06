@@ -28,7 +28,9 @@ test("Driver directory limits rendered rows while filtering and ranking every dr
 test("Homepage modal defers the SDK and records successful password sign-in only",()=>{
  assert.match(auth,/async function loadSupabase\(\)/);
  assert.match(auth,/await import\("\.\.\/lib\/supabase\/client"\)/);
- assert.equal((auth.match(/await loadSupabase\(\)/g)||[]).length,3);
+ assert.equal((auth.match(/await loadSupabase\(\)/g)||[]).length,4);
+ assert.match(auth,/async function resendConfirmation\(\)\s*\{[\s\S]*?const supabase = await loadSupabase\(\);[\s\S]*?requestSignupConfirmation\(supabase,/);
+ assert.doesNotMatch(auth,/^import .*from ["'][^"']*supabase\/client["']/m);
  assert.match(auth,/signInWithPassword[\s\S]*?if \(error\) throw error;\s*try \{ sessionStorage\.setItem\("metrixiq\.signinDuration"/);
  assert.match(auth,/signInWithOAuth/);
  assert.match(auth,/resetPasswordForEmail/);

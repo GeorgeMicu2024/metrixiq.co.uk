@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CONFIRMATION_RESEND_COOLDOWN_MS, requestSignupConfirmation } from "../lib/auth/confirmation.js";
 async function loadSupabase() {
   const { getSupabaseBrowserClient } = await import("../lib/supabase/client");
   return getSupabaseBrowserClient();
@@ -70,6 +71,13 @@ export default function LandingAuthModal() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [resendCoolingDown, setResendCoolingDown] = useState(false);
+
+  useEffect(() => {
+    if (!resendCoolingDown) return undefined;
+    const timer = window.setTimeout(() => setResendCoolingDown(false), CONFIRMATION_RESEND_COOLDOWN_MS);
+    return () => window.clearTimeout(timer);
+  }, [resendCoolingDown]);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
@@ -180,7 +188,7 @@ export default function LandingAuthModal() {
           return;
         }
 
-        setMessage("Account created. Check your email to confirm your address, then continue to MetrixIQ.");
+        setMessage("If this is a new account, check your inbox and spam folder for a confirmation link. Already registered or no email received? Choose Sign in or Forgot password. You can also request another confirmation email.");
         setIsError(false);
         setBusy(false);
         return;
@@ -220,6 +228,30 @@ export default function LandingAuthModal() {
       setIsError(true);
       setMessage(error?.message || "Google sign-in is not available right now.");
       setGoogleBusy(false);
+    }
+  }
+
+  async function resendConfirmation() {
+    if (busy || googleBusy || resendCoolingDown) return;
+    const clean = email.trim().toLowerCase();
+    setMessage("");
+    setIsError(false);
+    if (!validEmail(clean)) {
+      setIsError(true);
+      setMessage("Enter a valid email address first.");
+      return;
+    }
+    setBusy(true);
+    setResendCoolingDown(true);
+    try {
+      const supabase = await loadSupabase();
+      persistIntent();
+      setMessage(await requestSignupConfirmation(supabase, clean, window.location.origin));
+    } catch {
+      setIsError(true);
+      setMessage("Could not request confirmation. Please try again later.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -301,7 +333,8 @@ export default function LandingAuthModal() {
           </label>
 
           {!register && <button className="mk-auth-forgot" type="button" disabled={busy} onClick={forgotPassword}>Forgot password?</button>}
-          {message && <div className={isError ? "mk-auth-status error" : "mk-auth-status success"}>{message}</div>}
+          {register && <button className="mk-auth-forgot" type="button" disabled={busy || googleBusy || resendCoolingDown} onClick={resendConfirmation}>{resendCoolingDown ? "Please wait before resending" : "Resend confirmation email"}</button>}
+          {message && <div role={isError ? "alert" : "status"} className={isError ? "mk-auth-status error" : "mk-auth-status success"}>{message}</div>}
 
           <button className="mk-auth-submit" type="submit" disabled={busy || googleBusy}>
             {busy ? (register ? "Creating account…" : "Signing in…") : register ? (intent === "trial" ? "Start Free Trial →" : selectedPlan ? "Continue →" : "Create workspace →") : "Sign in →"}
