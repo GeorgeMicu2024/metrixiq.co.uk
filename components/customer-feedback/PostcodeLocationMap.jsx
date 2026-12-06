@@ -48,7 +48,7 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
   const [state,setState]=useState({key:"",refs:{},loading:true,error:""});
   const [focus,setFocus]=useState(null),[zoom,setZoom]=useState(null),[retry,setRetry]=useState(0);
   const [ownSelected,setOwnSelected]=useState("");
-  const [hover,setHover]=useState("");
+  const dismissTip=()=>{setOwnSelected("");onSelect?.("");};
   const [mapMode,setMapMode]=useState("heat");
   const selected=controlled??ownSelected;
   const [street,setStreet]=useState({key:"",roads:[],missing:[],loading:false});
@@ -114,6 +114,7 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
     if(!camera||!rect.width||!rect.height)return;
     const next=moveStreetCamera(camera,{factor,x:x/rect.width*W,y:y/rect.height*H,dx:dx/rect.width*W,dy:dy/rect.height*H,width:W,height:H,baseSpan:base.span,minZoom,maxZoom});
     if(next.e===camera.e&&next.n===camera.n&&next.zoom===camera.zoom)return;
+    if(!pendingCamera.current)dismissTip();
     pendingCamera.current=next;
     applyPreview(next);
   };
@@ -140,12 +141,11 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
   const field=useMemo(()=>concessionDensity(projected.map(p=>({x:p.x,y:p.y,count:p.current})),{width:W,height:H,rows:Math.round(128*H/W),bandwidth:densityBandwidth(span)}),[projected,H,span]);
   const viewport=useMemo(()=>viewportHotspots(projected,{width:W,height:H,cellSize:H===MOBILE_HEIGHT?58:42}),[projected,H]);
   const active=points.find(p=>p.postcode===selected);
-  const hovered=points.find(p=>p.postcode===hover)||active;
-  const tip=hovered&&px(hovered.e)>=0&&px(hovered.e)<=W&&py(hovered.n)>=0&&py(hovered.n)<=H?hovered:null;
+  const tip=active&&px(active.e)>=0&&px(active.e)<=W&&py(active.n)>=0&&py(active.n)<=H?active:null;
   const mapped=points.reduce((n,p)=>n+p.current,0),total=units.reduce((n,p)=>n+p.current,0);
   const reset=()=>{pendingCamera.current=null;committingCamera.current=null;setFocus(null);setZoom(1);setOwnSelected("");onSelect?.("");};
-  const chooseGroup=g=>{if(g.points.length===1){choose(g.points[0]);return;}setOwnSelected("");onSelect?.("");setHover("");setFocus(clampCenter(center.e+(g.x-W/2)*span/W,center.n-(g.y-H/2)*vertical/H));setZoom(Math.min(maxZoom,effectiveZoom*2));};
-  const choose=p=>{setOwnSelected(p.postcode);onSelect?.(p.postcode);setFocus(p);setZoom(z=>Math.max(z??initialZoom,Math.min(maxZoom,base.span/1000)));};
+  const chooseGroup=g=>{if(g.points.length===1){choose(g.points[0]);return;}dismissTip();setFocus(clampCenter(center.e+(g.x-W/2)*span/W,center.n-(g.y-H/2)*vertical/H));setZoom(Math.min(maxZoom,effectiveZoom*2));};
+  const choose=p=>{if(selected===p.postcode){dismissTip();return;}setOwnSelected(p.postcode);onSelect?.(p.postcode);setFocus(p);setZoom(z=>Math.max(z??initialZoom,Math.min(maxZoom,base.span/1000)));};
   // Follow selections made outside the map (for example from the hotspot ranking).
   useEffect(()=>{
     if(!controlled)return;
@@ -173,7 +173,7 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
           </div><small>{mapMode==="heat"?"Colour intensity shows recorded concession concentration (sectors are approximate)":"Numbered clusters show recorded counts"}</small>
         </div>
         <div className="hm-map hm-street-map">
-          <svg ref={svgRef} viewBox={"0 0 "+W+" "+H} role="group" aria-label="Postcode reference location plot" data-map-zoom={effectiveZoom} data-map-span={span} className="hm-map-svg">
+          <svg ref={svgRef} viewBox={"0 0 "+W+" "+H} role="group" aria-label="Postcode reference location plot" data-map-zoom={effectiveZoom} data-map-span={span} className="hm-map-svg" onClick={dismissTip} onKeyDown={event=>{if(event.key==="Escape")dismissTip();}}>
             <rect width={W} height={H} fill="#f3f0e8"/>
             <g ref={frameRef} data-testid="street-camera-frame">
             <g fill="none" strokeLinecap="round" strokeLinejoin="round" pointerEvents="none">
@@ -189,7 +189,7 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
               const label=p?p.postcode+(p.precision==="sector"?" approximate sector centre: ":" postcode reference: ")+g.count+" current events":g.count+" concessions across "+g.points.length+" postcode locations; zoom in";
               const radius=(H===MOBILE_HEIGHT?17:12)+Math.min(10,Math.sqrt(g.count)*2.5);
               const color=g.count>=5?"#a8192d":g.count>=2?"#e35b36":"#bc7711";
-              return <g key={g.key} role="button" tabIndex={0} aria-label={label} data-hotspot-count={g.count} onClick={()=>chooseGroup(g)} onMouseEnter={()=>setHover(p?.postcode||"")} onMouseLeave={()=>setHover("")} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();chooseGroup(g);}}} className="hm-hotspot">
+              return <g key={g.key} role="button" tabIndex={0} aria-label={label} data-hotspot-count={g.count} onClick={event=>{event.stopPropagation();chooseGroup(g);}} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();chooseGroup(g);}}} className="hm-hotspot">
                 <title>{label}</title><circle cx={g.x} cy={g.y} r={radius} fill={mapMode==="heat"?"#fff":color} fillOpacity={mapMode==="heat"?.82:1} stroke={mapMode==="heat"?color:"#fff"} strokeWidth={mapMode==="heat"?1.8:2.5}/>
                 {p&&active?.postcode===p.postcode&&<circle cx={g.x} cy={g.y} r={radius+3} fill="none" stroke="#0b1f33" strokeWidth={2}/>}
                 <text x={g.x} y={g.y} textAnchor="middle" dominantBaseline="central" fontSize={H===MOBILE_HEIGHT?17:12} fontWeight="800" fill={mapMode==="heat"?"#25334a":"#fff"} pointerEvents="none">{g.count}</text>
@@ -199,13 +199,13 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
             <g transform="translate(16 26)" pointerEvents="none"><path d={"M0 0H"+barWidth} stroke="#334155" strokeWidth="2"/><path d={"M0 -4V0M"+barWidth+" -4V0"} stroke="#334155" strokeWidth="2"/><text x="0" y="-7" fontSize="10" fontWeight="700" fill="#334155">{metres>=1000?metres/1000+" km":metres+" m"}</text></g>
           </svg>
           <div className="hm-map-controls" data-export-exclude="true">
-            <button type="button" aria-label="Zoom in postcode map" disabled={effectiveZoom>=maxZoom} onClick={()=>{pendingCamera.current=null;committingCamera.current=null;setFocus(center);setZoom(Math.min(maxZoom,effectiveZoom*2));}}>+</button>
-            <button type="button" aria-label="Zoom out postcode map" disabled={effectiveZoom<=minZoom} onClick={()=>{pendingCamera.current=null;committingCamera.current=null;setFocus(center);setZoom(Math.max(minZoom,effectiveZoom/2));}}>−</button>
+            <button type="button" aria-label="Zoom in postcode map" disabled={effectiveZoom>=maxZoom} onClick={()=>{dismissTip();pendingCamera.current=null;committingCamera.current=null;setFocus(center);setZoom(Math.min(maxZoom,effectiveZoom*2));}}>+</button>
+            <button type="button" aria-label="Zoom out postcode map" disabled={effectiveZoom<=minZoom} onClick={()=>{dismissTip();pendingCamera.current=null;committingCamera.current=null;setFocus(center);setZoom(Math.max(minZoom,effectiveZoom/2));}}>−</button>
             <span className="hm-zoom-label" aria-hidden="true">{effectiveZoom<1?effectiveZoom.toFixed(2):effectiveZoom.toFixed(1)}×</span>
             <button type="button" aria-label="Reset postcode map" title="Fit all hotspots" onClick={reset}>⟲</button>
           </div>
-          {tip&&<div className="hm-tip" style={{left:"min(max(8px,calc("+(px(tip.e)/W*100)+"% + 14px)),calc(100% - 190px))",top:"min(max(8px,calc("+(py(tip.n)/H*100)+"% - 20px)),calc(100% - 110px))"}}>
-            <b>{tip.postcode}</b>{tip.precision==="sector"&&<div>Approximate sector centre</div>}
+          {tip&&<div className="hm-tip" role="group" aria-label="Hotspot details" style={{pointerEvents:"auto",paddingRight:36,left:"min(max(8px,calc("+(px(tip.e)/W*100)+"% + 14px)),calc(100% - 190px))",top:"min(max(8px,calc("+(py(tip.n)/H*100)+"% - 20px)),calc(100% - 110px))"}}>
+            <button type="button" aria-label="Close hotspot details" onClick={dismissTip} style={{position:"absolute",right:4,top:4,width:30,height:30,border:0,borderRadius:6,color:"#fff",background:"transparent",fontSize:22,cursor:"pointer"}}>×</button><b>{tip.postcode}</b>{tip.precision==="sector"&&<div>Approximate sector centre</div>}
             <div>{tip.current} current · {tip.previous} previous</div>
             <span className={"hm-change "+changeTone(tip.change)}>{changeLabel(tip.change)}</span>
           </div>}
