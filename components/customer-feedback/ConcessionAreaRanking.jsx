@@ -28,7 +28,7 @@ export default function ConcessionAreaRanking({result,site,canReviewConcessions=
       <div><span>Recurring areas</span><strong>{comparable?num(recurring):"—"}</strong><small>{comparable?"Concessions in both periods":"No comparison for all time"}</small></div>
     </div>:<p className="hm-note">No current-period concessions with a location at this precision.</p>}
     <div className="hm-ranking-tools">
-      {canReviewConcessions&&<label className="hm-field"><span>Area</span><select aria-label="Concession area precision" value={full?"postcode":"district"} onChange={e=>{setDetail(e.target.value==="postcode");setLimit(10);}}><option value="district">Postcode districts</option><option value="postcode">Full postcodes</option></select></label>}
+      {canReviewConcessions&&<label className="hm-field"><span>Area</span><select aria-label="Concession area precision" value={full?"postcode":"district"} onChange={e=>{setDetail(e.target.value==="postcode");setLimit(10);}}><option value="district">Postcode districts</option><option value="postcode">Postcodes & sectors</option></select></label>}
       {comparable&&<label className="hm-field"><span>Sort</span><select aria-label="Sort concession hotspots" value={sort} onChange={e=>{setSort(e.target.value);setLimit(10);}}><option value="volume">Most concessions</option><option value="increase">Largest increase</option></select></label>}
     </div>
     {comparable&&<p className="hm-note">Compared with {formatDate(result.windows.previousStart)} – {formatDate(result.windows.previousEnd)} (equal duration). {result.previous===0?"No concessions are recorded in the previous period; missing reports may affect comparisons.":""}</p>}
