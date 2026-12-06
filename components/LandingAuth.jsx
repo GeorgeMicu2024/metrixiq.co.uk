@@ -180,7 +180,7 @@ export default function LandingAuthModal() {
           return;
         }
 
-        setMessage("Account created. Check your email to confirm your address, then continue to MetrixIQ.");
+        setMessage("If this is a new account, check your inbox and spam folder for a confirmation link. Already registered or no email received? Choose Sign in or Forgot password.");
         setIsError(false);
         setBusy(false);
         return;
@@ -301,7 +301,7 @@ export default function LandingAuthModal() {
           </label>
 
           {!register && <button className="mk-auth-forgot" type="button" disabled={busy} onClick={forgotPassword}>Forgot password?</button>}
-          {message && <div className={isError ? "mk-auth-status error" : "mk-auth-status success"}>{message}</div>}
+          {message && <div role={isError ? "alert" : "status"} className={isError ? "mk-auth-status error" : "mk-auth-status success"}>{message}</div>}
 
           <button className="mk-auth-submit" type="submit" disabled={busy || googleBusy}>
             {busy ? (register ? "Creating account…" : "Signing in…") : register ? (intent === "trial" ? "Start Free Trial →" : selectedPlan ? "Continue →" : "Create workspace →") : "Sign in →"}
