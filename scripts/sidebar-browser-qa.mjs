@@ -179,6 +179,10 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
         assert.equal(await globalStation.inputValue(),site,"Local and global site selectors must agree");
         await page.waitForFunction(expected=>document.querySelector(".hm-total strong")?.textContent===expected,String(count));
         await page.waitForFunction(expected=>document.querySelector('[data-testid="heatmap-visible-events"]')?.textContent===expected,String(count));
+        const ranking=page.getByRole("region",{name:"Concession hotspot ranking"});
+        await ranking.getByRole("heading",{name:"Concession hotspots & trends"}).waitFor();
+        assert.equal(await ranking.locator(".hm-ranking-row").first().locator(".hm-ranking-area strong").textContent(),String(count),"Ranking must match selected station totals");
+        assert.match(await ranking.locator(".hm-ranking-row").first().textContent(),/LS12/);
       };
       await checkStation("DLS4",3);
       await checkStation("DZM1",1);
