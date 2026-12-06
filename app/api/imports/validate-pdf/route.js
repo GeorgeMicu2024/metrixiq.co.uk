@@ -59,7 +59,13 @@ export async function POST(request) {
     let reports;
     try {
       reports = await parsePdf(file, { strictContent: true, serverRuntime: true, maxPages: 100, maxTextChars: 500000 });
-    } catch {
+    } catch (error) {
+      // Diagnostic details are permitted only in the disposable loopback QA.
+      // Hosted environments never log report contents or parser error messages.
+      if (process.env.METRIXIQ_QA_DISPOSABLE_LOCAL === "yes" &&
+          process.env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:54321") {
+        console.error("[pdf-local-qa]", error?.name, error?.message);
+      }
       return json({ error: "PDF content could not be validated." }, 422);
     }
     if (reports.length !== 1 || !reports[0].rows) return json({ error: "Unsupported or empty PDF report." }, 422);
