@@ -109,7 +109,7 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
         <div><h2>{detailed?"Street-level concessions":"Concession totals"}</h2><p>{previewActive?"Unsaved import preview":"Dedicated concession reports"} · {windowText}</p></div>
         <div className="hm-total"><strong>{num(mapResult.current)}</strong><span>Individual DNR events</span></div>
       </div>
-      {detailed&&mapResult.current===0&&<p className="hm-note" role="status">No verified concession locations saved for this period. Use Match concession locations to import the original Delivery Concessions report and optional Packages report.</p>}
+      {detailed&&mapResult.current===0&&<p className="hm-note" role="status">No verified concession locations saved for this period. Use Import concessions. Weekly driver totals cannot identify delivery locations; a shipment-level report is required.</p>}
       {detailed?<PostcodeLocationMap key={key+"|"+previewActive} units={postcodes} selected={selectedPostcode} onSelect={setSelectedPostcode} filtered={Boolean(term)} totalConcessions={mapResult.current} />:
         <div className="hm-empty" role="status">Street-level postcode locations require concession review permission. You can still export authorised district totals.</div>}
       {detailed&&term&&<p className="hm-note">{num(selectedTotal)} concessions match this postcode search.</p>}
