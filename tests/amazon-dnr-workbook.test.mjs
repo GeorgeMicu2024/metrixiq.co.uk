@@ -31,3 +31,10 @@ test("All Sites auto-detects workbook station but rejects unauthorised sites",()
  assert.throws(()=>parseAmazonDnrWorkbook([sheet],{organizationId:"qa-org",site:"all",allowedSites:["DZM1"]}),/outside your authorised selection/);
  assert.throws(()=>parseAmazonDnrWorkbook([sheet],{organizationId:"qa-org",site:"all"}),/outside your authorised selection/);
 });
+
+import {heatmapWindows,HEATMAP_PERIODS} from "../lib/analytics/deliveryHeatmap.js";
+test("weekly filters support last completed week and trailing two weeks",()=>{
+ assert.deepEqual(HEATMAP_PERIODS.slice(0,3).map(([key])=>key),["lastWeek","2","4"]);
+ assert.deepEqual(heatmapWindows("2026-12-06",4,"lastWeek"),{start:"2026-11-23",end:"2026-11-29",previousStart:"2026-11-16",previousEnd:"2026-11-22"});
+ assert.deepEqual(heatmapWindows("2026-12-06",2),{start:"2026-11-23",end:"2026-12-06",previousStart:"2026-11-09",previousEnd:"2026-11-22"});
+});
