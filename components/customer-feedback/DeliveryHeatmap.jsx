@@ -37,7 +37,8 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
   useEffect(()=>{setSearch("");setSelectedPostcode("");},[organizationId,siteFilter]);
   const [state,setState]=useState({key:"",loading:true,error:"",rows:[]});
   const scopeKey=allowedSites.slice().sort().join(",");
-  const key=JSON.stringify([organizationId,siteFilter,scopeKey,end,weeks,period,customStart,metric,retry]);
+  const importKey=JSON.stringify([organizationId,siteFilter,scopeKey,end,weeks,period,customStart,metric]);
+  const key=JSON.stringify([importKey,retry]);
   const window=useMemo(()=>{try{return heatmapWindows(end,weeks,period,customStart);}catch{return null;}},[end,weeks,period,customStart]);
   useEffect(()=>{
     if(!window||!organizationId)return;
@@ -103,13 +104,13 @@ export default function DeliveryHeatmap({organizationId,siteFilter="all",allowed
     {!window&&<p className="hm-inline-alert" role="alert">Select a valid date range.</p>}
     {loading&&<div className="hm-skeleton hm-skeleton-map" role="status">Loading concessions…</div>}
     {state.key===key&&state.error&&<section className="hm-card hm-error" role="alert"><b>We could not load concessions.</b><p>{state.error}</p><button className="btn primary" onClick={()=>setRetry(n=>n+1)}>Retry</button></section>}
-    {detailed&&<ConcessionLocationImport key={key} organizationId={organizationId} siteFilter={siteFilter} allowedSites={allowedSites} onSaved={()=>setRetry(n=>n+1)} onPreview={rows=>{setPreview(rows?{key,rows}:null);setSearch("");setSelectedPostcode("");}}/>}
+    {detailed&&<ConcessionLocationImport key={importKey} organizationId={organizationId} siteFilter={siteFilter} allowedSites={allowedSites} onSaved={()=>setRetry(n=>n+1)} onPreview={rows=>{setPreview(rows?{key,rows}:null);setSearch("");setSelectedPostcode("");}}/>}
     {mapResult&&<section className="hm-card hm-map-card" aria-label="Concessions overview">
       <div className="hm-map-head">
         <div><h2>{detailed?"Concessions by area":"Concession totals"}</h2><p>{previewActive?"Unsaved import preview":"Dedicated concession reports"} · {windowText}</p></div>
         <div className="hm-total"><strong>{num(mapResult.current)}</strong><span>Individual DNR events</span></div>
       </div>
-      {detailed&&mapResult.current===0&&<p className="hm-note" role="status">No verified concession locations saved for this period. Use Import concessions. Weekly driver totals cannot identify delivery locations; a shipment-level report is required.</p>}
+      {detailed&&mapResult.current===0&&<p className="hm-note" role="status">No locations saved yet. Open Import concessions, choose your original Concessions Excel workbook and press Import locations and show map.</p>}
       {detailed?<PostcodeLocationMap key={key+"|"+previewActive} units={postcodes} selected={selectedPostcode} onSelect={setSelectedPostcode} filtered={Boolean(term)} totalConcessions={mapResult.current} />:
         <div className="hm-empty" role="status">Postcode and sector locations require concession review permission. You can still export authorised district totals.</div>}
       {detailed&&term&&<p className="hm-note">{num(selectedTotal)} concessions match this postcode search.</p>}
