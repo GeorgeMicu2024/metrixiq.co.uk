@@ -33,22 +33,25 @@ export default function ConcessionLocationImport({organizationId,siteFilter,allo
  const mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
  const validSite=/^[A-Z]{3}\d{1,2}$/.test(siteFilter||"")&&(!allowedSites.length||allowedSites.includes(siteFilter));
+ const canUpload=validSite||(siteFilter==="all"&&allowedSites.length>0);
+ const importSite=inspection?.kind==="amazon-dnr"?inspection.site:siteFilter;
  const clear=()=>{setResult(null);setError("");setMatchedRows([]);setConfirmed(false);setNotice("");onPreview?.(null);};
  async function chooseReport(file){
   clear();setInspection(null);setReportRows(null);setPackageFile(null);setVerifiedDnrOnly(false);setVerifiedStation(false);
-  if(!file||!validSite)return;
+  if(!file||!canUpload)return;
   setBusy(true);
   try{
     const rows=await readRows(file,{amazonWorkbook:true});
     if(rows.dnrSheets){
-      const parsed=parseAmazonDnrWorkbook(rows.dnrSheets,{organizationId,site:siteFilter});
+      const parsed=parseAmazonDnrWorkbook(rows.dnrSheets,{organizationId,site:siteFilter,allowedSites});
       if(!mounted.current)return;
-      setInspection({kind:"amazon-dnr",company:parsed.company,weeks:parsed.weeks});
+      setInspection({kind:"amazon-dnr",company:parsed.company,site:parsed.site,weeks:parsed.weeks});
       setMatchedRows(parsed.rows);
       setResult({matched:parsed.matched,unmatched:parsed.unmatched,conflicting:parsed.conflicts,duplicates:parsed.duplicates,excluded:parsed.excluded,invalid:parsed.invalid,rows:parsed.rows.length});
       onPreview?.(parsed.rows);
       return;
     }
+    if(!validSite)throw Error("For legacy reports, select a station. Original DNR Concessions Excel files detect the station automatically.");
     const report=inspectConcessionReport(rows,file.name,siteFilter);if(!mounted.current)return;setInspection(report);if(report.kind==="detail")setReportRows(rows);
   }
   catch(e){if(mounted.current)setError(e?.message||"Could not recognise report.");}
@@ -70,10 +73,10 @@ export default function ConcessionLocationImport({organizationId,siteFilter,allo
   finally{if(mounted.current)setBusy(false);}
  }
  async function save(){
-  if(!validSite||!confirmed||saving||busy||!result?.matched)return;
+  if(!canUpload||(!confirmed&&inspection?.kind!=="amazon-dnr")||saving||busy||!result?.matched)return;
   setSaving(true);setError("");setNotice("");
   try{
-   const outcome=await saveConcessionLocations(getSupabaseBrowserClient(),matchedRows,{organizationId,site:siteFilter,allowedSites});
+   const outcome=await saveConcessionLocations(getSupabaseBrowserClient(),matchedRows,{organizationId,site:importSite,allowedSites});
    if(!mounted.current)return;
    setNotice(outcome.saved+" new locations saved · "+outcome.skipped+" existing shipment records skipped. Existing records were not overwritten.");
    if(outcome.error)setError(outcome.error);
@@ -82,15 +85,15 @@ export default function ConcessionLocationImport({organizationId,siteFilter,allo
   finally{if(mounted.current)setSaving(false);}
  }
  return <details className="hm-card" aria-label="Concession postcode import" style={{marginTop:12}}>
-  <summary style={{fontWeight:700,cursor:"pointer"}}>Import concessions</summary>
+  <summary className="btn primary" style={{fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,minHeight:44,width:"100%",boxSizing:"border-box",listStyle:"none"}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg><span>Import concessions</span></summary>
   <p className="hm-note">Upload your Amazon concession report. We identify the report type automatically. Only confirmed shipment locations appear on the map.</p>
-  {!validSite?<p className="hm-note">Select one authorised station to match reports.</p>:<fieldset disabled={busy||saving} style={{display:"grid",gap:12,border:0,padding:0,minWidth:0}}>
+  {!canUpload?<p className="hm-note">Select one authorised station to import reports.</p>:<fieldset disabled={busy||saving} style={{display:"grid",gap:12,border:0,padding:0,minWidth:0}}>
    <label>Amazon concessions report (CSV/XLSX)<input type="file" accept=".csv,.xlsx" onChange={e=>chooseReport(e.target.files?.[0])}/></label>
    {inspection?.kind==="summary"&&<div className="hm-insight-grid" role="status">
     <div><span>Reported DNR · {inspection.week}</span><strong>{inspection.total}</strong><small>{inspection.site} · {inspection.drivers} driver totals available</small></div>
     <p className="hm-note">This is an Associates Concessions summary. It contains no tracking IDs or postcodes. Use the regular Concessions import for weekly totals; to put concessions on the map, upload a Delivery Concessions detail report instead. This preview does not change saved totals.</p>
    </div>}
-   {inspection?.kind==="amazon-dnr"&&<p className="hm-note">DNR Concessions · {inspection.company} · {siteFilter} · {inspection.weeks.join(", ")}. Sector centres are approximate. No Packages report needed.</p>}
+   {inspection?.kind==="amazon-dnr"&&<p className="hm-note">DNR Concessions · {inspection.company} · {inspection.site} · {inspection.weeks.join(", ")}. Sector centres are approximate. No Packages report needed.</p>}
    {inspection?.kind==="detail"&&<>
     <p className="hm-note">DSP: {inspection.company} · {siteFilter}</p>
     {inspection.requiresDnrConfirmation&&<label><input type="checkbox" checked={verifiedDnrOnly} onChange={e=>{setVerifiedDnrOnly(e.target.checked);clear();}}/> Confirm this detail report contains only DNR concessions.</label>}
@@ -104,9 +107,9 @@ export default function ConcessionLocationImport({organizationId,siteFilter,allo
     <div><span>Matched locations</span><strong>{result.matched}</strong></div><div><span>Missing locations</span><strong>{result.unmatched}</strong></div><div><span>Duplicates / conflicts</span><strong>{result.duplicates} / {result.conflicting}</strong></div><div><span>Excluded / invalid rows</span><strong>{result.excluded} / {result.invalid}</strong></div>
   </div>}
   {result?.matched>0&&<div style={{display:"grid",gap:8,marginTop:12}}>
-   <label><input type="checkbox" checked={confirmed} disabled={saving} onChange={e=>setConfirmed(e.target.checked)}/> I have checked that these matched records are authorised, confirmed DNR concessions from this station.</label>
-   <button type="button" className="btn primary" disabled={!confirmed||saving||busy} onClick={save}>{saving?"Saving…":"Save verified locations"}</button>
-   <p className="hm-note">Existing tracking IDs are skipped, never overwritten. Unmatched shipments are not saved as map locations.</p>
+   {inspection?.kind!=="amazon-dnr"&&<label><input type="checkbox" checked={confirmed} disabled={saving} onChange={e=>setConfirmed(e.target.checked)}/> I have checked that these matched records are authorised, confirmed DNR concessions from this station.</label>}
+   <button type="button" className="btn primary" disabled={(!confirmed&&inspection?.kind!=="amazon-dnr")||saving||busy} onClick={save}>{saving?"Saving…":inspection?.kind==="amazon-dnr"?"Import "+result.matched+" locations and show map":"Save verified locations"}</button>
+   <p className="hm-note">Click to save authorised DNR locations for {importSite}. Existing tracking IDs are skipped; unmapped shipments are not saved.</p>
   </div>}
   {notice&&<p role="status" className="hm-note">{notice}</p>}
  </details>;
