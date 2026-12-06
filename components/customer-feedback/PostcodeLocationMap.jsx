@@ -49,6 +49,7 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
   const [focus,setFocus]=useState(null),[zoom,setZoom]=useState(null),[retry,setRetry]=useState(0);
   const [ownSelected,setOwnSelected]=useState("");
   const [hover,setHover]=useState("");
+  const [mapMode,setMapMode]=useState("heat");
   const selected=controlled??ownSelected;
   const [street,setStreet]=useState({key:"",roads:[],missing:[],loading:false});
   const svgRef=useRef(null),frameRef=useRef(null);
@@ -68,6 +69,9 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
   const points=useMemo(()=>state.key===requested?units.flatMap(u=>state.refs[u.postcode]?[{...u,...state.refs[u.postcode]}]:[]):[],[units,state,requested]);
   const base=useMemo(()=>bounds(points,H),[points,H]);
   const maxZoom=Math.max(1,base.span/150);
+  // Fit bounds is not the minimum zoom. Permit a regional overview up to 1,000 km,
+  // or four times the original bounds for exceptionally broad datasets.
+  const minZoom=Math.min(.25,base.span/1000000);
   const busiest=useMemo(()=>points.filter(p=>p.current>0).reduce((best,p)=>!best||p.current>best.current?p:best,null),[points]);
   const initialZoom=busiest&&base.span>20000?Math.min(maxZoom,base.span/5000):1;
   const effectiveZoom=zoom??initialZoom;
@@ -83,7 +87,7 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
     cachedStreetTiles(keys,controller.signal).then(r=>{if(active)setStreet({key:tileKey,...r,loading:false});}).catch(()=>{if(active)setStreet(s=>({...s,key:tileKey,missing:keys,loading:false}));}).finally(()=>clearTimeout(timer));
     return()=>{active=false;clearTimeout(timer);controller.abort();};
   },[tileKey,retry]);
-  const roadData=street.roads;
+  const roadData=tileKey==="[]"?[]:street.roads;
   const streetMode=tileKey!=="[]";
   const clampCenter=(e,n)=>({e:Math.max(0,Math.min(700000,e)),n:Math.max(0,Math.min(1300000,n))});
   // Preview the entire existing scene with one transform. Expensive roads,
@@ -108,7 +112,7 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
   const previewMove=(factor,x,y,rect,dx=0,dy=0)=>{
     const camera=pendingCamera.current||committingCamera.current||renderedCamera.current;
     if(!camera||!rect.width||!rect.height)return;
-    const next=moveStreetCamera(camera,{factor,x:x/rect.width*W,y:y/rect.height*H,dx:dx/rect.width*W,dy:dy/rect.height*H,width:W,height:H,baseSpan:base.span,maxZoom});
+    const next=moveStreetCamera(camera,{factor,x:x/rect.width*W,y:y/rect.height*H,dx:dx/rect.width*W,dy:dy/rect.height*H,width:W,height:H,baseSpan:base.span,minZoom,maxZoom});
     if(next.e===camera.e&&next.n===camera.n&&next.zoom===camera.zoom)return;
     pendingCamera.current=next;
     applyPreview(next);
@@ -162,6 +166,12 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
           <div><strong>{formatNumber(viewport.locations)}</strong><span>Postcode locations</span></div>
           <div><strong>{formatNumber(mapped)}</strong><span>{filtered?"Matched & located":"Located concessions"}</span></div>
         </div>
+        <div className="hm-density-toolbar" aria-label="Map display">
+          <div className="hm-display-toggle" role="group" aria-label="Concession map mode">
+            <button type="button" aria-pressed={mapMode==="heat"} onClick={()=>setMapMode("heat")}>Heatmap</button>
+            <button type="button" aria-pressed={mapMode==="hotspots"} onClick={()=>setMapMode("hotspots")}>Hotspots</button>
+          </div><small>{mapMode==="heat"?"Colour intensity shows nearby recorded concession counts":"Numbered clusters show exact recorded counts"}</small>
+        </div>
         <div className="hm-map hm-street-map">
           <svg ref={svgRef} viewBox={"0 0 "+W+" "+H} role="group" aria-label="Postcode reference location plot" data-map-zoom={effectiveZoom} data-map-span={span} className="hm-map-svg">
             <rect width={W} height={H} fill="#f3f0e8"/>
@@ -172,7 +182,7 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
               <path d={streetPaths.major} stroke="#f2c06a" strokeWidth={roadWidth*4.5}/>
               <path d={streetPaths.major} stroke="#fde3a7" strokeWidth={roadWidth*2.6}/>
             </g>
-            <ConcessionDensityLayer field={field} width={W} height={H}/>
+            {mapMode==="heat"&&<ConcessionDensityLayer field={field} width={W} height={H}/>}
             {span<=3000&&(()=>{const labels=[],used=new Set(),cells=new Set();for(const [name,,coords] of visibleRoads){if(!name||used.has(name))continue;const [e,n]=coords[Math.floor(coords.length/2)],x=px(e),y=py(n);const cell=Math.floor(x/95)+":"+Math.floor(y/25);if(x<35||x>W-35||y<12||y>H-15||cells.has(cell))continue;cells.add(cell);used.add(name);labels.push(<text key={name} x={x} y={y} textAnchor="middle" fontSize="9.5" fontWeight="600" fill="#5f5848" stroke="#f3f0e8" strokeWidth="3" paintOrder="stroke" pointerEvents="none">{name}</text>);if(labels.length>=65)break;}return labels;})()}
             {viewport.groups.map(g=>{
               const p=g.points.length===1?g.points[0]:null;
@@ -180,9 +190,9 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
               const radius=(H===MOBILE_HEIGHT?17:12)+Math.min(10,Math.sqrt(g.count)*2.5);
               const color=g.count>=5?"#a8192d":g.count>=2?"#e35b36":"#bc7711";
               return <g key={g.key} role="button" tabIndex={0} aria-label={label} data-hotspot-count={g.count} onClick={()=>chooseGroup(g)} onMouseEnter={()=>setHover(p?.postcode||"")} onMouseLeave={()=>setHover("")} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();chooseGroup(g);}}} className="hm-hotspot">
-                <title>{label}</title><circle cx={g.x} cy={g.y} r={radius} fill={color} stroke="#fff" strokeWidth={2.5}/>
+                <title>{label}</title><circle cx={g.x} cy={g.y} r={radius} fill={mapMode==="heat"?"#fff":color} fillOpacity={mapMode==="heat"?.82:1} stroke={mapMode==="heat"?color:"#fff"} strokeWidth={mapMode==="heat"?1.8:2.5}/>
                 {p&&active?.postcode===p.postcode&&<circle cx={g.x} cy={g.y} r={radius+3} fill="none" stroke="#0b1f33" strokeWidth={2}/>}
-                <text x={g.x} y={g.y} textAnchor="middle" dominantBaseline="central" fontSize={H===MOBILE_HEIGHT?17:12} fontWeight="800" fill="#fff" pointerEvents="none">{g.count}</text>
+                <text x={g.x} y={g.y} textAnchor="middle" dominantBaseline="central" fontSize={H===MOBILE_HEIGHT?17:12} fontWeight="800" fill={mapMode==="heat"?"#25334a":"#fff"} pointerEvents="none">{g.count}</text>
               </g>;
             })}
             </g>
@@ -190,8 +200,8 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
           </svg>
           <div className="hm-map-controls" data-export-exclude="true">
             <button type="button" aria-label="Zoom in postcode map" disabled={effectiveZoom>=maxZoom} onClick={()=>{pendingCamera.current=null;committingCamera.current=null;setFocus(center);setZoom(Math.min(maxZoom,effectiveZoom*2));}}>+</button>
-            <button type="button" aria-label="Zoom out postcode map" disabled={effectiveZoom<=1} onClick={()=>{pendingCamera.current=null;committingCamera.current=null;setFocus(center);setZoom(Math.max(1,effectiveZoom/2));}}>−</button>
-            <span className="hm-zoom-label" aria-hidden="true">{effectiveZoom.toFixed(1)}×</span>
+            <button type="button" aria-label="Zoom out postcode map" disabled={effectiveZoom<=minZoom} onClick={()=>{pendingCamera.current=null;committingCamera.current=null;setFocus(center);setZoom(Math.max(minZoom,effectiveZoom/2));}}>−</button>
+            <span className="hm-zoom-label" aria-hidden="true">{effectiveZoom<1?effectiveZoom.toFixed(2):effectiveZoom.toFixed(1)}×</span>
             <button type="button" aria-label="Reset postcode map" title="Fit all hotspots" onClick={reset}>⟲</button>
           </div>
           {tip&&<div className="hm-tip" style={{left:"min(max(8px,calc("+(px(tip.e)/W*100)+"% + 14px)),calc(100% - 190px))",top:"min(max(8px,calc("+(py(tip.n)/H*100)+"% - 20px)),calc(100% - 110px))"}}>
@@ -199,12 +209,12 @@ export default function PostcodeLocationMap({units=[],selected:controlled,onSele
             <div>{tip.current} current · {tip.previous} previous</div>
             <span className={"hm-change "+changeTone(tip.change)}>{changeLabel(tip.change)}</span>
           </div>}
-          <div className="hm-legend hm-count-legend"><span>Recorded concessions</span><div className="hm-count-key"><span><i style={{background:"#bc7711"}}/>1</span><span><i style={{background:"#e35b36"}}/>2–4</span><span><i style={{background:"#a8192d"}}/>5+</span></div></div>
+          <div className="hm-legend hm-count-legend">{mapMode==="heat"?<><span>Local concession concentration</span><div className="hm-density-ramp" aria-hidden="true"/><div className="hm-density-labels"><span>Low</span><span>High</span></div></>:<><span>Recorded concessions</span><div className="hm-count-key"><span><i style={{background:"#bc7711"}}/>1</span><span><i style={{background:"#e35b36"}}/>2–4</span><span><i style={{background:"#a8192d"}}/>5+</span></div></>}</div>
           <div className="hm-attribution">Contains OS data © Crown copyright 2026</div>
         </div>
         <div className="hm-map-status">
           <span>Pinch or scroll to zoom · tap a numbered hotspot</span>
-          <span role="status">{streetMode?(street.key!==tileKey||street.loading?"Loading streets…":street.missing.length?"Some street data unavailable":roadData.length?"OS Open Roads":"No street geometry here"):"Zoom in for street detail"}</span>
+          <span role="status">{streetMode?(street.key!==tileKey||street.loading?"Loading streets…":street.missing.length?"Some street data unavailable":roadData.length?"OS Open Roads":"No street geometry here"):"Regional overview · zoom in for streets"}</span>
         </div>
         <div className="hm-map-coverage">{formatNumber(mapped)} of {formatNumber(filtered?total:(totalConcessions??total))} concessions located{filtered?" in search results":" in selected period"}. Locations use postcode references, not exact properties.</div>
       </>}
