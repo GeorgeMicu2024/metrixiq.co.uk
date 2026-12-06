@@ -1,0 +1,88 @@
+name: Security migration replay QA
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: security-migration-replay-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  replay:
+    if: github.head_ref == 'security/prelaunch-smart-import-hardening'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v3
+        with:
+          version: "2.98.2"
+      - name: Prepare isolated replay directory
+        run: echo "QA_DIR=$RUNNER_TEMP/metrixiq-security-replay" >> "$GITHUB_ENV"
+      - name: Apply baseline and all ten security migrations on local Supabase
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${SUPABASE_SERVICE_ROLE_KEY:-}"
+          test -z "${STRIPE_SECRET_KEY:-}"
+          mkdir -p "$QA_DIR"
+          cd "$QA_DIR"
+          supabase init
+          mkdir -p supabase/migrations
+          test "$(find "$GITHUB_WORKSPACE/qa/supabase-baseline" -maxdepth 1 -type f -name '*.sql' | wc -l)" -eq 11
+          cp "$GITHUB_WORKSPACE"/qa/supabase-baseline/*.sql supabase/migrations/
+          test "$(find "$GITHUB_WORKSPACE/supabase/migrations" -maxdepth 1 -name '20261206*_launch_*.sql' | wc -l)" -eq 10
+          cp "$GITHUB_WORKSPACE"/supabase/migrations/20261206*_launch_*.sql supabase/migrations/
+          test ! -e supabase/.temp/project-ref
+          supabase start
+      - name: Assert hardened schema and authenticated Free/Starter write rules
+        run: |
+          set -euo pipefail
+          cd "$QA_DIR"
+          DB_URL="$(supabase status -o json | jq -er .DB_URL)"
+          case "$DB_URL" in postgresql://postgres:*@127.0.0.1:54322/postgres) ;; *) echo "Only local database permitted"; exit 1;; esac
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$ BEGIN
+            IF (SELECT count(*) FROM pg_policies WHERE schemaname='public' AND policyname LIKE 'launch_%') <> 14 THEN RAISE EXCEPTION 'Expected fourteen launch policies'; END IF;
+            IF NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='launch_free_weekly_premium_guard' AND tgenabled='O') THEN RAISE EXCEPTION 'Premium trigger missing'; END IF;
+            IF EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND NOT c.relrowsecurity) THEN RAISE EXCEPTION 'Public table missing RLS'; END IF;
+            IF EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.prosecdef AND has_function_privilege('anon',p.oid,'execute')) THEN RAISE EXCEPTION 'Anonymous privileged function'; END IF;
+          END $$;
+          BEGIN;
+          INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data) VALUES('a0000000-0000-4000-8000-000000000001','security-replay@example.invalid',now(),'{}');
+          SELECT set_config('request.jwt.claim.sub','a0000000-0000-4000-8000-000000000001',true),set_config('request.jwt.claims','{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+          INSERT INTO public.organizations(id,name,created_by,plan,subscription_status) VALUES('a0000000-0000-4000-8000-000000000010','Synthetic replay','a0000000-0000-4000-8000-000000000001','free','free');
+          INSERT INTO public.drivers(id,organization_id,trid,full_name,site,status) VALUES('a0000000-0000-4000-8000-000000000020','a0000000-0000-4000-8000-000000000010','A1QAREPLAY001','Synthetic Driver','DZM1','active');
+          SET LOCAL ROLE authenticated;
+          INSERT INTO public.imports(id,organization_id,file_name,status,detected_report_type) VALUES('a0000000-0000-4000-8000-000000000030','a0000000-0000-4000-8000-000000000010','synthetic.pdf','complete','scorecard');
+          INSERT INTO public.driver_metrics(organization_id,driver_id,site,week_label,source_import_id,dcr,raw_data) VALUES('a0000000-0000-4000-8000-000000000010','a0000000-0000-4000-8000-000000000020','DZM1','W48','a0000000-0000-4000-8000-000000000030',99,'{"metric_granularity":"weekly"}');
+          DO $$ BEGIN
+            BEGIN
+              UPDATE public.driver_metrics SET iadc=90 WHERE organization_id='a0000000-0000-4000-8000-000000000010';
+              RAISE EXCEPTION 'Free premium write accepted';
+            EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+            BEGIN
+              INSERT INTO public.imports(organization_id,file_name,status,detected_report_type) VALUES('a0000000-0000-4000-8000-000000000010','synthetic-pod.pdf','complete','pod');
+              RAISE EXCEPTION 'Free POD import accepted';
+            EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+          END $$;
+          RESET ROLE;
+          UPDATE public.organizations SET plan='pro',subscription_status='active' WHERE id='a0000000-0000-4000-8000-000000000010';
+          SET LOCAL ROLE authenticated;
+          UPDATE public.driver_metrics SET iadc=90 WHERE organization_id='a0000000-0000-4000-8000-000000000010';
+          DO $$ BEGIN
+            IF NOT EXISTS(SELECT 1 FROM public.driver_metrics WHERE organization_id='a0000000-0000-4000-8000-000000000010' AND iadc=90) THEN RAISE EXCEPTION 'Starter premium write rejected'; END IF;
+          END $$;
+          RESET ROLE;
+          ROLLBACK;
+          SELECT 'PASS security migration replay and synthetic entitlement checks' AS result;
+          SQL
+      - name: Destroy disposable stack
+        if: always()
+        run: |
+          if test -n "${QA_DIR:-}" && test -f "$QA_DIR/supabase/config.toml"; then
+            cd "$QA_DIR"
+            supabase stop --no-backup
+          fi
