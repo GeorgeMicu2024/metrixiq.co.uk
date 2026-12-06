@@ -54,6 +54,17 @@ try{
   const report={method:"Five interleaved cold mobile runs per build, 4x CPU, 100ms latency, 200000 bytes/s down; external resources blocked. Local lab LCP, not real-user field data. gzip estimate is not transfer size.",samples,summary};
   writeFileSync("qa-artifacts/release-performance.json",JSON.stringify(report,null,2));
   console.log(JSON.stringify(summary,null,2));
+  // A PR-base comparison diagnoses regressions relative to the current app.
+  // The original pinned-v2 budget remains a separate mandatory test.
+  if(process.env.METRIXIQ_QA_CURRENT_BASE==="1"){
+    const previous=summary.baseline,current=summary.candidate;
+    for(const metric of ["cssDecoded","cssEncoded","cssTransfer"]){
+      assert.ok(current[metric]<=previous[metric]*1.05,"Current-base "+metric+" regression outside 5% tolerance");
+    }
+    assert.ok(current.lcpMs<=1500 && current.lcpMs<=previous.lcpMs*1.05,
+      "Current-base mobile LCP regression outside 5% laboratory noise tolerance");
+    console.log("PASS current PR base performance comparison");
+  }else{
   // Enforce delivered performance independently from the existing source budget.
   // Targets retain a substantial improvement over the pinned production build.
   const previous=summary.baseline, current=summary.candidate;
@@ -66,4 +77,5 @@ try{
   assert.ok(current.lcpMs<=1500 && current.lcpMs<=previous.lcpMs*1.05,
     "Release mobile LCP regression outside 5% laboratory noise tolerance");
   console.log("PASS measured CSS transfer and mobile LCP regression budgets");
+  }
 }finally{await browser.close();}
