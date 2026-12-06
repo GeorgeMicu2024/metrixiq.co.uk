@@ -1,0 +1,45 @@
+/* UI 2.1 phase 2 — screen-only controls, preserving score formulas and export layouts. */
+@media screen {
+ .mx2-shell .app-main:is([data-mx-module="driver-scorecards"],[data-mx-module="site-scorecards"]) {
+   --miq-score-ink:#132d40;--miq-score-muted:#516678;--miq-score-accent:#08766c;--miq-score-line:#dbe5eb;
+   min-width:0;
+ }
+ .app-main :is(.sitecmd-root,.scorex3-root){min-width:0;max-width:100%}
+ .app-main :is(.sitecmd-head,.scorex3-header){gap:12px;flex-wrap:wrap;min-width:0}
+ .app-main :is(.sitecmd-head,.scorex3-title) h1{font-size:clamp(22px,2.5vw,28px);line-height:1.16;color:var(--miq-score-ink)}
+ .app-main :is(.sitecmd-head,.scorex3-title) p{font-size:13px;line-height:1.5;color:var(--miq-score-muted)}
+ .app-main :is(.sitecmd-actions,.scorex3-toolbar) .btn{min-height:38px;padding:8px 12px;font-size:13px;white-space:normal;border-radius:9px}
+ .app-main :is(.sitecmd-actions,.scorex3-toolbar) .btn.primary{background:var(--miq-score-accent);color:white}
+ .app-main :is(.sitecmd-actions,.scorex3-toolbar) :is(select,input){min-width:0;max-width:100%;min-height:40px;font-size:14px;border-radius:9px}
+ .app-main .scorex3-toolbar label{min-width:0}
+ .app-main .scorex3-toolbar label>span{font-size:11px;color:var(--miq-score-muted);letter-spacing:0}
+ .app-main .scorex3-root .scorex3-toolbar{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:9px}
+ .app-main .scorex3-root .scorex3-search{grid-column:span 2}
+ .app-main .sitecmd-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:5px;border-radius:12px;background:#f4f8fa}
+ .app-main .sitecmd-tabs button{flex:1 1 auto;min-height:38px;white-space:normal;font-size:13px;border-radius:8px}
+ .app-main .sitecmd-tabs button.active{background:var(--miq-score-accent);color:white}
+ .app-main :is(.sitecmd-actions,.sitecmd-tabs,.scorex3-toolbar,.scorex3-register-actions) :is(button,select,input):focus-visible{outline:3px solid #08766c;outline-offset:2px}
+ .app-main .scorex3-kpi-cards article{min-width:0}
+ .app-main .scorex3-kpi-cards article>span{font-size:11px;color:var(--miq-score-muted);letter-spacing:0}
+ .app-main .scorex3-kpi-cards article>small{font-size:11px}
+ .app-main .scorex3-root .scorex3-register-head{min-width:0;flex-wrap:wrap;gap:8px}
+ .app-main .scorex3-root .scorex3-register-actions{flex-wrap:wrap;min-width:0;justify-content:flex-start!important}
+ .app-main .scorex3-register-count span{white-space:normal}
+ .app-main .scorex3-table-wrap{max-width:100%;min-width:0;overflow:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+ /* Keep the 14-column register, density controls and user-selected column widths.
+    Do not target the share/export preview, images, dialogs or canvas. */
+ @media(max-width:700px){
+  .app-main .sitecmd-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px}
+  .app-main .sitecmd-actions select{grid-column:1/-1}
+  .app-main .sitecmd-actions .btn{grid-column:auto}
+  .app-main :is(.sitecmd-actions,.scorex3-toolbar) .btn,.app-main .sitecmd-tabs button{min-height:44px}
+  .app-main :is(.sitecmd-actions,.scorex3-toolbar) :is(select,input){min-height:44px;font-size:16px!important}
+  .app-main .scorex3-root .scorex3-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .app-main .scorex3-root .scorex3-search{grid-column:1/-1}
+  .app-main .scorex3-root .scorex3-kpi-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .app-main .scorex3-root .scorex3-kpi-cards article{min-width:0;max-width:100%;padding:12px}
+  .app-main .scorex3-station-score{min-width:0;width:100%;text-align:left}
+  .app-main .scorex3-register-actions :is(button){min-height:44px;font-size:12px}
+  .app-main .sitecmd-tabs button{flex-basis:42%}
+ }
+}
