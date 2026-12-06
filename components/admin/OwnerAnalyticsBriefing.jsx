@@ -67,7 +67,7 @@ export default function OwnerAnalyticsBriefing({onOpenMonitor}){
         {card("Registered users · total",data.registeredUsers)}
         {card("Paid Stripe workspaces · now",data.paidWorkspaces)}
       </div>
-      {data.traffic?.status!=="ok"&&<p role="status" style={{fontSize:13,color:"#52677a"}}>Website traffic is unavailable until the Google Analytics reporting connection is configured or restored. Missing values are not zero.</p>}
+      {data.traffic?.status!=="ok"&&<p role="status" style={{fontSize:13,color:"#52677a"}}>Website traffic is unavailable until the Google Analytics reporting connection is configured or restored. Missing values are not zero. {data.traffic?.diagnostic && <span>Diagnostic: {data.traffic.diagnostic}</span>}</p>}
       <p style={{fontSize:12,color:"#52677a"}}>GA4 counts consented tracked users and may have reporting delays. Registrations count profiles created in UK calendar periods; GA4 uses its property timezone. Snapshot: {new Date(data.generatedAt).toLocaleString("en-GB",{timeZone:"Europe/London"})} UK time.</p>
       <div style={{display:"flex",justifyContent:"flex-end",gap:8,flexWrap:"wrap"}}><button type="button" className="btn ghost" onClick={()=>setOpen(false)}>Close</button><button type="button" className="btn primary" onClick={()=>{setOpen(false);onOpenMonitor?.();}}>Open platform monitor</button></div>
     </dialog>
