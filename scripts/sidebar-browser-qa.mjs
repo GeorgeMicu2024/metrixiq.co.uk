@@ -41,7 +41,7 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
       else if(path.endsWith("/rpc/get_workspace_access")) body={effective_plan:"full",onboarding_completed:true,suspended:false};
       else if(path.endsWith("/rpc/get_my_effective_permissions")) body=permissions;
       else if(path.endsWith("/organization_members")) body=[{organization_id:org.id,role:fixtureRole,site_scope:[],organizations:org}];
-      else if(path.endsWith("/rpc/list_organization_hierarchy")) body=fixtureRole==="admin"?[{site:"DLS4",active:true}]:[];
+      else if(path.endsWith("/rpc/list_organization_hierarchy")) body=heatmapFixture?[{site:"DLS4",active:true},{site:"DZM1",active:true}]:fixtureRole==="admin"?[{site:"DLS4",active:true}]:[];
       else if(path.endsWith("/route_financial_entries")) {
         assert.equal(fixtureRole,"admin");
         if(req.method()==="POST"){
@@ -55,7 +55,9 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
       }
       else if(heatmapFixture && path.endsWith("/feedback_events")) {
         const date=new Date().toISOString().slice(0,10);
-        body=["LS12 1AA","LS12 1AA","LS12 1AB"].map((postal_code,i)=>({id:"qa-event-"+i,organization_id:org.id,site:"DLS4",feedback_date:date,postal_code,dnr_concession:true,tracking_id:"QA-TRACK-"+i}));
+        body=["LS12 1AA","LS12 1AA","LS12 1AB","LS12 1AB"].map((postal_code,i)=>({id:"qa-event-"+i,organization_id:org.id,site:i===3?"DZM1":"DLS4",feedback_date:date,postal_code,dnr_concession:true,tracking_id:"QA-TRACK-"+i}));
+        const site=url.searchParams.get("site");
+        if(site?.startsWith("eq."))body=body.filter(row=>row.site===site.slice(3));
       }
       else if(path.endsWith("/profiles")) body={full_name:"Synthetic QA",email:user.email};
       else if(path.endsWith("/organizations")) body={stripe_customer_id:null,stripe_subscription_id:null};
@@ -158,6 +160,7 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
     await sidebar.getByRole("button",{name:"Concessions Heatmap",exact:true}).click();
     await page.getByRole("heading",{name:"Concessions Heatmap",exact:true}).waitFor({timeout:20000});
     assert.equal(new URL(page.url()).searchParams.get("view"),"concession-heatmap");
+    assert.equal(await page.locator("main").getByRole("button",{name:"CDF Feedback",exact:true}).count(),0,"CDF must not be duplicated in heatmap navigation");
     const date=await page.getByLabel("Heatmap report end",{exact:true}).inputValue();
     assert.match(date,/^\d{4}-\d{2}-\d{2}$/,"Default date must be valid across locales and engines");
     await page.getByRole("heading",{name:"Concession totals",exact:true}).waitFor({timeout:20000});
@@ -168,6 +171,20 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
       heatmapFixture=true;
       permissions.manage_incidents=true;
       await page.goto(origin+"/app?view=concession-heatmap",{waitUntil:"domcontentloaded"});
+      const station=page.getByLabel("Filter concessions by site",{exact:true});
+      const globalStation=page.getByLabel("Filter workspace by site",{exact:true});
+      await station.locator("option[value='DLS4']").waitFor({state:"attached",timeout:20000});
+      const checkStation=async(site,count)=>{
+        await station.selectOption(site);
+        assert.equal(await globalStation.inputValue(),site,"Local and global site selectors must agree");
+        await page.waitForFunction(expected=>document.querySelector(".hm-total strong")?.textContent===expected,String(count));
+        await page.waitForFunction(expected=>document.querySelector('[data-testid="heatmap-visible-events"]')?.textContent===expected,String(count));
+      };
+      await checkStation("DLS4",3);
+      await checkStation("DZM1",1);
+      await checkStation("all",4);
+      await checkStation("DLS4",3);
+      console.log("PASS isolated station heatmap counts and synchronized selector "+engine);
       const maps=[page.locator('svg[aria-label="Postcode reference location plot"]')];
       for(const map of maps){
         await map.waitFor({timeout:20000});
