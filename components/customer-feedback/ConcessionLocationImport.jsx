@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {inspectConcessionReport} from "../../lib/analytics/concessionReportInspection";
 import {saveConcessionLocations} from "../../lib/analytics/concessionLocationStore";
 import {getSupabaseBrowserClient} from "../../lib/supabase/client";
 import {parseDedicatedDnrReport,parsePackagePostcodeEvidence,matchConcessionPostcodes} from "../../lib/analytics/concessionPostcodeMatching";
@@ -14,8 +15,8 @@ async function readRows(file){
  return XLSX.utils.sheet_to_json(sheet,{header:1,raw:false,defval:"",blankrows:false});
 }
 export default function ConcessionLocationImport({organizationId,siteFilter,allowedSites=[],onPreview,onSaved}){
- const [company,setCompany]=useState("");
- const [dnrFile,setDnrFile]=useState(null),[packageFile,setPackageFile]=useState(null);
+ const [inspection,setInspection]=useState(null),[reportRows,setReportRows]=useState(null);
+ const [packageFile,setPackageFile]=useState(null);
  const [verifiedStation,setVerifiedStation]=useState(false),[verifiedDnrOnly,setVerifiedDnrOnly]=useState(false);
  const [busy,setBusy]=useState(false),[result,setResult]=useState(null),[error,setError]=useState("");
  const [matchedRows,setMatchedRows]=useState([]),[confirmed,setConfirmed]=useState(false),[saving,setSaving]=useState(false),[notice,setNotice]=useState("");
@@ -23,12 +24,20 @@ export default function ConcessionLocationImport({organizationId,siteFilter,allo
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
  const validSite=/^[A-Z]{3}\d{1,2}$/.test(siteFilter||"")&&(!allowedSites.length||allowedSites.includes(siteFilter));
  const clear=()=>{setResult(null);setError("");setMatchedRows([]);setConfirmed(false);setNotice("");onPreview?.(null);};
+ async function chooseReport(file){
+  clear();setInspection(null);setReportRows(null);setPackageFile(null);setVerifiedDnrOnly(false);setVerifiedStation(false);
+  if(!file||!validSite)return;
+  setBusy(true);
+  try{const rows=await readRows(file);const report=inspectConcessionReport(rows,file.name,siteFilter);if(!mounted.current)return;setInspection(report);if(report.kind==="detail")setReportRows(rows);}
+  catch(e){if(mounted.current)setError(e?.message||"Could not recognise report.");}
+  finally{if(mounted.current)setBusy(false);}
+ }
  async function preview(){
-  if(!validSite||!company.trim()||!dnrFile||busy)return;
+  if(!validSite||inspection?.kind!=="detail"||!reportRows||busy)return;
   clear();setBusy(true);
   try{
-   const scope={organizationId,site:siteFilter,company};
-   const c=parseDedicatedDnrReport(await readRows(dnrFile),{...scope,verifiedDnrOnly});
+   const scope={organizationId,site:siteFilter,company:inspection.company};
+   const c=parseDedicatedDnrReport(reportRows,{...scope,verifiedDnrOnly});
    const p=packageFile?parsePackagePostcodeEvidence(await readRows(packageFile),{...scope,verifiedStation}):{rows:[],invalid:0,duplicates:0,conflicts:0};
    const joined=matchConcessionPostcodes(c.rows,p.rows,scope);
    if(!mounted.current)return;
@@ -51,15 +60,21 @@ export default function ConcessionLocationImport({organizationId,siteFilter,allo
   finally{if(mounted.current)setSaving(false);}
  }
  return <details className="hm-card" aria-label="Concession postcode import" style={{marginTop:12}}>
-  <summary style={{fontWeight:700,cursor:"pointer"}}>Match concession locations</summary>
-  <p className="hm-note">Preview confirmed DNR shipments with their postcodes. No CDF data, full addresses or driver names are saved. Only confirmed matched postcode locations can be saved; scorecard totals never change.</p>
+  <summary style={{fontWeight:700,cursor:"pointer"}}>Import concessions</summary>
+  <p className="hm-note">Upload your Amazon concession report. We identify the report type automatically. Only confirmed shipment locations appear on the map.</p>
   {!validSite?<p className="hm-note">Select one authorised station to match reports.</p>:<fieldset disabled={busy||saving} style={{display:"grid",gap:12,border:0,padding:0,minWidth:0}}>
-   <label className="hm-field"><span>Company / DSP code</span><input value={company} onChange={e=>{setCompany(e.target.value.toUpperCase());clear();}} placeholder="e.g. DCSL" maxLength={12}/></label>
-   <label>Delivery Concessions report (CSV/XLSX)<input type="file" accept=".csv,.xlsx" onChange={e=>{setDnrFile(e.target.files?.[0]||null);setVerifiedDnrOnly(false);clear();}}/></label>
-   <label><input type="checkbox" checked={verifiedDnrOnly} onChange={e=>{setVerifiedDnrOnly(e.target.checked);clear();}}/> I verified the concession report is DNR-only if it does not contain an explicit concession type.</label>
-   <label>Packages report (optional CSV/XLSX)<input type="file" accept=".csv,.xlsx" onChange={e=>{setPackageFile(e.target.files?.[0]||null);setVerifiedStation(false);clear();}}/></label>
-   {packageFile&&<label><input type="checkbox" checked={verifiedStation} onChange={e=>{setVerifiedStation(e.target.checked);clear();}}/> I verified the Packages export belongs to {siteFilter} and the stated company.</label>}
-   <button type="button" className="btn primary" disabled={busy||!dnrFile||!company.trim()||Boolean(packageFile&&!verifiedStation)} onClick={preview}>{busy?"Matching…":"Preview matched locations"}</button>
+   <label>Amazon concessions report (CSV/XLSX)<input type="file" accept=".csv,.xlsx" onChange={e=>chooseReport(e.target.files?.[0])}/></label>
+   {inspection?.kind==="summary"&&<div className="hm-insight-grid" role="status">
+    <div><span>Reported DNR · {inspection.week}</span><strong>{inspection.total}</strong><small>{inspection.site} · {inspection.drivers} driver totals available</small></div>
+    <p className="hm-note">This is an Associates Concessions summary. It contains no tracking IDs or postcodes. Use the regular Concessions import for weekly totals; to put concessions on the map, upload a Delivery Concessions detail report instead. This preview does not change saved totals.</p>
+   </div>}
+   {inspection?.kind==="detail"&&<>
+    <p className="hm-note">DSP: {inspection.company} · {siteFilter}</p>
+    {inspection.requiresDnrConfirmation&&<label><input type="checkbox" checked={verifiedDnrOnly} onChange={e=>{setVerifiedDnrOnly(e.target.checked);clear();}}/> Confirm this detail report contains only DNR concessions.</label>}
+    <label>Packages report (only if postcodes are missing)<input type="file" accept=".csv,.xlsx" onChange={e=>{setPackageFile(e.target.files?.[0]||null);setVerifiedStation(false);clear();}}/></label>
+    {packageFile&&<label><input type="checkbox" checked={verifiedStation} onChange={e=>{setVerifiedStation(e.target.checked);clear();}}/> Confirm Packages export belongs to {siteFilter} and {inspection.company}.</label>}
+    <button type="button" className="btn primary" disabled={busy||inspection.requiresDnrConfirmation&&!verifiedDnrOnly||Boolean(packageFile&&!verifiedStation)} onClick={preview}>{busy?"Matching…":"Preview matched locations"}</button>
+   </>}
   </fieldset>}
   {error&&<p role="alert" className="hm-note">{error}</p>}
   {result&&<div className="hm-insight-grid" role="status">
