@@ -160,16 +160,21 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
     assert.equal(new URL(page.url()).searchParams.get("view"),"concession-heatmap");
     const date=await page.getByLabel("Heatmap report end",{exact:true}).inputValue();
     assert.match(date,/^\d{4}-\d{2}-\d{2}$/,"Default date must be valid across locales and engines");
-    await page.getByRole("heading",{name:"District intensity",exact:true}).waitFor({timeout:20000});
+    await page.getByRole("heading",{name:"Concession totals",exact:true}).waitFor({timeout:20000});
+    assert.equal(await page.locator(".hm-map-svg").count(),0,"Full postcodes remain restricted to concession reviewers");
     assert.equal(await page.getByRole("button",{name:"Concession Intelligence",exact:true}).count(),0,"A user without incident management must not gain access from the direct link");
     console.log("PASS direct Concessions Heatmap navigation and valid ISO date "+engine+" "+width+"px");
     if(engine==="webkit-touch" || (engine==="chromium"&&width===390)){
       heatmapFixture=true;
       permissions.manage_incidents=true;
       await page.goto(origin+"/app?view=concession-heatmap",{waitUntil:"domcontentloaded"});
-      const maps=[page.locator('svg[aria-label="Postcode reference location plot"]'),page.locator('svg[aria-label="Interactive postcode district hotspot map"]')];
+      const maps=[page.locator('svg[aria-label="Postcode reference location plot"]')];
       for(const map of maps){
         await map.waitFor({timeout:20000});
+        assert.equal(await page.locator(".hm-map-svg").count(),1,"Exactly one street map");
+        await page.waitForFunction(()=>document.querySelector('[data-testid="heatmap-visible-events"]')?.textContent==="3");
+        assert.equal(await map.locator("[data-hotspot-count]").evaluateAll(els=>els.reduce((n,el)=>n+Number(el.dataset.hotspotCount),0)),3,"Numbered hotspots sum to the visible count");
+        assert.equal(await page.getByRole("heading",{name:"District intensity",exact:true}).count(),0,"No duplicate district panel");
         await map.scrollIntoViewIfNeeded();
         assert.equal(await map.evaluate(el=>getComputedStyle(el).touchAction),"none");
         if(map===maps[0]){
@@ -213,6 +218,9 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
         await gesture(25,65);
         await page.waitForFunction(({label,before})=>Number(document.querySelector('svg[aria-label="'+label+'"]').dataset.mapZoom)>before*1.4,{label:await map.getAttribute("aria-label"),before});
         const zoomed=Number(await map.getAttribute("data-map-zoom"));
+        const visibleCount=Number(await page.getByTestId("heatmap-visible-events").textContent());
+        const clusterCount=await map.locator("[data-hotspot-count]").evaluateAll(els=>els.reduce((n,el)=>n+Number(el.dataset.hotspotCount),0));
+        assert.equal(clusterCount,visibleCount,"Viewport count follows zoom without duplicate events");
         await gesture(65,25);
         await page.waitForFunction(({label,zoomed})=>Number(document.querySelector('svg[aria-label="'+label+'"]').dataset.mapZoom)<zoomed*.8,{label:await map.getAttribute("aria-label"),zoomed});
         assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-scrollBefore)<=2,"Map pinch must not scroll the document");
