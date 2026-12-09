@@ -1,4 +1,4 @@
-import "./public-pages.css";
+import "./not-found.css";
 import Link from "next/link";
 import Brand from "../components/Brand";
 
