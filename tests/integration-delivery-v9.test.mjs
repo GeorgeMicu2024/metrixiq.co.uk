@@ -111,8 +111,8 @@ test("V9 Import Gateway accepts only bounded CSV XLSX JSON machine imports", () 
 
   assert.ok(route.includes('"imports:write"'));
   assert.ok(route.includes('new Set(["csv","xlsx","json"])'));
-  assert.ok(route.includes("MAX_FILE_BYTES = 20 * 1024 * 1024"));
-  assert.ok(route.includes("MAX_TOTAL_BYTES = 50 * 1024 * 1024"));
+  assert.ok(route.includes("MAX_FILE_BYTES = 4 * 1024 * 1024"));
+  assert.ok(route.includes("MAX_TOTAL_BYTES = 4 * 1024 * 1024"));
   assert.ok(route.includes("MAX_FILES = 10"));
   assert.ok(route.includes("analyseFiles(files)"));
   assert.ok(route.includes("persistAnalysisWithClient"));

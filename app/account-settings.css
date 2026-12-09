@@ -16,3 +16,15 @@
 .account-delete-button{height:36px;padding:0 13px;border:1px solid #d45d67;border-radius:8px;background:#b7444f;color:#fff;font-size:8px;font-weight:900;cursor:pointer}
 .account-delete-button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:800px){.account-settings-grid{grid-template-columns:1fr}.account-session-panel{align-items:flex-start;flex-direction:column}.account-delete-row{grid-template-columns:1fr}.account-delete-button{width:100%}}
+
+/* Two-step login (authenticator app) */
+.account-mfa-panel{margin-top:16px}
+.account-mfa-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.account-mfa-on{color:#0b8f7d}
+.account-mfa-qr{display:block;background:#fff;border-radius:10px;padding:8px;width:180px;height:180px}
+.account-mfa-secret code{word-break:break-all;font-size:12px}
+.mfa-gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:#0b1f33;color:#e6f0f6}
+.mfa-gate-card{width:min(420px,100%);display:grid;gap:14px;background:#10243b;border:1px solid #1d3851;border-radius:18px;padding:28px}
+.mfa-gate-card h1{margin:0;font-size:24px;color:#fff}
+.mfa-gate-card p{margin:0;color:#b9cbd9;font-size:14px;line-height:1.6}
+.mfa-gate-card input{font-size:24px;letter-spacing:.3em;text-align:center;padding:12px;border-radius:10px;border:1px solid #2d4a63;background:#0b1f33;color:#fff}

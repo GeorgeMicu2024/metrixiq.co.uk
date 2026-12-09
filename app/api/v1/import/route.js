@@ -5,8 +5,10 @@ import { authenticatePublicApi, apiError, recordApiResult } from "../../../../li
 export const runtime = "nodejs";
 
 const ALLOWED = new Set(["csv","xlsx","json"]);
-const MAX_FILE_BYTES = 20 * 1024 * 1024;
-const MAX_TOTAL_BYTES = 50 * 1024 * 1024;
+// Vercel functions accept request bodies up to 4.5 MB, so one API request can
+// carry at most 4 MB of files. Larger imports are split into several requests.
+const MAX_FILE_BYTES = 4 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 4 * 1024 * 1024;
 const MAX_FILES = 10;
 
 function extension(name) {
@@ -50,14 +52,14 @@ export async function POST(request) {
         throw error;
       }
       if (!file.size || file.size > MAX_FILE_BYTES) {
-        const error = new Error(file.name + " exceeds the 20 MB per-file limit or is empty.");
+        const error = new Error(file.name + " exceeds the 4 MB per-request limit or is empty. Send large files in separate requests.");
         error.statusCode = 413;
         throw error;
       }
       total += file.size;
     }
     if (total > MAX_TOTAL_BYTES) {
-      const error = new Error("Combined import payload exceeds the 50 MB request limit.");
+      const error = new Error("Files in one request must total 4 MB or less. Send them in separate requests.");
       error.statusCode = 413;
       throw error;
     }

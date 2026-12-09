@@ -9,22 +9,13 @@ if (process.env.VERCEL) {
     throw new Error("MetrixIQ deployment requires the database assigned to its environment.");
   }
 }
-// Content-Security-Policy, in two parts:
-// 1. Enforced now: rules that cannot break any page (no framing, no plugins,
-//    no <base> hijacking).
-// 2. Report-only: the full allow-list of outside services MetrixIQ uses. The
-//    browser reports anything that would be blocked to /api/csp-report (Vercel
-//    logs) without blocking it. Once the logs stay clean, rename the header to
-//    "Content-Security-Policy" to enforce it.
+// Content-Security-Policy, enforced: the full allow-list of outside services
+// MetrixIQ uses. It ran report-only from 4 to 9 December 2026; the only report
+// was data: fetches (Daily Dispatch, /blob), now allowed in connect-src.
+// Anything blocked is still reported to /api/csp-report (Vercel logs).
 // Inline scripts stay allowed because Next.js and the JSON-LD/analytics snippets
 // are inline on statically generated pages.
 const enforcedContentSecurityPolicy = [
-  "frame-ancestors 'none'",
-  "object-src 'none'",
-  "base-uri 'self'",
-].join("; ");
-
-const reportOnlyContentSecurityPolicy = [
   "default-src 'self'",
   // Google Analytics (after consent) and Tesseract OCR worker/core from jsDelivr.
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.googletagmanager.com https://cdn.jsdelivr.net",
@@ -32,7 +23,7 @@ const reportOnlyContentSecurityPolicy = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   // Supabase (database, auth, realtime), Analytics, OCR language data.
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://cdn.jsdelivr.net",
+  "connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://cdn.jsdelivr.net",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "media-src 'self' blob: data:",
@@ -47,7 +38,6 @@ const reportOnlyContentSecurityPolicy = [
 /** @type {import('next').NextConfig} */
 const securityHeaders = [
   { key: "Content-Security-Policy", value: enforcedContentSecurityPolicy },
-  { key: "Content-Security-Policy-Report-Only", value: reportOnlyContentSecurityPolicy },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

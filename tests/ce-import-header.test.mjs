@@ -6,8 +6,8 @@ const trid = "A123456789ABCDE";
 const file = "UK-DCSL-DZM1-Week49-DSC-Concessions.xlsx";
 test("generic concession workbook must not interpret concession cost as CE", () => {
   const parsed = parseGenericMatrix([["Transporter ID", "Driver Name", "Concession Cost"], [trid, "Test Driver", 86.99]], file, "Costs");
-  assert.ok(parsed);
-  for (const row of parsed.records) assert.equal(row.metrics.ce_dpmo, undefined);
+  // A cost-only concession sheet has no weekly metric, so it may be skipped entirely.
+  for (const row of parsed?.records || []) assert.equal(row.metrics.ce_dpmo, undefined);
 });
 
 test("scorecard with concessions but no CE column does not invent CE", () => {

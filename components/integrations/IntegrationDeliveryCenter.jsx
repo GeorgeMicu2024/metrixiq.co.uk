@@ -282,7 +282,7 @@ export default function IntegrationDeliveryCenter({
         <article><span>GET</span><code>/api/v1/workflows</code><p>Workflow/playbook register. Optional <code>status</code>.</p></article>
         <article><span>GET</span><code>/api/v1/reports</code><p>Saved Executive Report snapshots. Optional <code>week</code>, <code>site</code>.</p></article>
         <article><span>GET</span><code>/api/v1/bi?format=csv</code><p>Flat Power BI-friendly driver performance export. JSON is the default.</p></article>
-        <article><span>POST</span><code>/api/v1/import</code><p>Multipart Import Gateway for CSV, XLSX and JSON. Scope: <code>imports:write</code>.</p></article>
+        <article><span>POST</span><code>/api/v1/import</code><p>Multipart Import Gateway for CSV, XLSX and JSON, up to 4 MB per request. Scope: <code>imports:write</code>.</p></article>
       </div>
       <div className="integ9-signature"><h3>Webhook verification</h3><p>Compute HMAC-SHA256 over <code>timestamp + "." + rawBody</code> using the one-time signing secret, then compare with <code>x-metrixiq-signature: v1=…</code>.</p></div>
     </section>}

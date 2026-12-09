@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import GettingStarted from "../dashboard/GettingStarted";
+import TwoStepLoginPanel from "./TwoStepLoginPanel";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 
 async function sessionHeaders(supabase) {
@@ -138,6 +139,8 @@ export default function AccountSettingsView({ platformAdmin=false, gettingStarte
         </div>
       </section>
     </div>
+
+    <TwoStepLoginPanel/>
 
     <section className="panel account-session-panel">
       <div><h2>Current session</h2><p>Sign out of this browser and return to the MetrixIQ login screen.</p></div>
