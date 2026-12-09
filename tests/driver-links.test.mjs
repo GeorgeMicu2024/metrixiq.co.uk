@@ -61,6 +61,17 @@ test("driver scorecard applies active manager overrides", () => {
   assert.equal(card.metrics.find((m) => m.key === "fico").value, "850");
 });
 
+test("driver scorecard skips newer weeks that have no scorecard data", () => {
+  const empty = Object.fromEntries(["mentor_score", "dcr", "dsc_dpmo", "lor", "pod", "cc", "ce_dpmo", "cdf_dpmo", "psb"].map((k) => [k, null]));
+  const card = buildDriverLinkScorecard({ id: "d1", site: "" }, [
+    week("2026-11-29", { mentor_score: 820 }),
+    week("2026-12-13", { ...empty, concessions: 2 }),
+  ]);
+  assert.equal(card.weekLabel, "Week 1129");
+  assert.notEqual(card.tier, "Unrated");
+  assert.equal(card.metrics.find((m) => m.key === "fico").value, "820");
+});
+
 test("empty driver gives an empty scorecard", () => {
   const card = buildDriverLinkScorecard(driver, []);
   assert.equal(card.weekLabel, null);
