@@ -4,6 +4,7 @@ import {
   createDriverLink,
   deleteDriverLinks,
   DriverLinkError,
+  isLinkExpired,
   linkStatus,
   listDriverLinks,
 } from "../../../lib/driverLinks/server";
@@ -43,7 +44,7 @@ export async function GET(request) {
     for (const [id, row] of links) {
       if (visible && !visible.has(id)) continue;
       const status = linkStatus(row);
-      statuses[id] = { lastViewedAt: status.lastViewedAt, viewCount: status.viewCount, seenWeek: status.seenWeek, createdAt: status.createdAt };
+      statuses[id] = { lastViewedAt: status.lastViewedAt, viewCount: status.viewCount, seenWeek: status.seenWeek, createdAt: status.createdAt, expiresAt: status.expiresAt, expired: status.expired };
     }
     return json({ links: statuses });
   } catch (error) {
@@ -62,7 +63,8 @@ export async function POST(request) {
     if (body.renew) await deleteDriverLinks(admin, organizationId, driver.id);
     else {
       const existing = (await listDriverLinks(admin, organizationId, [driver.id])).get(driver.id);
-      if (existing) return json({ link: linkStatus(existing) });
+      if (existing && !isLinkExpired(existing)) return json({ link: linkStatus(existing) });
+      if (existing) await deleteDriverLinks(admin, organizationId, driver.id);
     }
     const row = await createDriverLink(admin, { organizationId, driver, userId: user.id });
     return json({ link: linkStatus(row) }, 201);

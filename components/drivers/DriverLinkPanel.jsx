@@ -5,6 +5,7 @@ import {
   createDriverLink,
   driverLinkMessage,
   driverLinkUrl,
+  expiryLabel,
   fetchDriverLink,
   seenLabel,
   turnOffDriverLink,
@@ -27,7 +28,7 @@ async function copyText(value) {
 
 // Personal scorecard link for one driver: create it, send it by WhatsApp or
 // SMS, see whether the driver opened it, replace it or turn it off.
-export default function DriverLinkPanel({ organizationId, driverId, driverName, weekLabel, onInsert, onChange }) {
+export default function DriverLinkPanel({ organizationId, driverId, driverName, onInsert, onChange }) {
   const [link, setLink] = useState(null);
   const [busy, setBusy] = useState("load");
   const [error, setError] = useState("");
@@ -62,31 +63,34 @@ export default function DriverLinkPanel({ organizationId, driverId, driverName, 
     }
   }
 
-  const url = driverLinkUrl(link);
-  const message = url ? driverLinkMessage(driverName, weekLabel, url) : "";
+  const expired = Boolean(link?.active && link.expired);
+  const url = expired ? "" : driverLinkUrl(link);
+  const message = url ? driverLinkMessage(driverName, url) : "";
   const seen = Boolean(link?.lastViewedAt);
 
   return <section className="driver-link-panel" aria-label="Personal scorecard link">
     <div className="driver-link-head">
       <div>
         <h3>Personal scorecard link</h3>
-        <p>The driver opens their own scorecard on their phone. No login needed.</p>
+        <p>The driver opens their own scorecards on their phone. No login needed. Each link works for 24 hours.</p>
       </div>
       {link?.active && <span className={"driver-link-seen" + (seen ? " seen" : "")}>{seen ? "✓ " : ""}{seenLabel(link)}</span>}
     </div>
 
-    {busy === "load" ? <p className="driver-link-muted">Loading…</p> : !link?.active ? <div className="driver-link-actions">
-      <button type="button" className="btn primary compact" disabled={Boolean(busy)} onClick={() => run("create", () => createDriverLink(organizationId, driverId), "Link created. Send it to the driver.")}>Create link</button>
+    {busy === "load" ? <p className="driver-link-muted">Loading…</p> : !link?.active || expired ? <div className="driver-link-actions">
+      {expired && <p className="driver-link-muted">The last link expired 24 hours after it was made. Create a new one to send.</p>}
+      <button type="button" className="btn primary compact" disabled={Boolean(busy)} onClick={() => run("create", () => createDriverLink(organizationId, driverId, expired), "Link created. It works for 24 hours. Send it to the driver.")}>{expired ? "Create new link" : "Create link"}</button>
     </div> : <>
       <input className="driver-link-url" readOnly value={url} aria-label="Driver scorecard link" onFocus={(e) => e.target.select()} />
+      <p className="driver-link-muted">{expiryLabel(link)}</p>
       <div className="driver-link-actions">
         <a className="btn primary compact" href={"https://wa.me/?text=" + encodeURIComponent(message)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
         <a className="btn ghost compact" href={"sms:?&body=" + encodeURIComponent(message)}>SMS</a>
-        <button type="button" className="btn ghost compact" onClick={async () => setNotice((await copyText(url)) ? "Link copied." : "Copy is blocked. Select the link and copy it.")}>Copy link</button>
+        <button type="button" className="btn ghost compact" onClick={async () => setNotice((await copyText(message)) ? "Message with link copied." : "Copy is blocked. Select the link and copy it.")}>Copy message</button>
         {onInsert && <button type="button" className="btn ghost compact" onClick={() => onInsert(url)}>Add to message</button>}
       </div>
       <div className="driver-link-actions secondary">
-        <button type="button" className="driver-link-text" disabled={Boolean(busy)} onClick={() => run("renew", () => createDriverLink(organizationId, driverId, true), "New link created. The old link no longer works.")}>New link</button>
+        <button type="button" className="driver-link-text" disabled={Boolean(busy)} onClick={() => run("renew", () => createDriverLink(organizationId, driverId, true), "New link created. It works for 24 hours; the old link no longer works.")}>New link</button>
         <button type="button" className="driver-link-text danger" disabled={Boolean(busy)} onClick={() => {
           if (!confirmOff) { setConfirmOff(true); return; }
           run("off", () => turnOffDriverLink(organizationId, driverId), "Link turned off. The driver can no longer open it.");

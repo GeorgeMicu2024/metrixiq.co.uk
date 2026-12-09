@@ -134,3 +134,24 @@ test("trend table uses real measured weeks and the latest losses",()=>{
  assert.equal(card.metrics.find(x=>x.key==="pod").lost,0);
  assert.equal(card.trendTable.weeks.at(-1).score,card.score);
 });
+
+test("driver links expire 24 hours after they are made", async () => {
+  const { isLinkExpired, linkExpiresAt, DRIVER_LINK_TTL_MS } = await import("../lib/driverLinks/server.js");
+  assert.equal(DRIVER_LINK_TTL_MS, 86400000);
+  const made = "2026-12-09T10:00:00.000Z";
+  assert.equal(linkExpiresAt({ created_at: made }), "2026-12-10T10:00:00.000Z");
+  assert.equal(isLinkExpired({ created_at: made }, Date.parse("2026-12-10T09:59:00Z")), false);
+  assert.equal(isLinkExpired({ created_at: made }, Date.parse("2026-12-10T10:00:00Z")), true);
+  assert.equal(isLinkExpired({}), true);
+  const route = fs.readFileSync("app/api/driver-links/route.js", "utf8");
+  assert.match(route, /isLinkExpired\(existing\)/);
+  assert.match(fs.readFileSync("app/d/[token]/page.jsx", "utf8"), /page\?\.expired/);
+});
+
+test("driver link message is friendly and mentions the 24 hours", async () => {
+  const { driverLinkMessage } = await import("../lib/driverLinks/message.js");
+  const text = driverLinkMessage("Cristi Madalin Padure", "https://www.metrixiq.co.uk/d/abc");
+  assert.match(text, /^Hi Cristi/);
+  assert.match(text, /https:\/\/www\.metrixiq\.co\.uk\/d\/abc/);
+  assert.match(text, /24 hours/);
+});

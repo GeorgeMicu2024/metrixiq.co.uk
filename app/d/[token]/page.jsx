@@ -66,6 +66,10 @@ export default async function DriverLinkPage({ params, searchParams }) {
     console.error("[metrixiq-error] driver-link-page", error?.message || error);
   }
 
+  if (page?.expired) {
+    return <Shell t={t} lang={lang} here={here}><section className="dl-card dl-empty"><h1>{t.expiredTitle}</h1><p>{t.expiredBody}</p></section></Shell>;
+  }
+
   if (!page) {
     return <Shell t={t} lang={lang} here={here}><section className="dl-card dl-empty"><h1>{failed ? t.unavailableTitle : t.inactiveTitle}</h1><p>{failed ? t.unavailableBody : t.inactiveBody}</p></section></Shell>;
   }
