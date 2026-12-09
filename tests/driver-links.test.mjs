@@ -39,7 +39,7 @@ test("weekly rows skip daily rows and other sites, keep the most complete row pe
   assert.equal(rows[1].dcr, 99.95);
 });
 
-test("driver scorecard shows score, metrics, focus items and trend", () => {
+test("driver scorecard shows score, metrics, losses and trend", () => {
   const card = buildDriverLinkScorecard(driver, [
     week("2026-11-22"),
     week("2026-11-29", { mentor_score: 790, pod: 97.5 }),
@@ -50,8 +50,8 @@ test("driver scorecard shows score, metrics, focus items and trend", () => {
   assert.equal(card.metrics.length, 9);
   assert.equal(card.metrics.find((m) => m.key === "fico").status, "warn");
   assert.equal(card.metrics.find((m) => m.key === "dcr").status, "good");
-  assert.ok(card.focus.some((item) => /FICO/.test(item.metric)));
-  assert.ok(card.focus.every((item) => item.gain > 0));
+  assert.equal(card.summary.losses[0].key, "fico");
+  assert.ok(card.summary.losses.every((item) => item.lost > 0));
 });
 
 test("driver scorecard applies active manager overrides", () => {
@@ -81,14 +81,15 @@ test("driver can pick an older week and gets a plain explanation", () => {
   assert.equal(older.selectedKey, "2026-11-22");
   assert.equal(older.isLatest, false);
   assert.equal(older.trend.length, 1);
-  assert.match(older.summary, /You lost \d+ points on \d+ metrics/);
+  assert.ok(older.summary.losses.length >= 2);
   const fico = older.metrics.find((m) => m.key === "fico");
   assert.ok(fico.lost > 0);
-  assert.match(fico.text, /You had 790/);
-  assert.match(fico.next, /Next step: Reach 800 FICO/);
-  assert.ok(fico.advice);
+  assert.equal(fico.value, "790");
+  assert.deepEqual(fico.next, { target: "FICO ≥ 800", gain: 3 });
+  assert.equal(fico.fullTarget, "FICO ≥ 849");
   const cdf = older.metrics.find((m) => m.key === "cdf_dpmo");
-  assert.doesNotMatch(cdf.next || "", /4420/);
+  assert.equal(cdf.next, null);
+  assert.equal(cdf.fullTarget, "CDF ≤ 2,500");
   assert.equal(buildDriverLinkScorecard(driver, rows, [], "nope").selectedKey, "2026-11-29");
 });
 
@@ -121,15 +122,15 @@ test("driver link pages are private and wired into the app", () => {
   assert.ok(fs.readFileSync("app/api/driver-links/route.js", "utf8").match(/authoriseManager\(/g).length >= 3);
 });
 
-test("six-week driver report uses real measured periods and accurate targets",()=>{
+test("trend table uses real measured weeks and the latest losses",()=>{
  const rows=[week("2026-10-25",{psb:0}),week("2026-11-01",{psb:1}),week("2026-11-08",{psb:0}),week("2026-11-15",{psb:1}),week("2026-11-22",{psb:0}),week("2026-11-29",{psb:0,dsc_dpmo:900,cdf_dpmo:6000,pod:null})];
  const card=buildDriverLinkScorecard(driver,rows);
- assert.equal(card.report.weeks,6);
+ assert.equal(card.trendTable.weeks.length,6);
  assert.equal(card.metrics.find(x=>x.key==="psb").points,7);
- assert.equal(card.report.recurringIssues.find(x=>x.key==="psb").belowTargetWeeks,2);
- assert.equal(card.report.actions.find(x=>x.key==="dsc_dpmo").latestGap,11);
- assert.match(card.report.actions.find(x=>x.key==="cdf_dpmo").target,/2,500/);
- assert.ok(!card.report.actions.some(x=>x.key==="pod"));
- assert.ok(card.report.missing.some(x=>x.includes("POD")));
- assert.equal(card.report.weekChange,Math.round((card.score-card.trend.at(-2).score)*100)/100);
+ assert.equal(card.trendTable.metrics.find(x=>x.key==="psb").cells.filter(c=>c.status==="bad").length,2);
+ assert.equal(card.metrics.find(x=>x.key==="dsc_dpmo").lost,11);
+ assert.equal(card.metrics.find(x=>x.key==="cdf_dpmo").fullTarget,"CDF ≤ 2,500");
+ assert.equal(card.metrics.find(x=>x.key==="pod").status,"missing");
+ assert.equal(card.metrics.find(x=>x.key==="pod").lost,0);
+ assert.equal(card.trendTable.weeks.at(-1).score,card.score);
 });
