@@ -22,8 +22,8 @@ import {
 
 
 const SITE_TIER = {
-  "fantastic-plus": {short:"F+", label:"Fantastic Plus", color:"#13794d", bg:"#dcfce7", rank:5},
-  fantastic: {short:"F", label:"Fantastic", color:"#166534", bg:"#e4f6e8", rank:4},
+  "fantastic-plus": {short:"F+", label:"Fantastic Plus", color:"#1e40af", bg:"#bfdbfe", rank:5},
+  fantastic: {short:"F", label:"Fantastic", color:"#1d4ed8", bg:"#dbeafe", rank:4},
   great: {short:"G", label:"Great", color:"#256a70", bg:"#e2f4f1", rank:3},
   fair: {short:"Fa", label:"Fair", color:"#a16207", bg:"#fff3d6", rank:2},
   poor: {short:"P", label:"Poor", color:"#b42318", bg:"#fee4e2", rank:1},
