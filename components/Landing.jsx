@@ -149,7 +149,7 @@ export default function Landing(){
  const videoUrl=videoEmbedUrl();
  const videoFile=videoFileUrl();
  return <main className="marketing mk-home">
-  <header className="mk-header"><Link href="/"><Brand inverse/></Link><nav><a href="#features">Features</a><Link href="/solutions">Solutions</Link><Link href="/pricing">Pricing</Link><Link href="/resources">Resources</Link><Link href="/about">About</Link><TrackedLink href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_header" }}>Book a demo</TrackedLink></nav><div><LandingAuthTrigger mode="signin" fallbackHref="/login" ctaLocation="homepage_header">Sign in</LandingAuthTrigger><LandingAuthTrigger className="mk-get" mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_header">Start 30-Day Free Trial <b>→</b></LandingAuthTrigger></div></header>
+  <header className="mk-header"><Link prefetch={false} href="/"><Brand inverse/></Link><nav><a href="#features">Features</a><Link prefetch={false} href="/solutions">Solutions</Link><Link prefetch={false} href="/pricing">Pricing</Link><Link prefetch={false} href="/resources">Resources</Link><Link prefetch={false} href="/about">About</Link><TrackedLink href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_header" }}>Book a demo</TrackedLink></nav><div><LandingAuthTrigger mode="signin" fallbackHref="/login" ctaLocation="homepage_header">Sign in</LandingAuthTrigger><LandingAuthTrigger className="mk-get" mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_header">Start 30-Day Free Trial <b>→</b></LandingAuthTrigger></div></header>
 
   <section className="mk-hero">
     <Image
@@ -222,13 +222,13 @@ export default function Landing(){
 
   <section className="mk-solution-links mk-solutions-compact">
     <div className="mk-feature-intro compact"><span>EXPLORE SOLUTIONS</span><h2>Three workflows that cover the core operation.</h2></div>
-    <div className="mk-solution-links-grid">{solutionLinks.slice(0,3).map(([href,title,body],index)=><Link href={href} key={href}><i>{String(index+1).padStart(2,"0")}</i><b>{title}</b><p>{body}</p><span>Explore →</span></Link>)}</div>
-    <div className="mk-compact-more"><Link href="/use-cases">Explore all use cases →</Link></div>
+    <div className="mk-solution-links-grid">{solutionLinks.slice(0,3).map(([href,title,body],index)=><Link prefetch={false} href={href} key={href}><i>{String(index+1).padStart(2,"0")}</i><b>{title}</b><p>{body}</p><span>Explore →</span></Link>)}</div>
+    <div className="mk-compact-more"><Link prefetch={false} href="/use-cases">Explore all use cases →</Link></div>
   </section>
 
   <section className="mk-qa-resources" aria-label="Operations resources">
     <div><span>OPERATIONS RESOURCES</span><h2>Practical guidance for delivery teams.</h2><p>Explore scorecard, compliance and operational reporting guides.</p></div>
-    <Link href="/resources">Browse resources →</Link>
+    <Link prefetch={false} href="/resources">Browse resources →</Link>
   </section>
   <section id="faq" className="mk-faq mk-faq-compact">
     <div className="mk-feature-intro compact"><span>FAQ</span><h2>Questions DSP owners ask.</h2></div>
@@ -238,9 +238,9 @@ export default function Landing(){
   <section id="get-started" className="mk-closing" data-plan-count={plans.length} data-starting-price={planPrice(plans[0])}><div><span>READY TO SEE IT IN YOUR OPERATION?</span><h2>Bring the data together. Make the next action obvious.</h2></div><div className="mk-closing-actions"><LandingAuthTrigger mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_closing">Start free trial →</LandingAuthTrigger><TrackedLink className="mk-closing-demo" href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_closing" }}>Book a demo</TrackedLink></div></section>
 
   <footer className="mk-public-footer">
-    <Link href="/"><Brand inverse/></Link>
+    <Link prefetch={false} href="/"><Brand inverse/></Link>
     <p>Fleet and driver performance intelligence for modern delivery operations.</p>
-    <nav><Link href="/use-cases">Use cases</Link><Link href="/resources">Resources</Link><Link href="/about">About</Link><Link href="/contact">Contact</Link>{PUBLIC_CONTACT_EMAIL ? <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`}>Email</a> : null}{PUBLIC_LINKEDIN_URL ? <a href={PUBLIC_LINKEDIN_URL} rel="me noopener noreferrer" target="_blank">LinkedIn</a> : null}<Link href="/security">Security</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><CookieSettingsButton /></nav>
+    <nav><Link prefetch={false} href="/use-cases">Use cases</Link><Link prefetch={false} href="/resources">Resources</Link><Link prefetch={false} href="/about">About</Link><Link prefetch={false} href="/contact">Contact</Link>{PUBLIC_CONTACT_EMAIL ? <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`}>Email</a> : null}{PUBLIC_LINKEDIN_URL ? <a href={PUBLIC_LINKEDIN_URL} rel="me noopener noreferrer" target="_blank">LinkedIn</a> : null}<Link prefetch={false} href="/security">Security</Link><Link prefetch={false} href="/privacy">Privacy</Link><Link prefetch={false} href="/terms">Terms</Link><CookieSettingsButton /></nav>
   </footer>
   <LandingAuthModal/>
  </main>
