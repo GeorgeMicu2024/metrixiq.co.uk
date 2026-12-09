@@ -113,7 +113,10 @@ test("secondary public-page CSS is route-scoped away from the homepage", () => {
 
   assert.equal(root.includes('import "./public-pages.css"'), false);
   assert.ok(shell.includes('import "../app/public-pages.css"'));
-  assert.ok(notFound.includes('import "./public-pages.css"'));
+  // The root 404 page is bundled with every route, so it must not pull in the
+  // whole public-page stylesheet; it has its own small one.
+  assert.equal(notFound.includes("public-pages.css"), false);
+  assert.ok(notFound.includes('import "./not-found.css"'));
 });
 
 
