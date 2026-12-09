@@ -1,5 +1,6 @@
 import PublicPageShell from "../../components/PublicPageShell";
 import { buildPageMetadata } from "../../lib/seo/site";
+import { companyLegalLine } from "../../lib/config/company";
 
 export const metadata = buildPageMetadata({
   title: "Privacy Policy",
@@ -16,7 +17,9 @@ export default function PrivacyPage() {
       breadcrumbs={[{ label: "Home", href: "/" }, { label: "Privacy" }]}
     >
       <section>
-        <p><b>Last updated:</b> 28 September 2026</p>
+        <p><b>Last updated:</b> 9 December 2026</p>
+        <h2>Who we are</h2>
+        <p>{companyLegalLine()}</p>
         <h2>Information we process</h2>
         <p>
           Depending on how you use MetrixIQ, information may include account details, workspace membership, operational files you upload, driver and site performance data, product usage events and technical information needed to operate and secure the service.

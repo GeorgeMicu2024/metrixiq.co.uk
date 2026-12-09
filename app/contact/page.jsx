@@ -37,7 +37,7 @@ export default function ContactPage() {
         <CustomSolutionRequest contactEmail={PUBLIC_CONTACT_EMAIL} contactPhone={CONTACT_PHONE_E164} phoneDisplay={CONTACT_PHONE_DISPLAY}/>
       </section>
       <section>
-        <h2>How can we help?</h2>
+        <h2>Other ways to reach us</h2>
         <div className="public-contact-option" id="demo">
           <div>
             <b>Book a 15-minute demo</b>
@@ -45,10 +45,8 @@ export default function ContactPage() {
           </div>
           {/^https:\/\//.test(DEMO_BOOKING_URL) ? (
             <a href={DEMO_BOOKING_URL} target="_blank" rel="noopener noreferrer">Pick a time →</a>
-          ) : PUBLIC_CONTACT_EMAIL ? (
-            <a href={`mailto:${PUBLIC_CONTACT_EMAIL}?subject=${encodeURIComponent("MetrixIQ demo request")}`}>Request a demo →</a>
           ) : (
-            <TrackedPhoneLink phoneE164={CONTACT_PHONE_E164} display={CONTACT_PHONE_DISPLAY} location="contact_demo">Call to book →</TrackedPhoneLink>
+            <a href="#request-demo">Request a demo →</a>
           )}
         </div>
         <div className="public-contact-option" id="setup">
@@ -56,11 +54,7 @@ export default function ContactPage() {
             <b>Free setup, or moving from another tool</b>
             <span>Send us your last 4 weeks of Amazon reports (scorecard, CDF, POD, eMentor) and we load them into your workspace for free. Moving from another DSP tool? We move your data across too.</span>
           </div>
-          {PUBLIC_CONTACT_EMAIL ? (
-            <a href={`mailto:${PUBLIC_CONTACT_EMAIL}?subject=${encodeURIComponent("MetrixIQ free setup")}`}>Ask for free setup →</a>
-          ) : (
-            <TrackedPhoneLink phoneE164={CONTACT_PHONE_E164} display={CONTACT_PHONE_DISPLAY} location="contact_setup">Call us →</TrackedPhoneLink>
-          )}
+          <a href="#request-setup">Ask for free setup →</a>
         </div>
         <div className="public-contact-option">
           <div>
@@ -97,11 +91,7 @@ export default function ContactPage() {
             <b>General enquiry</b>
             <span>Questions about features, rollout or operational use cases.</span>
           </div>
-          {PUBLIC_CONTACT_EMAIL ? (
-            <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`}>Email us →</a>
-          ) : (
-            <Link href="/login?mode=register">Start here →</Link>
-          )}
+          <a href="#request-general">Send a message →</a>
         </div>
       </section>
 

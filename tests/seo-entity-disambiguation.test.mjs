@@ -41,7 +41,10 @@ test("homepage and About page define MetrixIQ as fleet and driver performance so
 test("entity clarification avoids invented legal identifiers and only emits verified social profiles", () => {
   const site = read("lib/seo/site.js");
 
-  assert.equal(site.includes("legalName:"), false);
+  // The legal name comes only from lib/config/company.js, filled in by the owner
+  // (Metrixiq Limited, confirmed 9 December 2026); never a hard-coded guess.
+  assert.ok(site.includes("legalName: COMPANY.legalName"));
+  assert.equal(/legalName:\s*["']/.test(site), false);
   assert.ok(site.includes("PUBLIC_SAME_AS.length ? { sameAs: PUBLIC_SAME_AS } : {}"));
   assert.ok(site.includes("telephone: CONTACT_PHONE_E164"));
 });

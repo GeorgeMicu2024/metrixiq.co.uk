@@ -115,27 +115,55 @@
 .mk-flow-steps .mk-flow-grid{grid-template-columns:1fr}
 }
 
-/* Bespoke solutions · matches the existing dark MetrixIQ marketing theme. */
-.mk-home .mk-custom-solutions{background:linear-gradient(180deg,#081725,#0b1f33);border-top:1px solid rgba(112,160,204,.13);padding:64px 24px;color:#fff;scroll-margin-top:24px}
-.mk-custom-inner{max-width:1240px;margin:auto;border:1px solid rgba(112,160,204,.23);background:radial-gradient(ellipse at top right,rgba(18,148,137,.12),transparent 50%),#0c2236;border-radius:20px;padding:clamp(22px,4vw,42px)}
+/* Bespoke solutions (dark marketing theme) */
+.mk-home .mk-custom-solutions{background:#0a1b2c;border-top:1px solid #1b3249;padding:64px 24px;color:#fff;scroll-margin-top:24px}
+.mk-custom-inner{max-width:1240px;margin:auto;border:1px solid #284a66;background:#0c2236;border-radius:20px;padding:clamp(22px,4vw,42px)}
 .mk-custom-intro{max-width:790px;margin-bottom:28px}
 .mk-custom-kicker{font-size:11px;font-weight:850;letter-spacing:.15em;color:#79c8ff}
-.mk-custom-intro h2{margin:12px 0 12px;font-size:clamp(28px,3.4vw,43px);line-height:1.12;letter-spacing:-.045em;color:#fff}
+.mk-custom-solutions h2,.mk-custom-solutions h3{color:#fff;margin:12px 0 7px;letter-spacing:-.02em}
+.mk-custom-intro h2{font-size:clamp(28px,3.4vw,43px);line-height:1.12;letter-spacing:-.045em}
 .mk-custom-intro h2 em{font-style:normal;color:#66e3ce}
-.mk-custom-intro p,.mk-custom-footer p{color:#b9cbd9;font-size:15px;line-height:1.7;margin:0}
+.mk-custom-solutions p{color:#b9cbd9;font-size:15px;line-height:1.7;margin:0}
 .mk-custom-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
-.mk-custom-grid article{padding:20px;min-width:0;border:1px solid rgba(117,163,201,.20);background:#132d42;border-radius:13px}
-.mk-custom-icon{display:grid;place-items:center;width:43px;height:43px;border:1px solid rgba(102,227,206,.18);background:rgba(102,227,206,.08);color:#66e3ce;border-radius:10px;margin-bottom:13px}
-.mk-custom-grid h3{font-size:17px;color:#fff;margin:0 0 7px;letter-spacing:-.015em}
-.mk-custom-grid p{font-size:13px;color:#b9cbd9;line-height:1.65;margin:0}
-.mk-custom-footer{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-top:24px;margin-top:26px;border-top:1px solid rgba(112,160,204,.22)}
-.mk-custom-footer>div:first-child{flex:1 1 350px}.mk-custom-footer h3{font-size:20px;color:#fff;margin:0 0 5px;letter-spacing:-.02em}
-.mk-custom-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
-.mk-custom-actions a{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 15px;border-radius:9px;font-size:13px;font-weight:800;line-height:1.35;text-decoration:none}
-.mk-custom-actions .mk-custom-primary{background:#66e3ce;color:#052b29;border:1px solid #66e3ce}
-.mk-custom-actions .mk-custom-primary:hover{background:#8aefdc}.mk-custom-actions .mk-custom-secondary{border:1px solid #456477;color:#e0eff6}
-.mk-custom-actions a:focus-visible,.mk-custom-hero-link:focus-visible{outline:2px solid #79c8ff;outline-offset:4px}
-.mk-custom-note{color:#91aabd;font-size:11px;margin:16px 0 0;line-height:1.5}
-.mk-home .mk-custom-hero-link{display:inline-block;width:fit-content;margin:11px 0 0;color:#86ead7;font-size:12px;font-weight:750;line-height:1.45;text-decoration:underline;text-underline-offset:3px}
-@media(max-width:900px){.mk-custom-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.mk-home .mk-custom-solutions{padding:36px 16px}.mk-custom-inner{padding:20px;border-radius:15px}.mk-custom-grid{grid-template-columns:1fr;gap:9px}.mk-custom-grid article{padding:15px}.mk-custom-actions{width:100%}.mk-custom-actions a{flex:1 1 100%}.mk-custom-footer{gap:14px}}
+.mk-custom-grid article{padding:20px;border:1px solid #29465e;background:#132d42;border-radius:13px}
+.mk-custom-icon{display:grid;place-items:center;width:43px;height:43px;background:#173e4a;color:#66e3ce;border-radius:10px}
+.mk-custom-grid h3{font-size:17px}.mk-custom-grid p{font-size:13px;line-height:1.65}
+.mk-custom-footer{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-top:24px;margin-top:26px;border-top:1px solid #284a66}
+.mk-custom-footer>div:first-child{flex:1 1 350px}.mk-custom-footer h3{font-size:20px;margin-top:0}
+.mk-custom-actions{display:flex;gap:9px;flex-wrap:wrap}
+.mk-custom-actions a{display:inline-flex;justify-content:center;padding:12px 15px;border-radius:9px;font-size:13px;font-weight:800;text-decoration:none;border:1px solid #456477;color:#e0eff6}
+.mk-custom-actions .mk-custom-primary{background:#66e3ce;color:#052b29;border-color:#66e3ce}
+.mk-custom-solutions .mk-custom-note{color:#91aabd;font-size:11px;margin-top:16px}
+.mk-home .mk-custom-hero-link{display:inline-block;margin-top:11px;color:#86ead7;font-size:12px;font-weight:750;text-underline-offset:3px}
+@media(max-width:900px){.mk-custom-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.mk-home .mk-custom-solutions{padding:36px 16px}.mk-custom-inner{padding:20px}.mk-custom-grid{grid-template-columns:1fr}.mk-custom-actions a{flex:1 1 100%}}
+
+/* Homepage copies of shared section styles (FAQ, section intros, closing, footer) from public-pages.css,
+   so the homepage does not need the whole public-page stylesheet. */
+.mk-feature-intro{max-width:980px;margin:0 auto;text-align:center}
+.mk-feature-intro>span{display:block;color:#0b8f7d;font-size:11px;font-weight:850;letter-spacing:.16em;text-transform:uppercase}
+.mk-feature-intro h2{margin:13px auto 16px;max-width:900px;color:#102234;font-size:46px;line-height:1.08;letter-spacing:-.05em}
+.mk-feature-intro p{max-width:820px;margin:0 auto;color:#6a7888;font-size:16px;line-height:1.75}
+.mk-feature-intro.compact{max-width:860px}
+.mk-feature-intro.compact h2{font-size:40px}
+.mk-faq{max-width:1180px;margin:auto;padding:110px 32px}
+.mk-faq-grid{margin-top:44px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mk-faq-grid article{border:1px solid #dfe7ed;border-radius:15px;padding:24px;background:#fff}
+.mk-faq-grid h3{margin:0 0 9px;color:#173047;font-size:18px}
+.mk-faq-grid p{margin:0;color:#667688;font-size:14px;line-height:1.72}
+.mk-closing a{margin-left:18px;color:#66e3ce;font-weight:800}
+.mk-public-footer{max-width:1340px;margin:auto;padding:30px 32px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:26px}
+.mk-public-footer p{margin:0;color:#7a8897;font-size:12px}
+.mk-public-footer nav{display:flex;gap:18px;color:#697789;font-size:12px;font-weight:700}
+.mk-public-footer nav a:hover{color:#0b8f7d}
+@media(max-width:900px){.mk-feature-intro h2{font-size:36px}.mk-faq-grid{grid-template-columns:1fr}.mk-faq{padding:76px 22px}.mk-public-footer{grid-template-columns:1fr;padding:28px 22px}.mk-public-footer nav{flex-wrap:wrap}}
+.mk-solution-links{padding:105px 32px;background:#fff}
+.mk-solution-links-grid{max-width:1180px;margin:44px auto 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.mk-solution-links-grid a{border:1px solid #dfe7ed;border-radius:15px;padding:23px;background:#fbfcfd;display:flex;flex-direction:column;min-height:180px}
+.mk-solution-links-grid a:hover{border-color:#9fd7cd;box-shadow:0 12px 30px rgba(13,44,55,.06);transform:translateY(-1px)}
+.mk-solution-links-grid b{color:#173047;font-size:18px}
+.mk-solution-links-grid p{color:#687788;font-size:13px;line-height:1.7}
+.mk-solution-links-grid span{margin-top:auto;color:#0b8f7d;font-size:12px;font-weight:800}
+@media(max-width:900px){.mk-solution-links{padding:76px 22px}.mk-solution-links-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.mk-solution-links-grid{grid-template-columns:1fr}}
+.mk-public-footer .mk-legal-line{grid-column:1/-1;order:9;display:block;color:#8aa0b2;font-size:11px;line-height:1.5}

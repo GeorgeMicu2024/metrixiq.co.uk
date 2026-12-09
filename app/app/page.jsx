@@ -1,2 +1,4 @@
 import DashboardClient from "../../components/DashboardClient";
-export default function AppPage() { return <DashboardClient />; }
+import MfaGate from "../../components/account/MfaGate";
+
+export default function AppPage() { return <MfaGate><DashboardClient /></MfaGate>; }

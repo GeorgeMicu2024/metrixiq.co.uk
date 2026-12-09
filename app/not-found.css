@@ -1,0 +1,12 @@
+/* 404 page only. Kept separate so the shared public-page CSS is not bundled into every route. */
+.public-header{height:76px;max-width:1340px;margin:auto;padding:0 32px;display:flex;align-items:center;gap:30px;border-bottom:1px solid #e7edf2}
+@media(max-width:820px){.public-header{padding:0 18px}}
+.seo-not-found{min-height:100vh;background:#fff}
+.seo-not-found-inner{max-width:760px;margin:auto;padding:120px 28px;text-align:center}
+.seo-not-found-code{display:inline-flex;border:1px solid #dce5eb;border-radius:999px;padding:7px 11px;color:#0b8f7d;font-size:11px;font-weight:850;letter-spacing:.12em}
+.seo-not-found h1{margin:20px 0 12px;color:#102234;font-size:48px;letter-spacing:-.05em}
+.seo-not-found p{margin:0 auto;max-width:600px;color:#667688;font-size:16px;line-height:1.7}
+.seo-not-found-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:26px}
+.seo-not-found-actions a{display:inline-flex;border:1px solid #d5e0e7;border-radius:10px;padding:11px 15px;color:#405264;font-size:13px;font-weight:800}
+.seo-not-found-actions a.primary{background:#0b1f33;border-color:#0b1f33;color:#fff}
+@media(max-width:820px){.seo-not-found-inner{padding:88px 22px}.seo-not-found h1{font-size:38px}}

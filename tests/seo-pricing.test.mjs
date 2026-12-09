@@ -31,6 +31,6 @@ test("pricing page publishes tracked plan CTAs and structured FAQ", () => {
 test("public navigation points to the dedicated pricing page", () => {
   const landing = read("components/Landing.jsx");
   const shell = read("components/PublicPageShell.jsx");
-  assert.ok(landing.includes('<Link href="/pricing">Pricing</Link>'));
+  assert.ok(landing.includes('<Link prefetch={false} href="/pricing">Pricing</Link>'));
   assert.ok(shell.includes('<Link href="/pricing">Pricing</Link>'));
 });

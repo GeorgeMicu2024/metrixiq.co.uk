@@ -1,5 +1,6 @@
 import PublicPageShell from "../../components/PublicPageShell";
 import { buildPageMetadata } from "../../lib/seo/site";
+import { companyLegalLine } from "../../lib/config/company";
 
 export const metadata = buildPageMetadata({
   title: "Terms of Service",
@@ -16,7 +17,9 @@ export default function TermsPage() {
       breadcrumbs={[{ label: "Home", href: "/" }, { label: "Terms" }]}
     >
       <section>
-        <p><b>Last updated:</b> 28 September 2026</p>
+        <p><b>Last updated:</b> 9 December 2026</p>
+        <h2>Who provides the service</h2>
+        <p>{companyLegalLine()} In these terms, &quot;we&quot; and &quot;us&quot; means Metrixiq Limited.</p>
         <h2>Use of the service</h2>
         <p>
           You must use MetrixIQ lawfully and only for purposes you are authorised to carry out. You are responsible for the accuracy and legitimacy of information uploaded to your workspace and for managing access granted to members of your organisation.

@@ -50,7 +50,7 @@ export default function PricingOffers({ id = "offers" }) {
         <div>
           <h3>Pay per company, not per station</h3>
           <p>Most DSP tools charge for every station. MetrixIQ {professional?.name || "Professional"} is {formatPlanPrice(professional || { monthlyPence: 14900 }, "month")} a month for your whole company, with unlimited stations and drivers.</p>
-          <Link className="mx-offers-setup" href="/contact#setup">Ask for your free setup →</Link>
+          <Link prefetch={false} className="mx-offers-setup" href="/contact#setup">Ask for your free setup →</Link>
         </div>
         <StationCostCalculator flat={flat} planName={professional?.name || "Professional"} />
       </div>

@@ -86,10 +86,11 @@ test("security page states where data is stored and servers run in London", () =
   assert.deepEqual(vercel.regions, ["lhr1"]);
 });
 
-test("content security policy: safe rules enforced, full allow-list reported", () => {
+test("content security policy: full allow-list enforced and reported", () => {
   const config = fs.readFileSync("next.config.mjs", "utf8");
   assert.ok(config.includes('key: "Content-Security-Policy", value: enforcedContentSecurityPolicy'));
-  assert.ok(config.includes('key: "Content-Security-Policy-Report-Only", value: reportOnlyContentSecurityPolicy'));
+  assert.equal(config.includes("Content-Security-Policy-Report-Only"), false);
+  assert.ok(config.includes("connect-src 'self' data: blob:"));
   for (const host of ["https://*.supabase.co", "wss://*.supabase.co", "https://www.googletagmanager.com", "https://cdn.jsdelivr.net"]) {
     assert.ok(config.includes(host), host);
   }
