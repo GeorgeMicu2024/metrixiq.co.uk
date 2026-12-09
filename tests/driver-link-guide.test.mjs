@@ -37,6 +37,21 @@ test("every language has every text and every metric", () => {
 test("language comes from the link, then the phone, else English", () => {
   assert.equal(pickLanguage("ro"), "ro");
   assert.equal(pickLanguage("", "pl-PL,pl;q=0.9,en;q=0.8"), "pl");
-  assert.equal(pickLanguage("xx", "fr-FR"), "en");
+  assert.equal(pickLanguage("xx", "ja-JP"), "en");
+  assert.equal(pickLanguage("", "fr-FR"), "fr");
+  assert.equal(pickLanguage("ps"), "ps");
   assert.equal(pickLanguage("UR"), "ur");
+});
+
+test("trend chart geometry and week labels", async () => {
+  const { linePoints, pathFor, weekNumber, weekRange } = await import("../lib/driverLinks/chart.js");
+  const { points } = linePoints([40, null, 80], { width: 100, height: 100, min: 0, max: 100 });
+  assert.deepEqual(points.map((p) => p.y), [60, null, 20]);
+  assert.equal(pathFor(points), "M0 60M100 20");
+  assert.equal(weekNumber("W49"), 49);
+  assert.equal(weekNumber("2026-W07"), 7);
+  assert.equal(weekRange("2026-11-30", "2026-12-06", "en"), "30 Nov – 6 Dec");
+  assert.equal(weekRange(null, "2026-12-06", "en"), "30 Nov – 6 Dec");
+  assert.match(weekRange("2026-11-30", "2026-12-06", "ps"), /دسمبر/); // Gregorian months, not the Afghan solar calendar
+  assert.equal(weekRange(null, null), "");
 });
