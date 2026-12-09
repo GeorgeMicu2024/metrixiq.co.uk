@@ -2,6 +2,7 @@ import Link from "next/link";
 import PublicPageShell from "../../components/PublicPageShell";
 import StructuredData from "../../components/StructuredData";
 import TrackedPhoneLink from "../../components/TrackedPhoneLink";
+import CustomSolutionRequest from "../../components/CustomSolutionRequest";
 import { DEMO_BOOKING_URL } from "../../lib/config/marketing";
 import { buildPageMetadata, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_E164, PUBLIC_CONTACT_EMAIL, PUBLIC_LINKEDIN_URL, organizationSchema, SITE_URL } from "../../lib/seo/site";
 
@@ -32,6 +33,9 @@ export default function ContactPage() {
       intro="Whether you are evaluating MetrixIQ, planning a rollout or already using the platform, choose the route below that best fits what you need."
       breadcrumbs={[{ label: "Home", href: "/" }, { label: "Contact" }]}
     >
+      <section id="custom-request" className="public-custom-request">
+        <CustomSolutionRequest contactEmail={PUBLIC_CONTACT_EMAIL} contactPhone={CONTACT_PHONE_E164} phoneDisplay={CONTACT_PHONE_DISPLAY}/>
+      </section>
       <section>
         <h2>How can we help?</h2>
         <div className="public-contact-option" id="demo">

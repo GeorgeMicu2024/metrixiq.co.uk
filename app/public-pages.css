@@ -43,3 +43,19 @@
 .resource-article>section>ol.resource-steps{margin:18px 0 0;padding:0;list-style:none;counter-reset:step}
 .resource-article>section>ol.resource-steps li{counter-increment:step;position:relative;padding:12px 0 12px 44px;border-bottom:1px solid #edf1f4;font-size:15px;line-height:1.7}
 .resource-article>section>ol.resource-steps li:before{content:counter(step);position:absolute;left:0;top:10px;width:28px;height:28px;border-radius:50%;background:#e2f6f1;color:#0b8f7d;font-weight:900;font-size:13px;display:grid;place-items:center}
+
+/* Custom solution enquiries — consistent with public contact pages. */
+.public-content .public-custom-request{scroll-margin-top:24px;background:#f7fbfc;border:1px solid #dbe7eb;border-radius:16px;padding:clamp(20px,4vw,30px)}
+.public-custom-request .custom-request-kicker{display:block;color:#0b8f7d;font-size:11px;letter-spacing:.13em;font-weight:850;margin-bottom:9px}
+.public-custom-request h2{margin:0 0 10px}.public-custom-request p{margin:0 0 18px}
+.custom-request-form{display:grid;gap:16px}.custom-request-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.custom-request-form label{display:grid;gap:6px;font-size:13px;font-weight:750;color:#203348;min-width:0}
+.custom-request-form input,.custom-request-form select,.custom-request-form textarea{box-sizing:border-box;width:100%;min-width:0;background:#fff;color:#13263a;border:1px solid #cddce5;padding:11px 12px;border-radius:9px;font:inherit;font-weight:500}
+.custom-request-form textarea{resize:vertical;min-height:130px}
+.custom-request-form input:focus,.custom-request-form textarea:focus,.custom-request-form select:focus{outline:2px solid #0b8f7d;outline-offset:2px}
+.custom-request-form .custom-request-hint{font-size:12px;color:#536b7b;line-height:1.6;margin:0}
+.custom-request-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.custom-request-actions button{background:#0b8f7d;color:white;font:inherit;font-size:14px;font-weight:800;padding:12px 18px;border:1px solid #0b8f7d;border-radius:10px;cursor:pointer}
+.custom-request-actions button.secondary{background:#fff;border-color:#cddce5;color:#0b7568}.custom-request-actions a{font-size:13px;font-weight:750;color:#0b7568}
+.custom-request-status{font-size:13px!important;color:#0b7568!important;margin:0!important;overflow-wrap:anywhere}
+@media(max-width:600px){.custom-request-fields{grid-template-columns:1fr}.custom-request-actions button{width:100%}}

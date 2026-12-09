@@ -103,6 +103,42 @@ function HeroDashboardPreview(){
   </div>
 }
 
+
+const customServices = [
+  ["Custom Reports", "Bespoke daily, weekly and management reports built around your operational data.", "M6 3h9l4 4v14H6z M14 3v5h5 M9 16v-3m3 3v-5m3 5v-7"],
+  ["Wave Plan Automation", "Turn dispatch and route reports into loading schedules, wave plans and shareable outputs.", "M3 6h18v14H3z M3 10h18 M8 3v5m8-5v5 M7 14h4m2 0h4m-10 3h4"],
+  ["Custom Dashboards", "Bring your most important KPIs, site performance and trends into a tailored dashboard.", "M3 3h8v8H3z M13 3h8v5h-8z M3 13h8v8H3z M13 10h8v11h-8z"],
+  ["Intelligent Rota Planning", "Plan shifts and staffing around route volumes, availability and your own operational rules.", "M4 5h16v15H4z M4 10h16 M8 3v4m8-4v4 M8 15l2 2 5-5"],
+  ["Workflow Automation", "Reduce repetitive tasks by connecting your reports, checks and management workflows.", "M3 3h6v6H3z M15 15h6v6h-6z M6 9v9h9 M12 5h6v6 M15 8l3 3 3-3"],
+  ["Excel & Data Processing", "Combine, clean and transform Excel, CSV and PDF reports into practical operational outputs.", "M5 3h14v18H5z M5 8h14 M5 13h14 M5 17h14 M11 8v13"]
+];
+
+function CustomSolutionsSection() {
+  return <section id="custom-solutions" className="mk-custom-solutions" aria-labelledby="custom-solutions-heading">
+    <div className="mk-custom-inner">
+      <div className="mk-custom-intro">
+        <span className="mk-custom-kicker">CUSTOM REPORTS &amp; AUTOMATION</span>
+        <h2 id="custom-solutions-heading">Your operation. Your data. <em>Your solution.</em></h2>
+        <p>Need something beyond standard reporting? We build bespoke reports, dashboards and automated workflows around the way your delivery operation works.</p>
+      </div>
+      <div className="mk-custom-grid">
+        {customServices.map(([title,description,path])=><article key={title}>
+          <div className="mk-custom-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg></div>
+          <h3>{title}</h3><p>{description}</p>
+        </article>)}
+      </div>
+      <div className="mk-custom-footer">
+        <div><h3>Have a different requirement?</h3><p>Tell us what you need. We'll explore the best approach, scope and pricing for your business.</p></div>
+        <div className="mk-custom-actions">
+          <TrackedLink className="mk-custom-primary" href="/contact#custom-request" eventParams={{cta_label:"Request a custom solution",cta_location:"homepage_custom_solutions"}}>Request a Custom Solution <span aria-hidden="true">→</span></TrackedLink>
+          <TrackedLink className="mk-custom-secondary" href={demoHref()} eventParams={{cta_label:"Discuss your requirements",cta_location:"homepage_custom_solutions"}}>Discuss your requirements</TrackedLink>
+        </div>
+      </div>
+      <p className="mk-custom-note">Tailored to your data, workflows and business needs. Bespoke development is quoted separately.</p>
+    </div>
+  </section>;
+}
+
 export default function Landing(){
  const plans=PLAN_CATALOG;
  const planPrice=(plan)=>formatPlanPrice(plan,"month");
@@ -132,6 +168,7 @@ export default function Landing(){
       <h1>Turn fleet data into <em>clear action.</em></h1>
       <p>Import your weekly DSP scorecard, CDF, POD and eMentor reports. See every driver&apos;s scores, who needs coaching and how each station is trending, without rebuilding spreadsheets every week.</p>
       <div className="mk-actions"><LandingAuthTrigger mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_hero">Start 30-Day Free Trial <b>→</b></LandingAuthTrigger><TrackedLink href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_hero" }}>Book a 15-min demo</TrackedLink><a className="mk-how-link" href="#how-it-works">See how it works</a></div>
+      <a className="mk-custom-hero-link" href="#custom-solutions">Don&apos;t see the feature you need? We can build it for you. <span aria-hidden="true">→</span></a>
       <div className="mk-benefits mk-trial-benefits">
         <span><i>✓</i><b>No card required</b></span>
         <span><i>✓</i><b>Every feature free for 30 days</b></span>
@@ -178,6 +215,8 @@ export default function Landing(){
     <div className="mk-dashboard-wrap mk-dashboard-wrap-live"><HeroDashboardPreview/></div>
     <div className="mk-mobile-kpis" aria-label="Example dashboard numbers">{mobileKpis.map(([value,label,tone])=><div className={tone} key={label}><strong>{value}</strong><span>{label}</span></div>)}<small>Example numbers from the sample workspace</small></div>
   </section>
+
+  <CustomSolutionsSection/>
 
   <LandingPricing/><PricingOffers id="home-offers"/>
 
