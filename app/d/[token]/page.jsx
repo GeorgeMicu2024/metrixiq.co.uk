@@ -29,12 +29,14 @@ function Shell({ children }) {
   return <main className="dl-page"><div className="dl-wrap">{children}<footer className="dl-footer">Powered by <b>MetrixIQ</b> · Private scorecard link · Do not forward.</footer></div></main>;
 }
 
-export default async function DriverLinkPage({ params }) {
+export default async function DriverLinkPage({ params, searchParams }) {
   const { token } = await params;
+  const query = (await searchParams) || {};
+  const week = typeof query.w === "string" ? query.w.slice(0, 40) : "";
   let page = null;
   let failed = false;
   try {
-    page = await loadDriverLinkPage(token);
+    page = await loadDriverLinkPage(token, { week });
   } catch (error) {
     failed = true;
     console.error("[metrixiq-error] driver-link-page", error?.message || error);
@@ -55,8 +57,15 @@ export default async function DriverLinkPage({ params }) {
     <header className="dl-head">
       <span className="dl-kicker">{company || "Your delivery team"}{driver.site ? " · " + driver.site : ""}</span>
       <h1>{driver.name}</h1>
-      <p>{scorecard.weekLabel ? "Scorecard for " + scorecard.weekLabel : "No scorecard yet"}</p>
+      <p>{scorecard.weekLabel ? "Scorecard for " + scorecard.weekLabel + (scorecard.isLatest ? " (latest)" : "") : "No scorecard yet"}</p>
     </header>
+
+    {scorecard.weekOptions?.length > 1 && <nav className="dl-card dl-weeks" aria-label="Choose a week">
+      <h2>Choose a week</h2>
+      <div className="dl-week-list">{scorecard.weekOptions.map((option) => <a key={option.key} href={"?w=" + encodeURIComponent(option.key)} aria-current={option.key === scorecard.selectedKey ? "page" : undefined} className={"tier-" + (TIER_CLASS[option.tier] || "none")}>
+        <small>{option.label}</small><b>{option.score ?? "—"}</b>
+      </a>)}</div>
+    </nav>}
 
     {!scorecard.weekLabel ? <section className="dl-card dl-empty"><p>Your manager has not uploaded a scorecard for you yet. Check this link again after the next weekly scorecard.</p></section> : <>
       <section className={"dl-card dl-score tier-" + tierClass}>
@@ -64,10 +73,18 @@ export default async function DriverLinkPage({ params }) {
         <b>{scorecard.tier}</b>
       </section>
 
-      {scorecard.focus.length > 0 && <section className="dl-card">
-        <h2>Focus this week</h2>
-        <ol className="dl-focus">{scorecard.focus.map((item) => <li key={item.metric}><div><b>{item.metric}</b><span>{item.action}</span></div><em>+{item.gain} pts</em></li>)}</ol>
+      {scorecard.summary && <section className="dl-card dl-explain">
+        <h2>What happened in {scorecard.weekLabel}</h2>
+        <p className="dl-summary">{scorecard.summary}</p>
+        {scorecard.metrics.some((m) => m.lost > 0) && <ol className="dl-explain-list">{[...scorecard.metrics].filter((m) => m.lost > 0).sort((a, b) => b.lost - a.lost).map((m) => <li key={m.key} className={"is-" + m.status}>
+          <div className="dl-explain-top"><b>{m.label}</b><em>-{m.lost} pts</em></div>
+          <p>{m.text}</p>
+          {m.next && <p className="dl-next">{m.next}</p>}
+          {m.advice && <p className="dl-advice">How: {m.advice}</p>}
+        </li>)}</ol>}
+        {scorecard.metrics.some((m) => m.status === "good") && <p className="dl-ok">On target: {scorecard.metrics.filter((m) => m.status === "good").map((m) => m.label).join(", ")}.</p>}
       </section>}
+
 
       <section className="dl-card">
         <h2>Your metrics</h2>

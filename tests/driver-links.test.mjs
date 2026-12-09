@@ -72,6 +72,26 @@ test("driver scorecard skips newer weeks that have no scorecard data", () => {
   assert.equal(card.metrics.find((m) => m.key === "fico").value, "820");
 });
 
+test("driver can pick an older week and gets a plain explanation", () => {
+  const rows = [week("2026-11-22", { mentor_score: 790, pod: 97.5 }), week("2026-11-29")];
+  const latest = buildDriverLinkScorecard(driver, rows);
+  assert.equal(latest.isLatest, true);
+  assert.deepEqual(latest.weekOptions.map((w) => w.key), ["2026-11-29", "2026-11-22"]);
+  const older = buildDriverLinkScorecard(driver, rows, [], "2026-11-22");
+  assert.equal(older.selectedKey, "2026-11-22");
+  assert.equal(older.isLatest, false);
+  assert.equal(older.trend.length, 1);
+  assert.match(older.summary, /You lost \d+ points on \d+ metrics/);
+  const fico = older.metrics.find((m) => m.key === "fico");
+  assert.ok(fico.lost > 0);
+  assert.match(fico.text, /You had 790/);
+  assert.match(fico.next, /Next step: Reach 800 FICO/);
+  assert.ok(fico.advice);
+  const cdf = older.metrics.find((m) => m.key === "cdf_dpmo");
+  assert.doesNotMatch(cdf.next || "", /4420/);
+  assert.equal(buildDriverLinkScorecard(driver, rows, [], "nope").selectedKey, "2026-11-29");
+});
+
 test("empty driver gives an empty scorecard", () => {
   const card = buildDriverLinkScorecard(driver, []);
   assert.equal(card.weekLabel, null);
