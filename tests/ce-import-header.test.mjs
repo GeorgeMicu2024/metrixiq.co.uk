@@ -19,8 +19,22 @@ test("explicit CE columns remain supported, including zero", () => {
   for (const header of ["CE", "CE DPMO", "Customer Escalations", "Customer Escalation DPMO"]) {
     const matrix = [["Transporter ID","Driver Name","Total Score","Concessions",header],[trid,"Test Driver",90,3,0]];
     assert.equal(parseScorecardMatrix(matrix,file,"Scorecard").records[0].metrics.ce_dpmo,0);
-    assert.equal(parseGenericMatrix(matrix,file,"Scorecard").records[0].metrics.ce_dpmo,0);
+    assert.equal(parseGenericMatrix(matrix,"Week49-Scorecard.xlsx","Scorecard").records[0].metrics.ce_dpmo,0);
     matrix[1][4] = 2;
-    assert.equal(parseGenericMatrix(matrix,file,"Scorecard").records[0].metrics.ce_dpmo,2);
+    assert.equal(parseGenericMatrix(matrix,"Week49-Scorecard.xlsx","Scorecard").records[0].metrics.ce_dpmo,2);
   }
+});
+
+test("DSC event files cannot overwrite weekly delivered volume with a delivery flag", () => {
+  const matrix = [["Transporter ID", "Driver Name", "Concession Cost", "Delivered to Household Member / Customer", "Total Delivered", "CE"], [trid, "Test Driver", 86.99, 1, 4000, 5]];
+  const parsed = parseGenericMatrix(matrix,file,"DSC Concessions");
+  assert.ok(parsed);
+  for (const row of parsed.records) {
+    assert.equal(row.metrics.delivered, undefined);
+    assert.equal(row.metrics.ce_dpmo, undefined);
+  }
+});
+test("explicit weekly delivery totals remain supported", () => {
+  const parsed = parseGenericMatrix([["Transporter ID", "Driver Name", "Delivered"],[trid,"Test Driver",926]],"Week49-Scorecard.xlsx","Scorecard");
+  assert.equal(parsed.records[0].metrics.delivered,926);
 });
