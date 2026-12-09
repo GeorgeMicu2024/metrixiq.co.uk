@@ -248,7 +248,7 @@ function MentorReportTable({ rows, sort, onSort, onOpenDriver, onHide, onRestore
 
 
 /* Generate a clean, self-contained report rather than capturing dashboard chrome. */
-function createMentorImage(rows, site, date, threshold) {
+function createMentorImage(rows, site, date, threshold, reportType = "Daily") {
   const columns = [["#",44], ...REPORT_COLUMNS.map(([key,label]) => [label, key === "firstName" ? 230 : key === "lastName" ? 170 : key === "score" ? 75 : key === "speedingEvents" ? 130 : key === "training" || key === "completed" ? 100 : 126])];
   const width = columns.reduce((sum, column) => sum + column[1], 0) + 48;
   const rowHeight = 38;
@@ -273,7 +273,7 @@ function createMentorImage(rows, site, date, threshold) {
   }
   rect(0,0,width,height,"#ffffff");
   rect(0,0,width,76,"#18213d");
-  label("eMentor Daily Report",24,28,width-48,"#ffffff",25,true);
+  label("eMentor "+reportType+" Report",24,28,width-48,"#ffffff",25,true);
   label(site+"  ·  "+date,24,57,width-48,"#dce7fb",17);
   const scored=rows.filter(r=>r.score!=null);
   const below=scored.filter(r=>r.score<threshold).length;
@@ -652,7 +652,7 @@ export default function MentorView({
       .toLowerCase()
       .includes(query.trim().toLowerCase())
   );
-  const visibleRows = applySort(mode === "daily" ? searchedRows.filter(item => scoreFilter === "all" || (item.score != null && (scoreFilter === "below" ? item.score < TARGETS.mentor : item.score >= TARGETS.mentor))) : searchedRows);
+  const visibleRows = applySort(searchedRows.filter(item => scoreFilter === "all" || (item.score != null && (scoreFilter === "below" ? item.score < TARGETS.mentor : item.score >= TARGETS.mentor))));
   const exportRows = visibleRows.filter(item => !item.row?.is_hidden);
   const reportRows = applySort(activeRows);
 
@@ -686,7 +686,7 @@ export default function MentorView({
   async function exportImage(share = false) {
     setExportNotice("");
     try {
-      const file = createMentorImage(exportRows, siteLabel, formatDate(selectedDate), TARGETS.mentor);
+      const file = createMentorImage(exportRows, siteLabel, mode === "weekly" ? selectedWeek : formatDate(selectedDate), TARGETS.mentor, mode === "weekly" ? "Weekly" : "Daily");
       if (share && navigator.canShare?.({files:[file]}) && navigator.share) {
         await navigator.share({files:[file]});
       } else {
@@ -705,9 +705,111 @@ export default function MentorView({
       const rows = [REPORT_COLUMNS.map(([,label])=>label), ...exportRows.map(item=>REPORT_COLUMNS.map(([key])=>item[key]??""))];
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), "eMentor");
-      XLSX.writeFile(workbook, "MetrixIQ-eMentor-"+siteLabel+"-"+selectedDate+".xlsx");
+      XLSX.writeFile(workbook, "MetrixIQ-eMentor-"+siteLabel+"-"+(mode === "weekly" ? selectedWeek : selectedDate)+".xlsx");
       setExportNotice("Excel report downloaded.");
     } catch(error) { setExportNotice(error?.message || "Could not export Excel."); }
+  }
+
+  const scoreFilters = (<div className="mentor-score-filters" aria-label="Filter by score">
+            {[["all","All ("+activeRows.length+")"],["below","Below "+TARGETS.mentor+" ("+below+")"],["passed",TARGETS.mentor+"+ ("+passed+")"]].map(([key,label])=>
+              <button type="button" key={key} className={"mentor-filter "+key+(scoreFilter===key?" selected":"")} aria-pressed={scoreFilter===key} onClick={()=>setScoreFilter(key)}>{label}</button>
+            )}
+          </div>);
+  const exportBar = (<div className="mentor-export-bar">
+            <div className="mentor-export-summary"><strong>{below} drivers below the required score ({TARGETS.mentor})</strong><small>{exportRows.length} visible drivers in export · Minimum score {TARGETS.mentor}</small></div>
+            <div className="mentor-export-buttons">
+              <button type="button" className="btn mentor-download" disabled={!exportRows.length} onClick={()=>exportImage(false)}>↓ Download Image</button>
+              <button type="button" className="btn mentor-whatsapp" disabled={!exportRows.length} onClick={()=>exportImage(true)}>Send to WhatsApp</button>
+              <button type="button" className="btn ghost" disabled={!exportRows.length} onClick={exportExcel}>↓ Export Excel</button>
+            </div>
+            {exportNotice && <p role="status" className="mentor-export-notice">{exportNotice}</p>}
+          </div>);
+  const modernStyles = (<style>{`
+            .mentor-modern{background:#f7f8fc;border:1px solid #e2e8f0;box-shadow:0 6px 24px #17233d0a}
+            .mentor-modern .mentor-report-toolbar{background:#fff}
+            .mentor-modern .mentor-daily-kpis article{border-radius:12px;border:1px solid #dbe4ef;background:#e9f7f1;color:#173c35}
+            .mentor-modern .mentor-daily-kpis article:nth-child(2){background:#eaf0fb;color:#263a62}
+            .mentor-modern .mentor-daily-kpis article:nth-child(3){background:#f0eafa;color:#49316d}
+            .mentor-modern .mentor-daily-kpis article.warn,.mentor-modern .mentor-daily-kpis article.bad{background:#fff1f2;color:#9f1239}
+            .mentor-modern .mentor-report-scroll{margin:0 14px;width:calc(100% - 28px);border:1px solid #dce3ee;border-radius:12px}
+            .mentor-modern .mentor-report-table{min-width:1130px}
+            .mentor-modern .mentor-report-table th.mentor-head{background:#202b48;color:#fff;border-color:#ffffff1a}
+            .mentor-modern .mentor-report-table td{height:36px;border-color:#e2e8f0}
+            .mentor-modern .mentor-report-table th button{padding:0 6px}
+            .mentor-modern .mentor-report-table .mentor-name-cell{min-width:115px}
+            .mentor-modern .mentor-name-cell button{text-align:left;padding:0 8px}
+            .mentor-modern .mentor-report-table .mentor-risk-cell{min-width:100px}
+            .mentor-modern .mentor-report-table .mentor-number-cell{min-width:64px}
+            .mentor-modern .mentor-report-table .mentor-score-cell{min-width:66px}
+            .mentor-modern .mentor-report-table .mentor-risk-cell.low,.mentor-modern .mentor-report-table .mentor-number-cell.safe,.mentor-modern .mentor-report-table .mentor-number-cell.completed.done,.mentor-modern .mentor-report-table .mentor-score-cell.strong,.mentor-modern .mentor-report-table .mentor-score-cell.target{background:#dcfce7;color:#166534}
+            .mentor-modern .mentor-report-table .mentor-risk-cell.medium{background:#fef3c7;color:#854d0e}
+            .mentor-modern .mentor-report-table .mentor-risk-cell.high,.mentor-modern .mentor-report-table .mentor-number-cell.alert,.mentor-modern .mentor-report-table .mentor-number-cell.completed.zero,.mentor-modern .mentor-report-table .mentor-score-cell.critical,.mentor-modern .mentor-report-table .mentor-score-cell.poor,.mentor-modern .mentor-report-table .mentor-score-cell.warning{background:#fee2e2;color:#991b1b}
+            .mentor-modern .mentor-report-table .mentor-number-cell.training{background:#f8fafc;color:#17233d}
+            .mentor-score-filters{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px}
+            .mentor-filter{font:inherit;font-size:12px;font-weight:750;padding:8px 14px;border:1px solid transparent;border-radius:8px;cursor:pointer;background:#e8eaf5;color:#334155}
+            .mentor-filter.below{background:#fee2e2;color:#991b1b}.mentor-filter.passed{background:#dcfce7;color:#166534}
+            .mentor-filter.selected{outline:2px solid currentColor;outline-offset:2px}.mentor-filter.all.selected{background:#5140ba;color:#fff;outline-color:#5140ba}
+            .mentor-export-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px;padding:14px;border:1px solid #dbe3ef;border-radius:12px;background:#fff}
+            .mentor-export-summary{display:grid;gap:4px;color:#17233d;font-size:13px}.mentor-export-summary small{color:#64748b}
+            .mentor-export-buttons{display:flex;gap:8px;flex-wrap:wrap}
+            .mentor-export-buttons .mentor-download{background:#fff;color:#5140ba;border:1px solid #5140ba}
+            .mentor-export-buttons .mentor-whatsapp{background:#167b43;color:#fff;border:1px solid #167b43}
+            .mentor-export-buttons button:disabled{opacity:.5;cursor:not-allowed}
+            .mentor-export-notice{width:100%;margin:0;color:#334155;font-size:12px}
+            @media(max-width:640px){.mentor-export-buttons{width:100%}.mentor-export-buttons button{flex:1 1 auto}.mentor-modern .mentor-report-scroll{margin:0 8px;width:calc(100% - 16px)}}
+            .mentor-modern .mentor-weekly-summary{grid-template-columns:repeat(4,minmax(0,1fr))}
+            .mentor-modern .mentor-weekly-summary article:nth-child(2){background:#eaf0fb;color:#263a62}
+            .mentor-modern .mentor-weekly-summary article.warn{background:#fff1f2;color:#9f1239}
+            .mentor-modern .mentor-weekly-summary article:nth-child(3){background:#e9f7f1;color:#173c35}
+            .mentor-modern .mentor-weekly-summary article:nth-child(4){background:#f0eafa;color:#49316d}
+            .mentor-modern .mentor-weekly-shell-table .mentor-report-table{min-width:1030px}
+            @media(max-width:780px){.mentor-modern .mentor-weekly-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+            @media(max-width:420px){.mentor-modern .mentor-weekly-summary{grid-template-columns:1fr}}
+          `}</style>);
+  const shareDialog = (shareOpen && (
+          <div
+            className="mentor-share-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-label="eMentor share view"
+            onClick={() => setShareOpen(false)}
+          >
+            <div className="mentor-share-sheet daily" onClick={(event) => event.stopPropagation()}>
+              <div className="mentor-share-hero">
+                <span className="mentor-share-eyebrow">EMENTOR · {mode.toUpperCase()} REPORT</span>
+                <h2>{siteLabel} · {periodLabel}</h2>
+                <p>Safe-driving performance · minimum required score {TARGETS.mentor}+</p>
+              </div>
+              <div className="mentor-share-kpis">
+                <div><span>Average</span><strong>{average == null ? "—" : Math.round(average)}</strong></div>
+                <div><span>Drivers</span><strong>{scored.length}</strong></div>
+                <div><span>{TARGETS.mentor}+</span><strong>{passed}</strong></div>
+                <div><span>Below {TARGETS.mentor}</span><strong>{below}</strong></div>
+              </div>
+              <MentorReportTable
+                rows={reportRows}
+                sort={sort}
+                onSort={() => {}}
+                onOpenDriver={null}
+                compact
+                scoreGradient
+              />
+              <div className="mentor-share-footer">
+                <span>eMentor {mode === "weekly" ? "Weekly" : "Daily"} Report</span>
+                <span>{periodLabel} · {siteLabel}</span>
+              </div>
+              <div className="mentor-share-actions">
+                <button type="button" className="btn ghost" onClick={() => setShareOpen(false)}>Close</button>
+                <button type="button" className="btn primary" onClick={() => window.print()}>Print / Save view</button>
+              </div>
+            </div>
+          </div>
+        ));
+  function changeReportMode(nextMode) {
+    setMode(nextMode);
+    setScoreFilter("all");
+    setExportNotice("");
+    setShareOpen(false);
   }
 
   if (mode === "daily") {
@@ -789,7 +891,7 @@ export default function MentorView({
 
           <div className="mentor-mode-switch">
             <button type="button" className="active">Daily</button>
-            <button type="button" onClick={() => setMode("weekly")}>Weekly scorecard</button>
+            <button type="button" onClick={() => changeReportMode("weekly")}>Weekly scorecard</button>
             <span>Minimum required score: <b>{TARGETS.mentor}+</b></span>
           </div>
 
@@ -799,11 +901,7 @@ export default function MentorView({
             <article className={noTripRows.length ? "bad" : ""}><span>No Trip Recorder</span><strong>{noTripCountReady ? noTripRows.length : "—"}</strong><small>{tripEvidenceComplete ? "Confirmed from eMentor Shift Report" : noTripRows.length ? "Confirmed Trip < 1 rows found in eMentor" : hasExplicitTripCounts ? "No zero-trip rows in the current Driver Report" : "Import eMentor Shift Report (VRM) to verify"}</small></article>
           </div>
 
-          <div className="mentor-score-filters" aria-label="Filter by score">
-            {[["all","All ("+activeRows.length+")"],["below","Below "+TARGETS.mentor+" ("+below+")"],["passed",TARGETS.mentor+"+ ("+passed+")"]].map(([key,label])=>
-              <button type="button" key={key} className={"mentor-filter "+key+(scoreFilter===key?" selected":"")} aria-pressed={scoreFilter===key} onClick={()=>setScoreFilter(key)}>{label}</button>
-            )}
-          </div>
+          {scoreFilters}
           <MentorReportTable
             rows={visibleRows}
             sort={sort}
@@ -815,15 +913,7 @@ export default function MentorView({
             visibilityBusy={visibilityBusy}
             scoreGradient
           />
-          <div className="mentor-export-bar">
-            <div className="mentor-export-summary"><strong>{below} drivers below the required score ({TARGETS.mentor})</strong><small>{exportRows.length} visible drivers in export · Minimum score {TARGETS.mentor}</small></div>
-            <div className="mentor-export-buttons">
-              <button type="button" className="btn mentor-download" disabled={!exportRows.length} onClick={()=>exportImage(false)}>↓ Download Image</button>
-              <button type="button" className="btn mentor-whatsapp" disabled={!exportRows.length} onClick={()=>exportImage(true)}>Send to WhatsApp</button>
-              <button type="button" className="btn ghost" disabled={!exportRows.length} onClick={exportExcel}>↓ Export Excel</button>
-            </div>
-            {exportNotice && <p role="status" className="mentor-export-notice">{exportNotice}</p>}
-          </div>
+          {exportBar}
           <section className={"mentor-no-trip "+(noTripRows.length ? "has-missing" : "")}>
             <div className="mentor-no-trip-head">
               <div><span className="page-kicker">EMENTOR TRIP CHECK</span><h2>No Trip Recorder</h2></div>
@@ -903,130 +993,64 @@ export default function MentorView({
             </span>
             <span>MetrixIQ · Daily eMentor Report · {formatDate(selectedDate)}</span>
           </footer>
-          <style>{`
-            .mentor-modern{background:#f7f8fc;border:1px solid #e2e8f0;box-shadow:0 6px 24px #17233d0a}
-            .mentor-modern .mentor-report-toolbar{background:#fff}
-            .mentor-modern .mentor-daily-kpis article{border-radius:12px;border:1px solid #dbe4ef;background:#e9f7f1;color:#173c35}
-            .mentor-modern .mentor-daily-kpis article:nth-child(2){background:#eaf0fb;color:#263a62}
-            .mentor-modern .mentor-daily-kpis article:nth-child(3){background:#f0eafa;color:#49316d}
-            .mentor-modern .mentor-daily-kpis article.warn,.mentor-modern .mentor-daily-kpis article.bad{background:#fff1f2;color:#9f1239}
-            .mentor-modern .mentor-report-scroll{margin:0 14px;width:calc(100% - 28px);border:1px solid #dce3ee;border-radius:12px}
-            .mentor-modern .mentor-report-table{min-width:1130px}
-            .mentor-modern .mentor-report-table th.mentor-head{background:#202b48;color:#fff;border-color:#ffffff1a}
-            .mentor-modern .mentor-report-table td{height:36px;border-color:#e2e8f0}
-            .mentor-modern .mentor-report-table th button{padding:0 6px}
-            .mentor-modern .mentor-report-table .mentor-name-cell{min-width:115px}
-            .mentor-modern .mentor-name-cell button{text-align:left;padding:0 8px}
-            .mentor-modern .mentor-report-table .mentor-risk-cell{min-width:100px}
-            .mentor-modern .mentor-report-table .mentor-number-cell{min-width:64px}
-            .mentor-modern .mentor-report-table .mentor-score-cell{min-width:66px}
-            .mentor-modern .mentor-report-table .mentor-risk-cell.low,.mentor-modern .mentor-report-table .mentor-number-cell.safe,.mentor-modern .mentor-report-table .mentor-number-cell.completed.done,.mentor-modern .mentor-report-table .mentor-score-cell.strong,.mentor-modern .mentor-report-table .mentor-score-cell.target{background:#dcfce7;color:#166534}
-            .mentor-modern .mentor-report-table .mentor-risk-cell.medium{background:#fef3c7;color:#854d0e}
-            .mentor-modern .mentor-report-table .mentor-risk-cell.high,.mentor-modern .mentor-report-table .mentor-number-cell.alert,.mentor-modern .mentor-report-table .mentor-number-cell.completed.zero,.mentor-modern .mentor-report-table .mentor-score-cell.critical,.mentor-modern .mentor-report-table .mentor-score-cell.poor,.mentor-modern .mentor-report-table .mentor-score-cell.warning{background:#fee2e2;color:#991b1b}
-            .mentor-modern .mentor-report-table .mentor-number-cell.training{background:#f8fafc;color:#17233d}
-            .mentor-score-filters{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px}
-            .mentor-filter{font:inherit;font-size:12px;font-weight:750;padding:8px 14px;border:1px solid transparent;border-radius:8px;cursor:pointer;background:#e8eaf5;color:#334155}
-            .mentor-filter.below{background:#fee2e2;color:#991b1b}.mentor-filter.passed{background:#dcfce7;color:#166534}
-            .mentor-filter.selected{outline:2px solid currentColor;outline-offset:2px}.mentor-filter.all.selected{background:#5140ba;color:#fff;outline-color:#5140ba}
-            .mentor-export-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px;padding:14px;border:1px solid #dbe3ef;border-radius:12px;background:#fff}
-            .mentor-export-summary{display:grid;gap:4px;color:#17233d;font-size:13px}.mentor-export-summary small{color:#64748b}
-            .mentor-export-buttons{display:flex;gap:8px;flex-wrap:wrap}
-            .mentor-export-buttons .mentor-download{background:#fff;color:#5140ba;border:1px solid #5140ba}
-            .mentor-export-buttons .mentor-whatsapp{background:#167b43;color:#fff;border:1px solid #167b43}
-            .mentor-export-buttons button:disabled{opacity:.5;cursor:not-allowed}
-            .mentor-export-notice{width:100%;margin:0;color:#334155;font-size:12px}
-            @media(max-width:640px){.mentor-export-buttons{width:100%}.mentor-export-buttons button{flex:1 1 auto}.mentor-modern .mentor-report-scroll{margin:0 8px;width:calc(100% - 16px)}}
-          `}</style>
+          {modernStyles}
         </section>
 
-        {shareOpen && (
-          <div
-            className="mentor-share-overlay"
-            role="dialog"
-            aria-modal="true"
-            aria-label="eMentor share view"
-            onClick={() => setShareOpen(false)}
-          >
-            <div className="mentor-share-sheet daily" onClick={(event) => event.stopPropagation()}>
-              <div className="mentor-share-hero">
-                <span className="mentor-share-eyebrow">METRIXIQ · DAILY EMENTOR REPORT</span>
-                <h2>{siteLabel} · {formatDate(selectedDate)}</h2>
-                <p>Safe-driving performance · minimum required score {TARGETS.mentor}+</p>
-              </div>
-              <div className="mentor-share-kpis">
-                <div><span>Average</span><strong>{average == null ? "—" : Math.round(average)}</strong></div>
-                <div><span>Drivers</span><strong>{scored.length}</strong></div>
-                <div><span>{TARGETS.mentor}+</span><strong>{passed}</strong></div>
-                <div><span>Below {TARGETS.mentor}</span><strong>{below}</strong></div>
-              </div>
-              <MentorReportTable
-                rows={reportRows}
-                sort={sort}
-                onSort={() => {}}
-                onOpenDriver={null}
-                compact
-                scoreGradient
-              />
-              <div className="mentor-share-footer">
-                <span>MetrixIQ · Daily eMentor Report</span>
-                <span>{formatDate(selectedDate)} · {siteLabel}</span>
-              </div>
-              <div className="mentor-share-actions">
-                <button type="button" className="btn ghost" onClick={() => setShareOpen(false)}>Close</button>
-                <button type="button" className="btn primary" onClick={() => window.print()}>Print / Save view</button>
-              </div>
-            </div>
-          </div>
-        )}
+        {shareDialog}
       </>
     );
   }
 
   return (
     <>
-      <div className="page-heading v10-heading mentor-weekly-heading">
-        <div>
-          <span className="page-kicker">EMENTOR SAFETY · WEEKLY</span>
-          <h1>Weekly eMentor Performance</h1>
-          <p>{periodLabel} · minimum required score {TARGETS.mentor}+</p>
-        </div>
-        <div className="mentor-view-actions">
-          <div className="mentor-mode-tabs">
-            <button type="button" onClick={() => setMode("daily")}>Daily</button>
-            <button type="button" className="active">Weekly</button>
+      <section className="mentor-daily-shell mentor-modern">
+        <div className="mentor-report-toolbar">
+          <div className="mentor-report-title">
+            <span className="mentor-report-icon mentor-report-icon-logo" aria-hidden="true"><img src="/ementor-ddp.svg" alt="" /></span>
+            <div>
+              <span className="page-kicker">EMENTOR SAFETY</span>
+              <h1>Weekly eMentor Performance</h1>
+              <p>Week: <b>{selectedWeek || "—"}</b><span>•</span> Report Type: <b>Weekly</b></p>
+            </div>
           </div>
-          <select
-            className="mentor-period-select"
-            aria-label="Select weekly eMentor scorecard"
-            value={selectedWeek}
-            onChange={(event) => setSelectedWeek(event.target.value)}
-          >
-            {weeks.length ? weeks.map((week) => <option key={week} value={week}>{week}</option>) : <option value="">No weekly scorecards</option>}
-          </select>
-          <input
-            className="v10-search"
-            aria-label="Search Mentor drivers"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search driver…"
-          />
-          {onImport && <button type="button" className="btn primary" onClick={() => onImport({ mentorMode: "weekly", mentorWeek: selectedWeek })}>Import eMentor</button>}
+          <div className="mentor-report-controls">
+            <label className="mentor-control">
+              <span>Week</span>
+              <select aria-label="Select weekly eMentor scorecard" value={selectedWeek} onChange={(event) => {setSelectedWeek(event.target.value);setExportNotice("");}}>
+                {weeks.length ? weeks.map((week) => <option key={week} value={week}>{week}</option>) : <option value="">No weekly scorecards</option>}
+              </select>
+            </label>
+            <label className="mentor-search-control">
+              <span aria-hidden="true">⌕</span>
+              <input aria-label="Search Mentor drivers" value={query} onChange={(event)=>setQuery(event.target.value)} placeholder="Search driver names…" />
+            </label>
+            <button type="button" className="btn mentor-report-button" onClick={()=>setShareOpen(true)} disabled={!reportRows.length}>Weekly report</button>
+            {onImport && <button type="button" className="btn primary" onClick={() => onImport({ mentorMode: "weekly", mentorWeek: selectedWeek })}>Import eMentor</button>}
+          </div>
         </div>
-      </div>
-
-      <section className="v10-kpi-grid mentor-weekly-kpis">
-        <article><span>Average score</span><strong>{average == null ? "—" : Math.round(average)}</strong><small>{targetLabel("mentor")}</small></article>
-        <article className={below ? "warn" : ""}><span>Below target</span><strong>{below}</strong><small>{periodLabel}</small></article>
-        <article><span>At / above target</span><strong>{passed}</strong><small>{TARGETS.mentor}+ required</small></article>
-        <article><span>Driver records</span><strong>{activeRows.length}</strong><small>Current scope</small></article>
-      </section>
-
-      <section className="panel mentor-weekly-table">
-        <div className="panel-head">
-          <div><span className="page-kicker">DRIVER RANKING</span><h2>Weekly eMentor leaderboard</h2><p>{periodLabel} · sorted by your selected column</p></div>
+        <div className="mentor-mode-switch">
+          <button type="button" onClick={()=>changeReportMode("daily")}>Daily</button>
+          <button type="button" className="active">Weekly scorecard</button>
+          <span>Minimum required score: <b>{TARGETS.mentor}+</b></span>
         </div>
-        <MentorReportTable rows={visibleRows} sort={sort} onSort={toggleSort} onOpenDriver={onOpenDriver} />
+        <div className="mentor-daily-kpis mentor-weekly-summary">
+          <article><span>Average score</span><strong>{average == null ? "—" : Math.round(average)}</strong><small>{targetLabel("mentor")}</small></article>
+          <article className={below ? "warn" : ""}><span>Below target</span><strong>{below}</strong><small>{periodLabel}</small></article>
+          <article><span>At / above target</span><strong>{passed}</strong><small>{TARGETS.mentor}+ required</small></article>
+          <article><span>Driver records</span><strong>{activeRows.length}</strong><small>Current scope</small></article>
+        </div>
+        {scoreFilters}
+        <div className="mentor-weekly-shell-table">
+          <MentorReportTable rows={visibleRows} sort={sort} onSort={toggleSort} onOpenDriver={onOpenDriver} scoreGradient />
+        </div>
+        {exportBar}
+        <footer className="mentor-report-footer">
+          <span>Showing {visibleRows.length} of {activeRows.length} drivers{query || scoreFilter!=="all" ? " · filtered" : ""}</span>
+          <span>MetrixIQ · Weekly eMentor Report · {selectedWeek}</span>
+        </footer>
+        {modernStyles}
       </section>
+      {shareDialog}
     </>
   );
 }
