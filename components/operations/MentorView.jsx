@@ -247,6 +247,10 @@ function createMentorImage(rows, site, date, threshold) {
   if (!ctx) throw new Error("Image export is not supported by this browser.");
   ctx.scale(scale, scale);
   function rect(x,y,w,h,color) { ctx.fillStyle=color; ctx.fillRect(x,y,w,h); }
+  function cell(x,y,w,h,color,border="#94a3b8") {
+    rect(x,y,w,h,color);
+    ctx.strokeStyle=border; ctx.lineWidth=1.2; ctx.strokeRect(x+.6,y+.6,w-1.2,h-1.2);
+  }
   function label(value,x,y,w,color,size=17,bold=false,align="left") {
     ctx.save(); ctx.beginPath(); ctx.rect(x,y-23,w,32); ctx.clip();
     ctx.fillStyle=color; ctx.font=(bold ? "700 " : "500 ")+size+"px Arial, sans-serif";
@@ -255,36 +259,36 @@ function createMentorImage(rows, site, date, threshold) {
   }
   rect(0,0,width,height,"#ffffff");
   rect(0,0,width,76,"#18213d");
-  label("MetrixIQ  /  eMentor Daily Report",24,28,width-48,"#ffffff",25,true);
+  label("eMentor Daily Report",24,28,width-48,"#ffffff",25,true);
   label(site+"  ·  "+date,24,57,width-48,"#dce7fb",17);
   const scored=rows.filter(r=>r.score!=null);
   const below=scored.filter(r=>r.score<threshold).length;
   label(rows.length+" drivers  ·  "+below+" below "+threshold+"  ·  Minimum required score: "+threshold,24,99,width-48,"#26324d",18,true);
   let x=24;
-  for(const [name,w] of columns){rect(x,120,w,36,"#25314f");label(name,x,138,w,"#ffffff",15,true,"center");x+=w;}
+  for(const [name,w] of columns){cell(x,120,w,36,"#25314f","#64748b");label(name,x,138,w,"#ffffff",16,true,"center");x+=w;}
   rows.forEach((row,i)=>{
     const y=156+i*rowHeight;
     const values=[i+1,...REPORT_COLUMNS.map(([key])=>key==="score"&&row[key]!=null?Math.round(row[key]):row[key])];
     let x=24;
     columns.forEach((column,j)=>{
       const w=column[1], key=j?REPORT_COLUMNS[j-1][0]:"index";
-      const value=values[j]; let bg=i%2?"#f4f7fb":"#ffffff",fg="#17233d";
-      if(key==="score"&&row.score!=null){bg=row.score<threshold?"#fee2e2":"#dcfce7";fg=row.score<threshold?"#991b1b":"#166534";}
+      const value=values[j]; let bg=i%2?"#f1f5f9":"#ffffff",fg="#101828";
+      if(key==="score"&&row.score!=null){bg=row.score<threshold?"#ff7373":"#9bea62";fg=row.score<threshold?"#621010":"#123b10";}
       if(["acceleration","braking","cornering","distraction","speedingRisk"].includes(key)){
         const risk=riskClass(value);
-        [bg,fg]=risk==="high"?["#fee2e2","#991b1b"]:risk==="medium"?["#fef3c7","#854d0e"]:risk==="low"?["#dcfce7","#166534"]:["#f1f5f9","#64748b"];
+        [bg,fg]=risk==="high"?["#d62828","#ffffff"]:risk==="medium"?["#ffe45e","#4b3500"]:risk==="low"?["#a6ef68","#15360e"]:["#e2e8f0","#475569"];
       }
-      if(key==="speedingEvents"&&Number(value)>0){bg="#fee2e2";fg="#991b1b";}
-      if(key==="completed"&&value!=null){bg=Number(value)===0?"#fee2e2":"#dcfce7";fg=Number(value)===0?"#991b1b":"#166534";}
-      rect(x,y,w,rowHeight-1,bg);
-      label(value===""?"—":value,x,y+rowHeight/2,w,fg,16,key==="score"||key==="completed",["firstName","lastName"].includes(key)?"left":"center");
+      if(key==="speedingEvents"&&value!=null&&value!==""){bg=Number(value)>0?"#d62828":"#a6ef68";fg=Number(value)>0?"#ffffff":"#15360e";}
+      if(key==="completed"&&value!=null){bg=Number(value)===0?"#d62828":"#a6ef68";fg=Number(value)===0?"#ffffff":"#15360e";}
+      cell(x,y,w,rowHeight,bg);
+      label(value===""?"—":value,x,y+rowHeight/2,w,fg,17,key!=="index",["firstName","lastName"].includes(key)?"left":"center");
       x+=w;
     });
   });
   const data=canvas.toDataURL("image/png");
   if(!data.startsWith("data:image/png;base64,"))throw new Error("Unable to generate report image.");
   const bytes=Uint8Array.from(atob(data.split(",")[1]),c=>c.charCodeAt(0));
-  return new File([bytes],"MetrixIQ-eMentor-"+site.replace(/[^a-z0-9-]/gi,"-")+"-"+date.replace(/[^a-z0-9-]/gi,"-")+".png",{type:"image/png"});
+  return new File([bytes],"eMentor-"+site.replace(/[^a-z0-9-]/gi,"-")+"-"+date.replace(/[^a-z0-9-]/gi,"-")+".png",{type:"image/png"});
 }
 
 function downloadMentorFile(file) {
