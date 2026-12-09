@@ -136,7 +136,21 @@ function ReportSortHeader({ columnKey, label, sort, onSort, tone = "risk" }) {
   );
 }
 
-function MentorReportTable({ rows, sort, onSort, onOpenDriver, onHide, onRestore, visibilityBusy = "", onEdit, compact = false }) {
+function mentorScorePalette(value) {
+  if(value==null || value==="" || !Number.isFinite(Number(value))) return null;
+  const stops=[[780,224,0,0],[800,249,115,22],[814,250,204,21],[830,163,230,53],[850,0,200,83]];
+  const score=Math.max(780,Math.min(850,Number(value)));
+  let i=1;
+  while(i<stops.length-1&&score>stops[i][0]) i++;
+  const left=stops[i-1],right=stops[i];
+  const t=(score-left[0])/(right[0]-left[0]);
+  const rgb=left.slice(1).map((n,j)=>Math.round(n+(right[j+1]-n)*t));
+  const backgroundColor="#"+rgb.map(n=>n.toString(16).padStart(2,"0")).join("");
+  const luminance=rgb.map(n=>{const c=n/255;return c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4;}).reduce((sum,c,j)=>sum+c*[0.2126,0.7152,0.0722][j],0);
+  return {backgroundColor,color:luminance<0.179?"#ffffff":"#000000"};
+}
+
+function MentorReportTable({ rows, sort, onSort, onOpenDriver, onHide, onRestore, visibilityBusy = "", onEdit, compact = false, scoreGradient = false }) {
   return (
     <div className={compact ? "mentor-report-scroll compact" : "mentor-report-scroll"}>
       <table className="mentor-report-table">
@@ -200,7 +214,7 @@ function MentorReportTable({ rows, sort, onSort, onOpenDriver, onHide, onRestore
                   {item.lastName}
                 </button>
               </td>
-              <td className={"mentor-score-cell " + scoreClass(item.score)}>
+              <td className={"mentor-score-cell " + scoreClass(item.score)} style={scoreGradient ? mentorScorePalette(item.score) || undefined : undefined}>
                 {item.score == null ? "—" : Math.round(item.score)}
               </td>
               {["acceleration", "braking", "cornering", "distraction", "speedingRisk"].map((key) => (
@@ -273,18 +287,9 @@ function createMentorImage(rows, site, date, threshold) {
     columns.forEach((column,j)=>{
       const w=column[1], key=j?REPORT_COLUMNS[j-1][0]:"index";
       const value=values[j]; let bg=i%2?"#f1f5f9":"#ffffff",fg="#101828";
-      if(key==="score"&&row.score!=null&&Number.isFinite(Number(row.score))){
-        // Fixed scale: low scores red, 814 amber, maximum 850 vivid green.
-        const stops=[[780,224,0,0],[800,249,115,22],[814,250,204,21],[830,163,230,53],[850,0,200,83]];
-        const score=Math.max(780,Math.min(850,Number(row.score)));
-        let i=1;
-        while(i<stops.length-1&&score>stops[i][0]) i++;
-        const left=stops[i-1],right=stops[i];
-        const t=(score-left[0])/(right[0]-left[0]);
-        const rgb=left.slice(1).map((n,j)=>Math.round(n+(right[j+1]-n)*t));
-        bg="#"+rgb.map(n=>n.toString(16).padStart(2,"0")).join("");
-        const luminance=rgb.map(n=>{const c=n/255;return c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4;}).reduce((sum,c,j)=>sum+c*[0.2126,0.7152,0.0722][j],0);
-        fg=luminance<0.179?"#ffffff":"#000000";
+      if(key==="score"){
+        const palette=mentorScorePalette(row.score);
+        if(palette){bg=palette.backgroundColor;fg=palette.color;}
       }
       if(["acceleration","braking","cornering","distraction","speedingRisk"].includes(key)){
         const risk=riskClass(value);
@@ -808,6 +813,7 @@ export default function MentorView({
             onRestore={(item) => setDailyItemHidden(item, false)}
             onEdit={openMappingEditor}
             visibilityBusy={visibilityBusy}
+            scoreGradient
           />
           <div className="mentor-export-bar">
             <div className="mentor-export-summary"><strong>{below} drivers below the required score ({TARGETS.mentor})</strong><small>{exportRows.length} visible drivers in export · Minimum score {TARGETS.mentor}</small></div>
@@ -959,6 +965,7 @@ export default function MentorView({
                 onSort={() => {}}
                 onOpenDriver={null}
                 compact
+                scoreGradient
               />
               <div className="mentor-share-footer">
                 <span>MetrixIQ · Daily eMentor Report</span>
