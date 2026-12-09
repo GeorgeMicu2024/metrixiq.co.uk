@@ -1,6 +1,7 @@
 import "../driver-link.css";
 import { loadDriverLinkPage } from "../../../lib/driverLinks/server";
 import SeenBeacon from "./SeenBeacon";
+import { METRIC_GUIDE } from "../../../lib/driverLinks/guide";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,7 @@ export default async function DriverLinkPage({ params, searchParams }) {
   const { token } = await params;
   const query = (await searchParams) || {};
   const week = typeof query.w === "string" ? query.w.slice(0, 40) : "";
+  const showTrend = query.v === "trend";
   let page = null;
   let failed = false;
   try {
@@ -60,6 +62,12 @@ export default async function DriverLinkPage({ params, searchParams }) {
       <p>{scorecard.weekLabel ? "Scorecard for " + scorecard.weekLabel + (scorecard.isLatest ? " (latest)" : "") : "No scorecard yet"}</p>
     </header>
 
+    {scorecard.trendTable?.weeks?.length > 1 && <nav className="dl-tabs" aria-label="View">
+      <a href={week ? "?w=" + encodeURIComponent(week) : "?"} aria-current={showTrend ? undefined : "page"}>Week</a>
+      <a href={"?v=trend" + (week ? "&w=" + encodeURIComponent(week) : "")} aria-current={showTrend ? "page" : undefined}>Trend</a>
+    </nav>}
+
+    {showTrend && scorecard.trendTable?.weeks?.length > 1 ? <TrendView table={scorecard.trendTable} /> : <>
     {scorecard.weekOptions?.length > 1 && <nav className="dl-card dl-weeks" aria-label="Choose a week">
       <h2>Choose a week</h2>
       <div className="dl-week-list">{scorecard.weekOptions.map((option) => <a key={option.key} href={"?w=" + encodeURIComponent(option.key)} aria-current={option.key === scorecard.selectedKey ? "page" : undefined} className={"tier-" + (TIER_CLASS[option.tier] || "none")}>
@@ -121,5 +129,49 @@ export default async function DriverLinkPage({ params, searchParams }) {
         </div>)}</div>
       </section>}
     </>}
+    </>}
+    {scorecard.weekLabel && <ScoreGuide />}
   </Shell>;
+}
+
+function ScoreGuide() {
+  return <section className="dl-card dl-guide">
+    <h2>What each score means</h2>
+    <p className="dl-trend-note">Your total is out of 100: the points from all 9 metrics added up. Tap a metric to see what it measures, how points are given and how to improve.</p>
+    {METRIC_GUIDE.map((m) => <details key={m.key}>
+      <summary><span>{m.label}</span><small>up to {m.max} pts</small></summary>
+      <p>{m.meaning}</p>
+      <ul>{m.bands.map((band) => <li key={band}>{band}</li>)}</ul>
+      <p className="dl-next">How to improve: {m.improve}</p>
+    </details>)}
+  </section>;
+}
+
+function TrendView({ table }) {
+  const weeks = table.weeks;
+  return <>
+    <section className="dl-card">
+      <h2>Score trend · last {weeks.length} weeks</h2>
+      <div className="dl-trend dl-trend-wide">{weeks.map((w) => <a key={w.key} href={"?w=" + encodeURIComponent(w.key)} className={"tier-" + (TIER_CLASS[w.tier] || "none")}>
+        <b>{w.score ?? "—"}</b>
+        <span className="dl-trend-bar" aria-hidden="true"><i style={{ height: Math.max(4, Math.round(w.score || 0)) + "%" }} /></span>
+        <small>{w.label}</small>
+      </a>)}</div>
+      <p className="dl-trend-note">Tap a week to open its full scorecard.</p>
+    </section>
+    <section className="dl-card">
+      <h2>Metrics week by week</h2>
+      <p className="dl-trend-note">Newest week first. Green = full points, orange = some points lost, red = no points.</p>
+      <div className="dl-trend-metrics">{table.metrics.map((m) => {
+        const measured = m.cells.filter((c) => c.points != null);
+        const full = measured.filter((c) => c.status === "good").length;
+        return <section key={m.key}>
+          <div className="dl-trend-metric-head"><b>{m.label}</b><small>{measured.length ? `Full points ${full}/${measured.length} weeks` : "No data"}</small></div>
+          <div className="dl-trend-cells">{m.cells.map((c, i) => ({ c, w: weeks[i] })).reverse().map(({ c, w }) => <div key={w.key} className={"is-" + c.status}>
+            <small>{w.label}</small><b>{c.value}</b><small>{c.points == null ? "—" : c.points + "/" + c.maxPoints}</small>
+          </div>)}</div>
+        </section>;
+      })}</div>
+    </section>
+  </>;
 }
