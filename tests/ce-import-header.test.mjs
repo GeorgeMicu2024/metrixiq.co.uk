@@ -1,0 +1,26 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseGenericMatrix, parseScorecardMatrix } from "../lib/analyzer/spreadsheet.js";
+
+const trid = "A123456789ABCDE";
+const file = "UK-DCSL-DZM1-Week49-DSC-Concessions.xlsx";
+test("generic concession workbook must not interpret concession cost as CE", () => {
+  const parsed = parseGenericMatrix([["Transporter ID", "Driver Name", "Concession Cost"], [trid, "Test Driver", 86.99]], file, "Costs");
+  assert.ok(parsed);
+  for (const row of parsed.records) assert.equal(row.metrics.ce_dpmo, undefined);
+});
+
+test("scorecard with concessions but no CE column does not invent CE", () => {
+  const parsed = parseScorecardMatrix([["Transporter ID","Driver Name","Total Score","Concessions"],[trid,"Test Driver",90,3]], file, "Scorecard");
+  assert.equal(parsed.records[0].metrics.ce_dpmo, undefined);
+});
+
+test("explicit CE columns remain supported, including zero", () => {
+  for (const header of ["CE", "CE DPMO", "Customer Escalations", "Customer Escalation DPMO"]) {
+    const matrix = [["Transporter ID","Driver Name","Total Score","Concessions",header],[trid,"Test Driver",90,3,0]];
+    assert.equal(parseScorecardMatrix(matrix,file,"Scorecard").records[0].metrics.ce_dpmo,0);
+    assert.equal(parseGenericMatrix(matrix,file,"Scorecard").records[0].metrics.ce_dpmo,0);
+    matrix[1][4] = 2;
+    assert.equal(parseGenericMatrix(matrix,file,"Scorecard").records[0].metrics.ce_dpmo,2);
+  }
+});
