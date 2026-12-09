@@ -232,6 +232,68 @@ function MentorReportTable({ rows, sort, onSort, onOpenDriver, onHide, onRestore
   );
 }
 
+
+/* Generate a clean, self-contained report rather than capturing dashboard chrome. */
+function createMentorImage(rows, site, date, threshold) {
+  const columns = [["#",44], ...REPORT_COLUMNS.map(([key,label]) => [label, key === "firstName" ? 230 : key === "lastName" ? 170 : key === "score" ? 75 : key === "speedingEvents" ? 130 : key === "training" || key === "completed" ? 100 : 126])];
+  const width = columns.reduce((sum, column) => sum + column[1], 0) + 48;
+  const rowHeight = 38;
+  const height = 180 + rows.length * rowHeight;
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(2, 8192 / height, 8192 / width, Math.sqrt(16000000 / (width * height)));
+  canvas.width = Math.ceil(width * scale);
+  canvas.height = Math.ceil(height * scale);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Image export is not supported by this browser.");
+  ctx.scale(scale, scale);
+  function rect(x,y,w,h,color) { ctx.fillStyle=color; ctx.fillRect(x,y,w,h); }
+  function label(value,x,y,w,color,size=17,bold=false,align="left") {
+    ctx.save(); ctx.beginPath(); ctx.rect(x,y-23,w,32); ctx.clip();
+    ctx.fillStyle=color; ctx.font=(bold ? "700 " : "500 ")+size+"px Arial, sans-serif";
+    ctx.textAlign=align; ctx.textBaseline="middle";
+    ctx.fillText(String(value ?? "—"),align==="center" ? x+w/2 : x+9,y,Math.max(1,w-14));ctx.restore();
+  }
+  rect(0,0,width,height,"#ffffff");
+  rect(0,0,width,76,"#18213d");
+  label("MetrixIQ  /  eMentor Daily Report",24,28,width-48,"#ffffff",25,true);
+  label(site+"  ·  "+date,24,57,width-48,"#dce7fb",17);
+  const scored=rows.filter(r=>r.score!=null);
+  const below=scored.filter(r=>r.score<threshold).length;
+  label(rows.length+" drivers  ·  "+below+" below "+threshold+"  ·  Minimum required score: "+threshold,24,99,width-48,"#26324d",18,true);
+  let x=24;
+  for(const [name,w] of columns){rect(x,120,w,36,"#25314f");label(name,x,138,w,"#ffffff",15,true,"center");x+=w;}
+  rows.forEach((row,i)=>{
+    const y=156+i*rowHeight;
+    const values=[i+1,...REPORT_COLUMNS.map(([key])=>key==="score"&&row[key]!=null?Math.round(row[key]):row[key])];
+    let x=24;
+    columns.forEach((column,j)=>{
+      const w=column[1], key=j?REPORT_COLUMNS[j-1][0]:"index";
+      const value=values[j]; let bg=i%2?"#f4f7fb":"#ffffff",fg="#17233d";
+      if(key==="score"&&row.score!=null){bg=row.score<threshold?"#fee2e2":"#dcfce7";fg=row.score<threshold?"#991b1b":"#166534";}
+      if(["acceleration","braking","cornering","distraction","speedingRisk"].includes(key)){
+        const risk=riskClass(value);
+        [bg,fg]=risk==="high"?["#fee2e2","#991b1b"]:risk==="medium"?["#fef3c7","#854d0e"]:risk==="low"?["#dcfce7","#166534"]:["#f1f5f9","#64748b"];
+      }
+      if(key==="speedingEvents"&&Number(value)>0){bg="#fee2e2";fg="#991b1b";}
+      if(key==="completed"&&value!=null){bg=Number(value)===0?"#fee2e2":"#dcfce7";fg=Number(value)===0?"#991b1b":"#166534";}
+      rect(x,y,w,rowHeight-1,bg);
+      label(value===""?"—":value,x,y+rowHeight/2,w,fg,16,key==="score"||key==="completed",["firstName","lastName"].includes(key)?"left":"center");
+      x+=w;
+    });
+  });
+  const data=canvas.toDataURL("image/png");
+  if(!data.startsWith("data:image/png;base64,"))throw new Error("Unable to generate report image.");
+  const bytes=Uint8Array.from(atob(data.split(",")[1]),c=>c.charCodeAt(0));
+  return new File([bytes],"MetrixIQ-eMentor-"+site.replace(/[^a-z0-9-]/gi,"-")+"-"+date.replace(/[^a-z0-9-]/gi,"-")+".png",{type:"image/png"});
+}
+
+function downloadMentorFile(file) {
+  const url=URL.createObjectURL(file);
+  const a=document.createElement("a");
+  a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+
 export default function MentorView({
   organizationId,
   onOpenDriver,
@@ -252,6 +314,8 @@ export default function MentorView({
   const [selectedWeek, setSelectedWeek] = useState("");
   const [query, setQuery] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
+  const [scoreFilter, setScoreFilter] = useState("all");
+  const [exportNotice, setExportNotice] = useState("");
   const [sort, setSort] = useState({ key: "score", direction: "asc" });
   const [mappingRefresh, setMappingRefresh] = useState(0);
   const [showHidden, setShowHidden] = useState(false);
@@ -567,7 +631,8 @@ export default function MentorView({
       .toLowerCase()
       .includes(query.trim().toLowerCase())
   );
-  const visibleRows = applySort(searchedRows);
+  const visibleRows = applySort(mode === "daily" ? searchedRows.filter(item => scoreFilter === "all" || (item.score != null && (scoreFilter === "below" ? item.score < TARGETS.mentor : item.score >= TARGETS.mentor))) : searchedRows);
+  const exportRows = visibleRows.filter(item => !item.row?.is_hidden);
   const reportRows = applySort(activeRows);
 
   if (mode === "daily" && dailyLoad.loading) {
@@ -597,16 +662,43 @@ export default function MentorView({
         ? selectedWeek + " weekly scorecard"
         : "No weekly period";
 
+  async function exportImage(share = false) {
+    setExportNotice("");
+    try {
+      const file = createMentorImage(exportRows, siteLabel, formatDate(selectedDate), TARGETS.mentor);
+      if (share && navigator.canShare?.({files:[file]}) && navigator.share) {
+        await navigator.share({files:[file]});
+      } else {
+        downloadMentorFile(file);
+        setExportNotice(share ? "Image downloaded. Open WhatsApp and attach the PNG to your chosen chat." : "Report image downloaded.");
+      }
+    } catch(error) {
+      if(error?.name !== "AbortError") setExportNotice(error?.message || "Could not export the report.");
+    }
+  }
+
+  async function exportExcel() {
+    setExportNotice("");
+    try {
+      const XLSX = await import("xlsx");
+      const rows = [REPORT_COLUMNS.map(([,label])=>label), ...exportRows.map(item=>REPORT_COLUMNS.map(([key])=>item[key]??""))];
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), "eMentor");
+      XLSX.writeFile(workbook, "MetrixIQ-eMentor-"+siteLabel+"-"+selectedDate+".xlsx");
+      setExportNotice("Excel report downloaded.");
+    } catch(error) { setExportNotice(error?.message || "Could not export Excel."); }
+  }
+
   if (mode === "daily") {
     return (
       <>
-        <section className="mentor-daily-shell">
+        <section className="mentor-daily-shell mentor-modern">
           <div className="mentor-report-toolbar">
             <div className="mentor-report-title">
               <span className="mentor-report-icon mentor-report-icon-logo" aria-hidden="true"><img src="/ementor-ddp.svg" alt="" /></span>
               <div>
                 <span className="page-kicker">EMENTOR SAFETY</span>
-                <h1>Daily eMentor Report</h1>
+                <h1>eMentor Trip Check</h1>
                 <p>
                   Date: <b>{formatDate(selectedDate)}</b>
                   <span>•</span>
@@ -686,6 +778,11 @@ export default function MentorView({
             <article className={noTripRows.length ? "bad" : ""}><span>No Trip Recorder</span><strong>{noTripCountReady ? noTripRows.length : "—"}</strong><small>{tripEvidenceComplete ? "Confirmed from eMentor Shift Report" : noTripRows.length ? "Confirmed Trip < 1 rows found in eMentor" : hasExplicitTripCounts ? "No zero-trip rows in the current Driver Report" : "Import eMentor Shift Report (VRM) to verify"}</small></article>
           </div>
 
+          <div className="mentor-score-filters" aria-label="Filter by score">
+            {[["all","All ("+activeRows.length+")"],["below","Below "+TARGETS.mentor+" ("+below+")"],["passed",TARGETS.mentor+"+ ("+passed+")"]].map(([key,label])=>
+              <button type="button" key={key} className={"mentor-filter "+key+(scoreFilter===key?" selected":"")} aria-pressed={scoreFilter===key} onClick={()=>setScoreFilter(key)}>{label}</button>
+            )}
+          </div>
           <MentorReportTable
             rows={visibleRows}
             sort={sort}
@@ -696,6 +793,15 @@ export default function MentorView({
             onEdit={openMappingEditor}
             visibilityBusy={visibilityBusy}
           />
+          <div className="mentor-export-bar">
+            <div className="mentor-export-summary"><strong>{below} drivers below the required score ({TARGETS.mentor})</strong><small>{exportRows.length} visible drivers in export · Minimum score {TARGETS.mentor}</small></div>
+            <div className="mentor-export-buttons">
+              <button type="button" className="btn mentor-download" disabled={!exportRows.length} onClick={()=>exportImage(false)}>↓ Download Image</button>
+              <button type="button" className="btn mentor-whatsapp" disabled={!exportRows.length} onClick={()=>exportImage(true)}>Send to WhatsApp</button>
+              <button type="button" className="btn ghost" disabled={!exportRows.length} onClick={exportExcel}>↓ Export Excel</button>
+            </div>
+            {exportNotice && <p role="status" className="mentor-export-notice">{exportNotice}</p>}
+          </div>
           <section className={"mentor-no-trip "+(noTripRows.length ? "has-missing" : "")}>
             <div className="mentor-no-trip-head">
               <div><span className="page-kicker">EMENTOR TRIP CHECK</span><h2>No Trip Recorder</h2></div>
@@ -775,6 +881,40 @@ export default function MentorView({
             </span>
             <span>MetrixIQ · Daily eMentor Report · {formatDate(selectedDate)}</span>
           </footer>
+          <style>{`
+            .mentor-modern{background:#f7f8fc;border:1px solid #e2e8f0;box-shadow:0 6px 24px #17233d0a}
+            .mentor-modern .mentor-report-toolbar{background:#fff}
+            .mentor-modern .mentor-daily-kpis article{border-radius:12px;border:1px solid #dbe4ef;background:#e9f7f1;color:#173c35}
+            .mentor-modern .mentor-daily-kpis article:nth-child(2){background:#eaf0fb;color:#263a62}
+            .mentor-modern .mentor-daily-kpis article:nth-child(3){background:#f0eafa;color:#49316d}
+            .mentor-modern .mentor-daily-kpis article.warn,.mentor-modern .mentor-daily-kpis article.bad{background:#fff1f2;color:#9f1239}
+            .mentor-modern .mentor-report-scroll{margin:0 14px;width:calc(100% - 28px);border:1px solid #dce3ee;border-radius:12px}
+            .mentor-modern .mentor-report-table{min-width:1130px}
+            .mentor-modern .mentor-report-table th.mentor-head{background:#202b48;color:#fff;border-color:#ffffff1a}
+            .mentor-modern .mentor-report-table td{height:36px;border-color:#e2e8f0}
+            .mentor-modern .mentor-report-table th button{padding:0 6px}
+            .mentor-modern .mentor-report-table .mentor-name-cell{min-width:115px}
+            .mentor-modern .mentor-name-cell button{text-align:left;padding:0 8px}
+            .mentor-modern .mentor-report-table .mentor-risk-cell{min-width:100px}
+            .mentor-modern .mentor-report-table .mentor-number-cell{min-width:64px}
+            .mentor-modern .mentor-report-table .mentor-score-cell{min-width:66px}
+            .mentor-modern .mentor-report-table .mentor-risk-cell.low,.mentor-modern .mentor-report-table .mentor-number-cell.safe,.mentor-modern .mentor-report-table .mentor-number-cell.completed.done,.mentor-modern .mentor-report-table .mentor-score-cell.strong,.mentor-modern .mentor-report-table .mentor-score-cell.target{background:#dcfce7;color:#166534}
+            .mentor-modern .mentor-report-table .mentor-risk-cell.medium{background:#fef3c7;color:#854d0e}
+            .mentor-modern .mentor-report-table .mentor-risk-cell.high,.mentor-modern .mentor-report-table .mentor-number-cell.alert,.mentor-modern .mentor-report-table .mentor-number-cell.completed.zero,.mentor-modern .mentor-report-table .mentor-score-cell.critical,.mentor-modern .mentor-report-table .mentor-score-cell.poor,.mentor-modern .mentor-report-table .mentor-score-cell.warning{background:#fee2e2;color:#991b1b}
+            .mentor-modern .mentor-report-table .mentor-number-cell.training{background:#f8fafc;color:#17233d}
+            .mentor-score-filters{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px}
+            .mentor-filter{font:inherit;font-size:12px;font-weight:750;padding:8px 14px;border:1px solid transparent;border-radius:8px;cursor:pointer;background:#e8eaf5;color:#334155}
+            .mentor-filter.below{background:#fee2e2;color:#991b1b}.mentor-filter.passed{background:#dcfce7;color:#166534}
+            .mentor-filter.selected{outline:2px solid currentColor;outline-offset:2px}.mentor-filter.all.selected{background:#5140ba;color:#fff;outline-color:#5140ba}
+            .mentor-export-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px;padding:14px;border:1px solid #dbe3ef;border-radius:12px;background:#fff}
+            .mentor-export-summary{display:grid;gap:4px;color:#17233d;font-size:13px}.mentor-export-summary small{color:#64748b}
+            .mentor-export-buttons{display:flex;gap:8px;flex-wrap:wrap}
+            .mentor-export-buttons .mentor-download{background:#fff;color:#5140ba;border:1px solid #5140ba}
+            .mentor-export-buttons .mentor-whatsapp{background:#167b43;color:#fff;border:1px solid #167b43}
+            .mentor-export-buttons button:disabled{opacity:.5;cursor:not-allowed}
+            .mentor-export-notice{width:100%;margin:0;color:#334155;font-size:12px}
+            @media(max-width:640px){.mentor-export-buttons{width:100%}.mentor-export-buttons button{flex:1 1 auto}.mentor-modern .mentor-report-scroll{margin:0 8px;width:calc(100% - 16px)}}
+          `}</style>
         </section>
 
         {shareOpen && (
