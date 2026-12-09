@@ -110,7 +110,7 @@ function SitePortfolioOverview({cards,sites,onOpen,onImport}) {
   </div>;
 }
 
-export function SiteScorecardsView({ organizationId, onImport, siteFilter = "all", sites = [], siteScope = [] }) {
+export function SiteScorecardsView({ organizationId, onImport, siteFilter = "all", sites = [], siteScope = [], inactiveSites = [] }) {
   const load = useLoad(async () => {
     const supabase = getSupabaseBrowserClient();
     // Site-level reporting only uses official site_scorecards. Driver metrics
@@ -123,13 +123,19 @@ export function SiteScorecardsView({ organizationId, onImport, siteFilter = "all
   useEffect(()=>{setDetailSite("");setActiveSection("Overview");},[siteFilter,organizationId]);
   const allowedCards = useMemo(() => {
     const allCards=load.data?.cards||[];
-    return siteScope.length?allCards.filter(item=>siteScope.includes(String(item.site||"").trim().toUpperCase())):allCards;
-  },[load.data,siteScope]);
+    const inactive = new Set(inactiveSites);
+    return allCards.filter(item=>{
+      const code=String(item.site||"").trim().toUpperCase();
+      return !inactive.has(code)&&(!siteScope.length||siteScope.includes(code));
+    });
+  },[load.data,siteScope,inactiveSites]);
+  const effectiveDetailSite=inactiveSites.includes(detailSite)?"":detailSite;
+  useEffect(()=>{if(detailSite&&!effectiveDetailSite)setDetailSite("");},[detailSite,effectiveDetailSite]);
   const cards = useMemo(() => {
-    const selection=siteFilter==="all"?detailSite:siteFilter;
+    const selection=siteFilter==="all"?effectiveDetailSite:siteFilter;
     if(!selection) return allowedCards;
     return allowedCards.filter(item=>String(item.site||"").trim().toUpperCase()===selection);
-  },[allowedCards,siteFilter,detailSite]);
+  },[allowedCards,siteFilter,effectiveDetailSite]);
   const sortedCards = useMemo(() => cards.slice().sort(weekSort), [cards]);
   const [selectedId, setSelectedId] = useState("");
   const [activeSection, setActiveSection] = useState("Overview");
@@ -255,8 +261,8 @@ export function SiteScorecardsView({ organizationId, onImport, siteFilter = "all
   if (load.loading) return <LoadingPanel text="Loading weekly scorecards…" />;
   if (load.error) return <ErrorPanel error={load.error} />;
 
-  if (siteFilter === "all" && !detailSite && (allowedCards.length || sites.length)) {
-    return <SitePortfolioOverview cards={allowedCards} sites={sites.filter(site=>!siteScope.length||siteScope.includes(site))} onImport={onImport} onOpen={(site,id)=>{setDetailSite(site);setSelectedId(id);setActiveSection("Overview");}} />;
+  if (siteFilter === "all" && !effectiveDetailSite && (allowedCards.length || sites.some(site=>!inactiveSites.includes(site)&&(!siteScope.length||siteScope.includes(site))))) {
+    return <SitePortfolioOverview cards={allowedCards} sites={sites.filter(site=>!inactiveSites.includes(site)&&(!siteScope.length||siteScope.includes(site)))} onImport={onImport} onOpen={(site,id)=>{setDetailSite(site);setSelectedId(id);setActiveSection("Overview");}} />;
   }
 
   if (!cards.length) {
