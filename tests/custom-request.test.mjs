@@ -11,6 +11,9 @@ test("custom request email sending needs Resend key, sender and a contact email"
   const config = customRequestConfig({ RESEND_API_KEY: "k", LIFECYCLE_EMAIL_FROM: "MetrixIQ <hello@metrixiq.co.uk>", CONTACT_EMAIL: "hello@metrixiq.co.uk" });
   assert.equal(config.enabled, true);
   assert.equal(config.to, "hello@metrixiq.co.uk");
+  const privateInbox = customRequestConfig({ RESEND_API_KEY: "k", LIFECYCLE_EMAIL_FROM: "MetrixIQ <hello@metrixiq.co.uk>", CUSTOM_REQUEST_TO: "owner@example.com" });
+  assert.equal(privateInbox.enabled, true);
+  assert.equal(privateInbox.to, "owner@example.com");
 });
 
 test("custom requests are validated before sending", () => {
