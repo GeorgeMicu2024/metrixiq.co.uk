@@ -44,3 +44,4 @@
 .resource-article>section>ol.resource-steps li{counter-increment:step;position:relative;padding:12px 0 12px 44px;border-bottom:1px solid #edf1f4;font-size:15px;line-height:1.7}
 .resource-article>section>ol.resource-steps li:before{content:counter(step);position:absolute;left:0;top:10px;width:28px;height:28px;border-radius:50%;background:#e2f6f1;color:#0b8f7d;font-weight:900;font-size:13px;display:grid;place-items:center}
 
+.public-footer .public-legal-line{display:block;margin-top:12px;color:#6b7b8b;font-size:11px;line-height:1.5}
