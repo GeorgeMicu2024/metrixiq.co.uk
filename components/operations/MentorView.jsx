@@ -273,13 +273,13 @@ function createMentorImage(rows, site, date, threshold) {
     columns.forEach((column,j)=>{
       const w=column[1], key=j?REPORT_COLUMNS[j-1][0]:"index";
       const value=values[j]; let bg=i%2?"#f1f5f9":"#ffffff",fg="#101828";
-      if(key==="score"&&row.score!=null){bg=row.score<threshold?"#ff7373":"#9bea62";fg=row.score<threshold?"#621010":"#123b10";}
+      if(key==="score"&&row.score!=null){bg=row.score<threshold?"#e00000":"#9bea62";fg=row.score<threshold?"#ffffff":"#123b10";}
       if(["acceleration","braking","cornering","distraction","speedingRisk"].includes(key)){
         const risk=riskClass(value);
-        [bg,fg]=risk==="high"?["#d62828","#ffffff"]:risk==="medium"?["#ffe45e","#4b3500"]:risk==="low"?["#a6ef68","#15360e"]:["#e2e8f0","#475569"];
+        [bg,fg]=risk==="high"?["#e00000","#ffffff"]:risk==="medium"?["#ffe45e","#4b3500"]:risk==="low"?["#a6ef68","#15360e"]:["#e2e8f0","#475569"];
       }
-      if(key==="speedingEvents"&&value!=null&&value!==""){bg=Number(value)>0?"#d62828":"#a6ef68";fg=Number(value)>0?"#ffffff":"#15360e";}
-      if(key==="completed"&&value!=null){bg=Number(value)===0?"#d62828":"#a6ef68";fg=Number(value)===0?"#ffffff":"#15360e";}
+      if(key==="speedingEvents"&&value!=null&&value!==""){bg=Number(value)>0?"#e00000":"#a6ef68";fg=Number(value)>0?"#ffffff":"#15360e";}
+      if(key==="completed"&&value!=null){bg=Number(value)===0?"#e00000":"#a6ef68";fg=Number(value)===0?"#ffffff":"#15360e";}
       cell(x,y,w,rowHeight,bg);
       label(value===""?"—":value,x,y+rowHeight/2,w,fg,17,key!=="index",["firstName","lastName"].includes(key)?"left":"center");
       x+=w;
