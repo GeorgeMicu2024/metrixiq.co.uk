@@ -273,7 +273,19 @@ function createMentorImage(rows, site, date, threshold) {
     columns.forEach((column,j)=>{
       const w=column[1], key=j?REPORT_COLUMNS[j-1][0]:"index";
       const value=values[j]; let bg=i%2?"#f1f5f9":"#ffffff",fg="#101828";
-      if(key==="score"&&row.score!=null){bg=row.score<threshold?"#e00000":"#9bea62";fg=row.score<threshold?"#ffffff":"#123b10";}
+      if(key==="score"&&row.score!=null&&Number.isFinite(Number(row.score))){
+        // Fixed scale: low scores red, 814 amber, maximum 850 vivid green.
+        const stops=[[699,224,0,0],[750,249,115,22],[780,251,146,24],[814,250,204,21],[830,163,230,53],[850,0,200,83]];
+        const score=Math.max(699,Math.min(850,Number(row.score)));
+        let i=1;
+        while(i<stops.length-1&&score>stops[i][0]) i++;
+        const left=stops[i-1],right=stops[i];
+        const t=(score-left[0])/(right[0]-left[0]);
+        const rgb=left.slice(1).map((n,j)=>Math.round(n+(right[j+1]-n)*t));
+        bg="#"+rgb.map(n=>n.toString(16).padStart(2,"0")).join("");
+        const luminance=rgb.map(n=>{const c=n/255;return c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4;}).reduce((sum,c,j)=>sum+c*[0.2126,0.7152,0.0722][j],0);
+        fg=luminance<0.179?"#ffffff":"#000000";
+      }
       if(["acceleration","braking","cornering","distraction","speedingRisk"].includes(key)){
         const risk=riskClass(value);
         [bg,fg]=risk==="high"?["#e00000","#ffffff"]:risk==="medium"?["#ffe45e","#4b3500"]:risk==="low"?["#a6ef68","#15360e"]:["#e2e8f0","#475569"];
