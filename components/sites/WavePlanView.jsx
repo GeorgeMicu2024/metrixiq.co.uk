@@ -19,6 +19,23 @@ const colourForRows=(wave,rows)=>dominantColour((rows||[]).map(row=>row.sourceCo
 const clean=v=>String(v??"").trim();
 const norm=v=>clean(v).toUpperCase().replace(/\s+/g," ");
 const routeOf=c=>{const m=c.map(clean).join(" ").match(/\b(?:CA|CB|SA|AA)[_\s-]*A?[0-9O]{1,4}\b/i);return m?m[0].replace(/\s+/g,"_").replace(/O/g,"0").toUpperCase():""};
+function dls4Cycle(code){return /^CA_A\d+$/i.test(code)?"CA":/^CB_A\d+$/i.test(code)?"CB":""}
+function dls4MergeRoutes(previous,incoming){
+ const headerOf=rows=>rows.find(r=>r.cells.some(v=>norm(v)==="ROUTE CODE"));
+ const nextHeader=headerOf(incoming),oldHeader=headerOf(previous);
+ if(!nextHeader||!oldHeader)return incoming;
+ const nextNames=nextHeader.cells.map(norm),oldNames=oldHeader.cells.map(norm);
+ const ni=nextNames.indexOf("ROUTE CODE"),oi=oldNames.indexOf("ROUTE CODE");
+ const nextRows=incoming.filter(r=>r!==nextHeader&&routeOf([r.cells[ni]]));
+ const oldRows=previous.filter(r=>r!==oldHeader&&routeOf([r.cells[oi]]));
+ const cycles=new Set(nextRows.map(r=>dls4Cycle(routeOf([r.cells[ni]]))));
+ if(!cycles.size||cycles.has(""))return incoming;
+ const nextDate=nextHeader.dls4ImportDate,oldDate=oldHeader.dls4ImportDate;
+ if(nextDate&&oldDate&&nextDate!==oldDate)return incoming;
+ const retained=oldRows.filter(r=>{const cycle=dls4Cycle(routeOf([r.cells[oi]]));return cycle&&!cycles.has(cycle)});
+ if(!retained.length)return incoming;
+ return [nextHeader,...retained.map(r=>({...r,cells:nextNames.map(name=>{const index=oldNames.indexOf(name);return index<0?"":r.cells[index]})})),...nextRows];
+}
 const timeOf=c=>{let t=c.map(clean).join(" ").toUpperCase().replace(/O/g,"0");const m=t.match(/\b(\d{1,2})\s*[:.]\s*(\d{2})\s*(AM|PM)?\b/i)||t.match(/\b(\d{1,2})(\d{2})\s*(AM|PM)\b/i);return m?`${m[1]}:${m[2]} ${m[3]||""}`.trim():""};
 const stageOf=c=>{const t=c.map(clean).join(" ");const colour=t.match(/\b(PURPLE|BLUE|GREEN|RED|YELLOW|ORANGE)\s*[. -]?\s*(\d{1,2})\b/i);const base=t.match(/\bSTG\s*[-.]?\s*([A-Z])\b/i);if(colour)return `STG-${base?.[1]?.toUpperCase()||"A"} ${colour[1].toUpperCase()}.${colour[2]}`;const numbered=t.match(/\bSTG\s*[-.]?\s*([A-Z])\s*[. -]?\s*(\d{1,2})\b/i);if(numbered)return `STG-${numbered[1].toUpperCase()}.${numbered[2]}`;return base?`STG-${base[1].toUpperCase()}`:""};
 const stageLoose=t=>{const s=clean(t).toUpperCase().replace(/\s+/g,"").replace(/O/g,"0");const m=s.match(/STG[-.]?([A-Z])[.-]?(\d{1,2})\b/);if(m)return `STG-${m[1]}.${m[2]}`;const w=s.match(/(PURPLE|BLUE|GREEN|RED|YELLOW|ORANGE)[.-]?(\d{1,2})\b/);return w?`STG-A ${w[1]}.${w[2]}`:""};
@@ -964,7 +981,7 @@ export default function WavePlanView({site="DLS2",drivers=[]}){
    }catch{}
    return "unknown";
  };
- const load=async(file,setFile,setRows)=>{if(!file)return;const kind=setFile===setRouteFile?"Route Plan":"Wave Plan";setFile(file);setGenerated(false);if(setFile===setRouteFile){setOverrides({});setDismissedConflicts(new Set())}try{if(file.type?.startsWith("image/")){setOcrProgress(0);setRows(norm(site)==="DEH1"?await deh1ImageRows(file,setOcrProgress):await imageRows(file,setOcrProgress));setOcrProgress(null)}else{const raw=await workbookRows(file),matrix=norm(site)==="DEH1"&&setFile===setWaveFile?deh1WorkbookRows(raw):[];setRows(matrix.length?matrix:raw)}setUploadStatus(prev=>[...prev.filter(x=>x.kind!==kind),{name:file.name,kind}].slice(-6))}catch(e){setOcrProgress(null);console.error(e);showNotice("Could not read this file. Try a clearer image or Excel/CSV.")}};
+ const load=async(file,setFile,setRows)=>{if(!file)return;const kind=setFile===setRouteFile?"Route Plan":"Wave Plan";setFile(file);setGenerated(false);if(setFile===setRouteFile){setOverrides({});setDismissedConflicts(new Set())}try{if(file.type?.startsWith("image/")){setOcrProgress(0);setRows(norm(site)==="DEH1"?await deh1ImageRows(file,setOcrProgress):await imageRows(file,setOcrProgress));setOcrProgress(null)}else{const raw=await workbookRows(file),matrix=norm(site)==="DEH1"&&setFile===setWaveFile?deh1WorkbookRows(raw):[];if(norm(site)==="DLS4"&&setFile===setRouteFile){const date=file.name?.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0]||"";const incoming=raw.map(row=>({...row,dls4ImportDate:date}));setRows(previous=>dls4MergeRoutes(previous,incoming))}else setRows(matrix.length?matrix:raw)}setUploadStatus(prev=>[...prev.filter(x=>x.kind!==kind),{name:file.name,kind}].slice(-6))}catch(e){setOcrProgress(null);console.error(e);showNotice("Could not read this file. Try a clearer image or Excel/CSV.")}};
 
  const loadWaveFiles=async(files)=>{
    const list=[...(files||[])].filter(Boolean);if(!list.length)return;
@@ -1333,7 +1350,7 @@ export default function WavePlanView({site="DLS2",drivers=[]}){
      <div className="waveplan-file-icon">↥</div><div><b>Smart Upload</b><span>Drop Route Plan + one or more Wave Plan images here, or choose files</span><small>Multiple Wave Plan screenshots are merged into one dispatch plan automatically.</small></div><button className="btn primary" onClick={()=>smartInput.current?.click()}>Choose files</button>
      <div className="smart-upload-status">{routeFile?<span>✓ {routeFile.name} <b>Route Plan</b></span>:<span className="warn">Route Plan not loaded</span>}{waveFile?<span>✓ {waveFile.name} <b>Wave Plan</b></span>:<span className="warn">Wave Plan not loaded</span>}{uploadStatus.filter(x=>!["Route Plan","Wave Plan"].includes(x.kind)).map((x,i)=><span key={x.name+i} className={x.kind==="Needs review"?"warn":""}>✓ {x.name} <b>{x.kind}</b></span>)}</div>
      <div className="smart-upload-manual"><button onClick={()=>routeInput.current?.click()}>Route Plan {routeFile?"✓":""}</button><button onClick={()=>waveInput.current?.click()}>Wave Plan {waveFile?"✓":""}</button></div>
-     {norm(site)==="DLS4"&&<div style={{fontSize:13,fontWeight:700,color:routeFile?"#176e4b":"#9a4b10",padding:"8px 12px"}}>{routeFile?"✓ Route Plan Excel loaded — driver matching enabled":"⚠ Route Plan Excel is required for driver names. Upload it before generating."}</div>}
+     {norm(site)==="DLS4"&&<div style={{fontSize:13,fontWeight:700,color:routeFile?"#176e4b":"#9a4b10",padding:"8px 12px"}}>{routeFile?"✓ Route Plan Excel loaded — Cycle 1 / Cycle 2 driver matching enabled":"⚠ Upload Route Plan Excel for Cycle 1 and/or Cycle 2 before generating."}</div>}
      {norm(site)==="DLS4"&&<div className="dls4-paste-tool" style={{marginTop:12,padding:14,border:"1px solid #d9e3ee",borderRadius:10,background:"#f8fafc"}}>
        <button type="button" className="btn ghost" onClick={()=>setDls4PasteOpen(open=>!open)}>{dls4PasteOpen?"Hide text import":"Paste Wave Plan Text (DLS4)"}</button>
        {dls4PasteOpen&&<div style={{marginTop:12,display:"grid",gap:10}}>
