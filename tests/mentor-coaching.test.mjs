@@ -1,0 +1,7 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mentorGroups,analyseMentor,mentorMessage,noTripMessage} from "../lib/mentor-coaching.mjs";
+test("exact threshold and hidden/missing scores",()=>{const g=mentorGroups([{score:814},{score:815},{score:850},{score:null},{score:""},{score:700,row:{is_hidden:true}}]);assert.deepEqual(g.below.map(x=>x.score),[814]);assert.deepEqual(g.passed.map(x=>x.score),[815,850]);});
+test("risk counts and observed speeding, not guessed misconduct",()=>{const rows=[{score:700,braking:"High Risk",speedingEvents:0},{score:800,braking:"Medium Risk",speedingRisk:"Low Risk",speedingEvents:2}];const a=analyseMentor(rows);assert.equal(a.risks[0].key,"braking");assert.equal(a.risks[0].high,1);assert.equal(a.speeding,2);const m=mentorMessage(rows,{group:"below",site:"DLS4",period:"14 Dec",language:"en"});assert.match(m,/2 speeding events/);assert.match(m,/brake progressively/);});
+test("passing drivers can still have risk flags",()=>{const m=mentorMessage([{score:830,distraction:"High Risk"}],{group:"passed",site:"DLS4",period:"14 Dec",language:"en"});assert.match(m,/Well done/);assert.match(m,/Distraction/);assert.match(m,/never touch your phone/);});
+test("missing evidence is not inferred; trip status distinguished",()=>{assert.equal(mentorMessage([],{group:"below"}),"");const m=noTripMessage([{status:"Trip reached 23:59 / not closed"},{status:"No trip registered"}],{site:"DLS4",period:"14 Dec"});assert.match(m,/1 trips flagged/);assert.match(m,/1 no-trip/);assert.match(m,/incomplete/);});
