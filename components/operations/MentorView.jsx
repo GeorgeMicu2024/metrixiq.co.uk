@@ -5,6 +5,8 @@ import { TARGETS, targetLabel } from "../../lib/config/performance";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import { fetchMentorDailyRows, fetchMentorReconciliationRows, setMentorDailyVisibility } from "../../lib/data/mentorDaily";
 import MentorMappingPanel from "./MentorMappingPanel";
+import MentorCoachingMessages from "./MentorCoachingMessages";
+import { createNoTripImage } from "./mentorTripImage";
 import { fetchMentorMappingDrivers, reassignMentorMapping } from "../../lib/data/mentorMapping";
 import {
   ErrorBox,
@@ -723,6 +725,7 @@ export default function MentorView({
               <button type="button" className="btn ghost" disabled={!exportRows.length} onClick={exportExcel}>↓ Export Excel</button>
             </div>
             {exportNotice && <p role="status" className="mentor-export-notice">{exportNotice}</p>}
+            <MentorCoachingMessages key={JSON.stringify([organizationId,siteLabel,periodLabel])} rows={reportRows.filter(item=>!item.row?.is_hidden)} threshold={TARGETS.mentor} site={siteLabel} period={periodLabel} noTripRows={mode==="daily"?noTripRows:[]} tripEvidenceComplete={tripEvidenceComplete} onImage={(rows)=>downloadMentorFile(createMentorImage(rows,siteLabel,mode==="weekly"?selectedWeek:formatDate(selectedDate),TARGETS.mentor,mode==="weekly"?"Weekly":"Daily"))}/>
           </div>);
   const modernStyles = (<style>{`
             .mentor-modern{background:#f7f8fc;border:1px solid #e2e8f0;box-shadow:0 6px 24px #17233d0a}
@@ -917,7 +920,7 @@ export default function MentorView({
           <section className={"mentor-no-trip "+(noTripRows.length ? "has-missing" : "")}>
             <div className="mentor-no-trip-head">
               <div><span className="page-kicker">EMENTOR TRIP CHECK</span><h2>No Trip Recorder</h2></div>
-              <strong>{noTripCountReady ? noTripRows.length : "—"}</strong>
+              <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}><button type="button" className="btn mentor-download" disabled={!noTripRows.length} onClick={()=>{try{downloadMentorFile(createNoTripImage(noTripRows,siteLabel,formatDate(selectedDate),tripEvidenceComplete));setExportNotice("No Trip Recorded image downloaded.");}catch(e){setExportNotice(e.message||"Image export failed.");}}}>↓ Download No Trip Image</button><strong>{noTripCountReady ? noTripRows.length : "—"}</strong></div>
             </div>
             {noTripRows.length ? (
               <>
