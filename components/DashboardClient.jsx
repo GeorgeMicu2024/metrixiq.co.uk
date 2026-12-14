@@ -46,6 +46,7 @@ import { activateWorkspaceMode, createBillingCheckout } from "../lib/data/billin
 
 function ModuleLoading() { return <div className="panel" role="status" style={{ padding: 24 }}>Loading module…</div>; }
 
+const CustomerEscalationsView = dynamic(() => import("./customer-feedback/CustomerEscalationsView"), { loading: ModuleLoading });
 const CdfView = dynamic(() => import("./customer-feedback/CdfView"), { loading: ModuleLoading });
 const DriverFeedbackView = dynamic(() => import("./feedback/DriverFeedbackView"), { loading: ModuleLoading });
 const DriverDirectoryView = dynamic(() => import("./drivers/DriverDirectoryView"), { loading: ModuleLoading });
@@ -89,7 +90,7 @@ function validSiteCode(value) {
   return /^[A-Z]{2,5}\d{1,3}$/.test(site) ? site : "";
 }
 
-const SITE_SCOPED_VIEWS = new Set(["daily-dispatch","site-operations","iadc","pod","dls4-pod-yesterday","dcr-yesterday","dcr","cc","cdf","mentor","check-lor","ndnr","check-mentor","daily-concessions"]);
+const SITE_SCOPED_VIEWS = new Set(["customer-escalations","daily-dispatch","site-operations","iadc","pod","dls4-pod-yesterday","dcr-yesterday","dcr","cc","cdf","mentor","check-lor","ndnr","check-mentor","daily-concessions"]);
 
 export default function DashboardClient() {
   const router = useRouter();
@@ -818,6 +819,7 @@ export default function DashboardClient() {
     case "cdf": view = <CdfView key={workspace?.organization?.id+":"+active} initialTab={active==="concession-heatmap"?"heatmap":"feedback"} organizationId={workspace?.organization?.id} onImport={() => navigate("imports")} siteFilter={siteFilter} sites={sites} onSiteFilterChange={setSiteFilter} allowedSites={allowedSiteScope} canReviewConcessions={Boolean(platformAdmin || permissions?.manage_incidents)} />; break;
     case "mentor": view = <MentorView organizationId={workspace?.organization?.id} onOpenDriver={openDriver} onImport={(intent) => { setImportIntent(intent || null); navigate("imports"); }} onSiteFilterChange={setSiteFilter} siteFilter={siteFilter} refreshKey={operationalRefreshKey} />; break;
     case "daily-concessions": view = <DailyConcessionsView key={workspace?.organization?.id+":"+siteFilter} organizationId={workspace?.organization?.id} site={siteFilter} />; break;
+    case "customer-escalations": view = <CustomerEscalationsView key={workspace?.organization?.id} organizationId={workspace?.organization?.id} siteFilter={siteFilter} canImport={Boolean(platformAdmin || permissions?.manage_imports)} />; break;
     case "concessions": view = <ConcessionsView organizationId={workspace?.organization?.id} onOpenDriver={openDriver} siteFilter={siteFilter} onSiteFilterChange={setSiteFilter} refreshKey={operationalRefreshKey} drivers={drivers} />; break;
     case "check-lor": view = <CheckLorView organizationId={workspace?.organization?.id} siteFilter={siteFilter} drivers={drivers} canManage={platformAdmin || ["owner", "admin", "manager"].includes(String(session?.role || "").toLowerCase())} />; break;
     case "ndnr": view = <NdnrView organizationId={workspace?.organization?.id} siteFilter={siteFilter} drivers={drivers} />; break;

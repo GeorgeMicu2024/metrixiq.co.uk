@@ -4,7 +4,7 @@ export const MAIN_NAV_LABEL = "MAIN";
 // "More" button, grouped by topic, so a new customer is not faced with ~45 links.
 export const NAV_GROUPS = [
   { label: MAIN_NAV_LABEL, items: [["dashboard", "Home"], ["daily-dispatch", "Daily Dispatch"], ["driver-scorecards", "Driver Scorecards"], ["performance", "Driver Feedback"], ["site-scorecards", "Site Scorecards"], ["check-lor", "CHECK LOR"], ["ndnr", "NDNR"], ["check-mentor", "CHECK eMentor"], ["coaching", "Driver Coaching"], ["drivers", "Drivers"], ["imports", "Import Center"]] },
-  { label: "QUALITY & COMPLIANCE", items: [["cdf", "CDF Feedback"], ["concession-heatmap", "Concessions Heatmap"], ["concessions", "Concessions"], ["daily-concessions", "Daily Concessions"], ["iadc", "IADC"], ["pod", "POD"], ["dls4-pod-yesterday", "POD Yesterday"], ["dcr-yesterday", "DCR Yesterday"], ["dcr", "DCR"], ["cc", "Customer Compliance"], ["mentor", "Mentor"]] },
+  { label: "QUALITY & COMPLIANCE", items: [["cdf", "CDF Feedback"], ["concession-heatmap", "Concessions Heatmap"], ["concessions", "Concessions"], ["customer-escalations", "Customer Escalations"], ["daily-concessions", "Daily Concessions"], ["iadc", "IADC"], ["pod", "POD"], ["dls4-pod-yesterday", "POD Yesterday"], ["dcr-yesterday", "DCR Yesterday"], ["dcr", "DCR"], ["cc", "Customer Compliance"], ["mentor", "Mentor"]] },
   { label: "OPERATIONS & MESSAGES", items: [["command-center", "Command Center"], ["evidence", "Evidence & Incidents"], ["manager-chat", "Manager Chat"], ["notifications", "Notifications"]] },
   { label: "PEOPLE", items: [["driver-master", "Driver Master"], ["team", "Team & Access"]] },
   { label: "AI & REPORTS", items: [["intelligence", "AI Analyst"], ["reports", "Report Builder"], ["management-views", "Management Views"], ["simulator", "What-if Simulator"], ["ai-lab", "AI Lab"]] },
@@ -19,7 +19,7 @@ export const NAV_LABELS = Object.freeze(Object.fromEntries(NAV_ITEMS));
 export const NAV_ICONS = Object.freeze({
   dashboard:"⌂","command-center":"▦","manager-control":"◉",automation:"⌁","mobile-manager":"▥","site-operations":"▣",
   "daily-dispatch":"＋","driver-master":"♙","site-scorecards":"▤","driver-scorecards":"◫",drivers:"◎",performance:"✉",iadc:"✓",dwc:"◇",pod:"◫","dls4-pod-yesterday":"▤","dcr-yesterday":"↗",dcr:"↗",cc:"◎",cdf:"◈",
-  mentor:"◇",concessions:"◆","concession-heatmap":"▧","daily-concessions":"▤","check-lor":"⌕",ndnr:"▣","check-mentor":"✓",evidence:"⌕",coaching:"✓","manager-chat":"✉",notifications:"♢",intelligence:"✦",
+  mentor:"◇",concessions:"◆","customer-escalations":"!","concession-heatmap":"▧","daily-concessions":"▤","check-lor":"⌕",ndnr:"▣","check-mentor":"✓",evidence:"⌕",coaching:"✓","manager-chat":"✉",notifications:"♢",intelligence:"✦",
   "ai-lab":"✧",simulator:"≈",imports:"⇧","data-quality":"⌁","management-views":"☷",audit:"◴",integrations:"⇄",
   reliability:"◌","developer-platform":"⌘",portfolio:"▦","enterprise-settings":"⚙",reports:"▤",
   finance:"£",billing:"£",settings:"⚙",team:"◉",admin:"♛",
