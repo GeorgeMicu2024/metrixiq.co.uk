@@ -45,3 +45,5 @@
 .resource-article>section>ol.resource-steps li:before{content:counter(step);position:absolute;left:0;top:10px;width:28px;height:28px;border-radius:50%;background:#e2f6f1;color:#0b8f7d;font-weight:900;font-size:13px;display:grid;place-items:center}
 
 .public-footer .public-legal-line{display:block;margin-top:12px;color:#6b7b8b;font-size:11px;line-height:1.5}
+.resource-faq>div{border-bottom:1px solid #edf1f4;padding:14px 0}.resource-faq h3{margin:0 0 6px;font-size:16px;color:#173047}.resource-faq p{margin:0;font-size:15px;line-height:1.75}
+.resource-trial{background:#0b1f33!important;border-color:#0b1f33!important;color:#dbe7f0}.resource-trial h2{color:#fff}.resource-trial>span{color:#5fd3bf!important}.resource-trial a{background:#14b8a6!important;color:#04211d!important}

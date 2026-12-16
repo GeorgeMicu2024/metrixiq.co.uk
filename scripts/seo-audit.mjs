@@ -50,7 +50,8 @@ if (!useCaseHub.includes("USE_CASE_LIST.map")) fail("use-case pages are not disc
 if (!sitemap.includes("PUBLIC_PAGES")) fail("sitemap does not include public pages");
 if (!sitemap.includes("RESOURCE_LIST")) fail("sitemap does not include resource articles");
 if (!sitemap.includes("USE_CASE_LIST")) fail("sitemap does not include use cases");
-if (!sitemap.includes('lastModified: "2026-09-28"')) fail("sitemap lastModified is not stable");
+// Stable = fixed dates of real content changes, never the build time.
+if (sitemap.includes("new Date(") || !/PAGES_UPDATED = "\d{4}-\d{2}-\d{2}"/.test(sitemap)) fail("sitemap lastModified is not stable");
 
 if (!layout.includes("GOOGLE_SITE_VERIFICATION")) fail("Search Console verification hook is missing");
 if (!layout.includes('<html lang="en-GB">')) fail("document language is not en-GB");

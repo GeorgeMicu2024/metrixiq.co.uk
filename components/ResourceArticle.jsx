@@ -3,10 +3,13 @@ import PublicPageShell from "./PublicPageShell";
 import TrackedLink from "./TrackedLink";
 import StructuredData from "./StructuredData";
 import { buildArticleSchemas, RESOURCE_LIST } from "../lib/seo/resources";
+import { RESOURCE_EXTRA_SECTIONS, RESOURCE_FAQS } from "../lib/seo/resourceFaqs";
 
 export default function ResourceArticle({ article }) {
   const others = RESOURCE_LIST.filter((item) => item.slug !== article.slug);
   // Prefer guides of the same kind (import guides next to import guides).
+  const sections = [...article.sections, ...(RESOURCE_EXTRA_SECTIONS[article.slug] || [])];
+  const faqs = RESOURCE_FAQS[article.slug] || [];
   const related = [...others.filter((item) => item.kind === article.kind), ...others.filter((item) => item.kind !== article.kind)].slice(0, 3);
 
   return (
@@ -28,7 +31,7 @@ export default function ResourceArticle({ article }) {
             <span>Updated {article.updated}</span>
           </div>
 
-          {article.sections.map((section) => (
+          {sections.map((section) => (
             <section key={section.title}>
               <h2>{section.title}</h2>
               {(section.paragraphs || []).map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
@@ -40,6 +43,25 @@ export default function ResourceArticle({ article }) {
               ) : null}
             </section>
           ))}
+
+          {faqs.length ? (
+            <section className="resource-faq">
+              <h2>Frequently asked questions</h2>
+              {faqs.map(([question, answer]) => (
+                <div key={question}>
+                  <h3>{question}</h3>
+                  <p>{answer}</p>
+                </div>
+              ))}
+            </section>
+          ) : null}
+
+          <section className="resource-product-link resource-trial">
+            <span>TRY IT WITH YOUR OWN REPORTS</span>
+            <h2>See every driver&apos;s scorecard in minutes</h2>
+            <p>Import this week&apos;s Amazon reports and see who needs coaching, which metrics cost you points and how each station is trending. 30-day free trial, no card needed to start.</p>
+            <TrackedLink href="/login?mode=register&start=trial" eventParams={{ cta_label: "Start 30-day free trial", cta_location: "resource_article", resource: article.path }}>Start your 30-day free trial →</TrackedLink>
+          </section>
 
           <section className="resource-product-link">
             <span>RELATED METRIXIQ SOLUTION</span>

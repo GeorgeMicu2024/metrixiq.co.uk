@@ -66,7 +66,10 @@ test("sitemap uses stable lastModified values and excludes private routes", () =
   const sitemap = read("app/sitemap.js");
   const site = read("lib/seo/site.js");
 
-  assert.ok(sitemap.includes('lastModified: "2026-09-28"'));
+  // Fixed dates of real content changes (guides use their own isoDate), never the build time.
+  assert.match(sitemap, /PAGES_UPDATED = "\d{4}-\d{2}-\d{2}"/);
+  assert.ok(sitemap.includes("article.isoDate"));
+  assert.equal(sitemap.includes("new Date("), false);
   for (const privatePath of ["/app", "/auth", "/login", "/api"]) {
     assert.equal(site.includes('path: "' + privatePath), false);
   }
