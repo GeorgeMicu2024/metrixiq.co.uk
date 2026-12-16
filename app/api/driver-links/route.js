@@ -7,6 +7,7 @@ import {
   isLinkExpired,
   linkStatus,
   listDriverLinks,
+  isUuid,
 } from "../../../lib/driverLinks/server";
 import { normaliseSite } from "../../../lib/driverLinks/scorecard";
 
@@ -45,7 +46,7 @@ export async function GET(request) {
     for (const [id, row] of links) {
       if (visible && !visible.has(id)) continue;
       const status = linkStatus(row);
-      statuses[id] = { lastViewedAt: status.lastViewedAt, viewCount: status.viewCount, seenWeek: status.seenWeek, createdAt: status.createdAt, expiresAt: status.expiresAt, expired: status.expired };
+      statuses[id] = { site: status.site, path: status.expired ? null : status.path, firstViewedAt: status.firstViewedAt, lastViewedAt: status.lastViewedAt, viewCount: status.viewCount, seenWeek: status.seenWeek, views: status.views, seconds: status.seconds, createdAt: status.createdAt, expiresAt: status.expiresAt, expired: status.expired };
     }
     return json({ links: statuses });
   } catch (error) {
@@ -53,11 +54,42 @@ export async function GET(request) {
   }
 }
 
+// POST { organization_id, driver_ids: [...], site } → a link for each driver
+// (Link Center: every driver of a station's scorecard at once). Drivers that
+// already have a working link for that station keep it.
+async function createMany(request, body) {
+  const organizationId = String(body.organization_id || "");
+  const ids = [...new Set((body.driver_ids || []).map(String))].filter(isUuid).slice(0, 250);
+  if (!ids.length) throw new DriverLinkError("No drivers chosen.", 400);
+  const { user, client, platformAdmin } = await authoriseManager(request, organizationId);
+  const admin = getSupabaseAdmin();
+  // Row-level security keeps drivers from sites this member cannot open.
+  const { data: drivers, error } = await (platformAdmin ? admin : client).from("drivers")
+    .select("id,trid,full_name,site").eq("organization_id", organizationId).in("id", ids);
+  if (error) throw error;
+  const site = normaliseSite(body.site);
+  const existing = await listDriverLinks(admin, organizationId, null);
+  const links = {};
+  let created = 0;
+  for (const driver of drivers || []) {
+    const current = existing.get(driver.id);
+    if (current && !isLinkExpired(current) && normaliseSite(current.filters?.site) === site) {
+      links[driver.id] = linkStatus(current);
+      continue;
+    }
+    if (current) await deleteDriverLinks(admin, organizationId, driver.id);
+    links[driver.id] = linkStatus(await createDriverLink(admin, { organizationId, driver, userId: user.id, site }));
+    created += 1;
+  }
+  return json({ links, created }, 201);
+}
+
 // POST { organization_id, driver_id, renew } → returns the driver's link,
 // creating one if needed. renew=true replaces the old link with a new one.
 export async function POST(request) {
   try {
     const body = await request.json().catch(() => ({}));
+    if (Array.isArray(body.driver_ids)) return await createMany(request, body);
     const organizationId = String(body.organization_id || "");
     const { user, driver } = await authoriseManager(request, organizationId, String(body.driver_id || ""));
     const admin = getSupabaseAdmin();

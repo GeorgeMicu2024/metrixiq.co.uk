@@ -9,7 +9,7 @@ const main = NAV_GROUPS.find(g => g.label === MAIN_NAV_LABEL).items;
 test("MAIN keeps a short list of everyday pages and everything else goes under More", () => {
   assert.equal(NAV_GROUPS[0].label, MAIN_NAV_LABEL);
   assert.ok(main.length <= 12, "MAIN must stay short");
-  assert.deepEqual(ids(main), ["dashboard","daily-dispatch","driver-scorecards","performance","site-scorecards","check-lor","ndnr","check-mentor","coaching","drivers","imports"]);
+  assert.deepEqual(ids(main), ["dashboard","daily-dispatch","driver-scorecards","performance","driver-links","site-scorecards","check-lor","ndnr","check-mentor","coaching","drivers","imports"]);
   const all = ids(NAV_GROUPS.flatMap(g => g.items));
   assert.equal(new Set(all).size, all.length, "Each page appears once");
   for (const id of Object.keys(NAV_MIN_PLAN).filter(id => !["manager-control","automation","mobile-manager","site-operations"].includes(id))) {
