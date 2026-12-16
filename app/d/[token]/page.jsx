@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { METRIC_GUIDE, bandText } from "../../../lib/driverLinks/guide";
 import { LOWER_IS_BETTER, METRIC_TARGETS, linePoints, pathFor, weekNumber, weekRange } from "../../../lib/driverLinks/chart";
 import { DICTIONARIES, LANGUAGES, RTL_LANGUAGES, pickLanguage } from "../../../lib/driverLinks/i18n";
-import { CARD_KEYS, EXPLAINED_LANGUAGES, TAB_EXPLAINED, cardDefinition, explainedFor } from "../../../lib/driverLinks/explained";
+import { EXPLAINED_LANGUAGES, TAB_EXPLAINED, cardDefinition, explainedFor } from "../../../lib/driverLinks/explained";
 
 export const dynamic = "force-dynamic";
 
@@ -126,86 +126,90 @@ export default async function DriverLinkPage({ params, searchParams }) {
           <div className="dl-explain-top"><b>{name(m.key)}</b><em>-{m.lost} {t.pts}</em></div>
           <p>{t.had(m.value, m.points, m.maxPoints, m.lost)}</p>
           <p className="dl-next">{m.next ? t.nextStep(m.next.target, m.next.gain) + " " : ""}{t.fullPoints(m.fullTarget)}</p>
-          <p className="dl-advice">{t.how} {t.metrics[m.key]?.[2]}</p>
         </li>)}</ol>}
         {scorecard.metrics.some((m) => m.status === "good") && <p className="dl-ok">{t.onTarget} {scorecard.metrics.filter((m) => m.status === "good").map((m) => name(m.key)).join(", ")}.</p>}
+        {scorecard.metrics.some((m) => m.lost > 0) && <a className="dl-to-plan" href={linkTo({ week: scorecard.isLatest ? "" : scorecard.selectedKey, view: "explained", lang })}>{explainedFor(lang).planTitle} →</a>}
       </section>
 
       <section className="dl-card">
         <h2>{t.yourMetrics}</h2>
-        <p className="dl-trend-note">{t.guideIntro}</p>
-        <ul className="dl-metrics">{scorecard.metrics.map((metric) => {
-          const guide = METRIC_GUIDE.find((g) => g.key === metric.key);
-          return <li key={metric.key} className={"is-" + metric.status}><details>
-            <summary>
-              <div className="dl-metric-top"><span>{name(metric.key)}</span><strong dir="ltr">{metric.value}</strong></div>
-              <div className="dl-bar" aria-hidden="true"><i style={{ width: metric.maxPoints ? Math.round((metric.points / metric.maxPoints) * 100) + "%" : "0%" }} /></div>
-              <small>{metric.points}/{metric.maxPoints} {t.pts} · {t.status[metric.status]} <span className="dl-more" aria-hidden="true">ⓘ</span></small>
-            </summary>
-            <div className="dl-metric-guide">
-              <p>{t.metrics[metric.key]?.[1]}</p>
-              {guide && <ul>{guide.bands.map((band) => <li key={band.join()}>{bandText(band, t)}</li>)}</ul>}
-              {metric.lost === 0 && <p className="dl-next">{t.howImprove} {t.metrics[metric.key]?.[2]}</p>}
-            </div>
-          </details></li>;
-        })}</ul>
+        <ul className="dl-metrics">{scorecard.metrics.map((metric) => <li key={metric.key} className={"is-" + metric.status}>
+          <div className="dl-metric-top"><span>{name(metric.key)}</span><strong dir="ltr">{metric.value}</strong></div>
+          <div className="dl-bar" aria-hidden="true"><i style={{ width: metric.maxPoints ? Math.round((metric.points / metric.maxPoints) * 100) + "%" : "0%" }} /></div>
+          <small>{metric.points}/{metric.maxPoints} {t.pts} · {t.status[metric.status]}</small>
+        </li>)}</ul>
       </section>
     </>}
     </>}
   </Shell>;
 }
 
-// "Explained" tab: what went wrong this week in plain words, what to do about
-// it, then every scorecard metric as Amazon defines it, with the driver's own
-// value next to the nine metrics that make up their score.
+// "Explained" tab: the guide, not the result. How the score and tiers work
+// (with the driver on the scale), a short plan of what to do on the road,
+// and how each of the nine metrics is scored, with the driver's band marked.
+// The Week tab keeps the numbers: values, points lost and next steps.
+const SCALE = [[0, 50, "poor", "Poor"], [50, 70, "fair", "Fair"], [70, 85, "great", "Great"], [85, 100, "top", "Fantastic"]];
+
 function ExplainedView({ scorecard, t, lang, when }) {
   const x = explainedFor(lang);
   // Advice comes from the same language as the rest of the tab.
   const advice = EXPLAINED_LANGUAGES.includes(lang) ? t : DICTIONARIES.en;
   const byKey = Object.fromEntries(scorecard.metrics.map((m) => [m.key, m]));
   const losses = scorecard.metrics.filter((m) => m.lost > 0).sort((a, b) => b.lost - a.lost);
-  const good = CARD_KEYS.map((k) => byKey[k]).filter((m) => m?.status === "good");
   const label = (key) => cardDefinition(x, key)?.name || advice.metrics[key]?.[0] || key;
+  const score = Number(scorecard.score);
+  const hasScore = Number.isFinite(score);
+  const next = hasScore ? SCALE.find(([lo]) => lo > score) : null;
   return <>
     {x.englishOnly && <p className="dl-trend-note">{x.englishOnly}</p>}
-    <section className="dl-card dl-explain">
-      <h2>{x.focusTitle}</h2>
-      <p className="dl-trend-note">{when}</p>
-      {losses.length ? <>
-        <p className="dl-summary">{x.focusIntro}</p>
-        <ol className="dl-explain-list">{losses.map((m) => {
-          const def = cardDefinition(x, m.key);
-          return <li key={m.key} className={"is-" + m.status}>
-            <div className="dl-explain-top"><b>{label(m.key)}</b><em>{x.lost(m.lost)}</em></div>
-            <p className="dl-x-values"><span>{x.yourValue}: <b dir="ltr">{m.value}</b></span>{def?.target && <span>{x.target}: <b dir="ltr">{def.target}</b></span>}</p>
-            {def && <p><b>{x.whatItIs}</b> {def.text}</p>}
-            <p className="dl-next">{x.whatToDo} {advice.metrics[m.key]?.[2]}</p>
-            {m.next && <p className="dl-x-goal"><b>{x.nextGoal}</b> <span dir="ltr">{m.next.target}{m.next.gain > 0 ? ` (+${m.next.gain} ${t.pts})` : ""}</span></p>}
-          </li>;
-        })}</ol>
-      </> : <p className="dl-summary">{x.allGood}</p>}
-      {losses.length > 0 && good.length > 0 && <p className="dl-ok"><b>{x.doingWell}.</b> {x.doingWellIntro} {good.map((m) => label(m.key)).join(", ")}.</p>}
+    <section className="dl-card">
+      <h2>{x.scoreTitle}</h2>
+      <p className="dl-trend-note">{x.scoreIntro}</p>
+      {hasScore && <div className="dl-scale" aria-label={`${score}/100 · ${scorecard.tier}`}>
+        <div className="dl-scale-marker" style={{ left: Math.min(100, Math.max(0, score)) + "%" }}><b dir="ltr">{x.youMark} {score}</b></div>
+        <div className="dl-scale-bar">{SCALE.map(([lo, hi, cls, name]) => <span key={cls} className={"tier-" + cls + (score >= lo && (score < hi || hi === 100) ? " is-here" : "")} style={{ flexBasis: hi - lo + "%" }}><b>{name}</b><small dir="ltr">{lo === 85 ? "85+" : `${lo}–${hi - 1}`}</small></span>)}</div>
+      </div>}
+      {hasScore && <p className="dl-scale-next">{next ? x.toNext(Math.round((next[0] - score) * 100) / 100, next[3]) : x.topTier}</p>}
     </section>
 
     <section className="dl-card">
-      <h2>{x.allMetrics}</h2>
-      <p className="dl-trend-note">{x.intro}</p>
+      <h2>{x.planTitle}</h2>
+      <p className="dl-trend-note">{when}</p>
+      {losses.length ? <>
+        <p className="dl-trend-note">{x.planIntro}</p>
+        <ol className="dl-plan">{losses.map((m) => <li key={m.key} className={"is-" + m.status}>
+          <p>{advice.metrics[m.key]?.[2]}</p>
+          <small>{label(m.key)} · <b>{x.upTo(m.lost)}</b></small>
+        </li>)}</ol>
+      </> : <p className="dl-summary">{x.allGood}</p>}
+    </section>
+
+    <section className="dl-card">
+      <h2>{x.scoredTitle}</h2>
+      <p className="dl-trend-note">{x.scoredIntro}</p>
       {/* Only the nine metrics of the driver's own score; company-level
           metrics (VSA, CAS, capacity…) do not concern the driver. */}
-      <p className="dl-trend-note">{x.tapToOpen}</p>
       {x.groups.map((group) => ({ ...group, metrics: group.metrics.filter((def) => def.onCard) })).filter((group) => group.metrics.length).map((group) => <div key={group.title} className="dl-x-group">
         <h3>{group.title}</h3>
         <ul className="dl-x-list">{group.metrics.map((def) => {
           const mine = byKey[def.key];
           const status = mine?.status || "missing";
+          const guide = METRIC_GUIDE.find((g) => g.key === def.key);
           return <li key={def.key} className={"is-" + status}><details>
             <summary>
-              <div className="dl-x-head"><b>{def.name}</b><strong dir="ltr">{mine?.value ?? "—"}</strong></div>
-              <small className="dl-x-status">{x.statusText[status]}{mine?.maxPoints ? ` · ${mine.points}/${mine.maxPoints} ${t.pts}` : ""} <span className="dl-more" aria-hidden="true">ⓘ</span></small>
+              <div className="dl-x-head"><b>{def.name}</b><span className="dl-x-pill" dir="ltr">{mine?.maxPoints ? `${mine.points}/${mine.maxPoints}` : "—"}</span></div>
+              <small className="dl-x-status">{x.statusText[status]} <span className="dl-more" aria-hidden="true">ⓘ</span></small>
             </summary>
             <div className="dl-x-body">
-              {def.target && <p className="dl-x-values"><span>{x.target}: <b dir="ltr">{def.target}</b></span></p>}
               <p>{def.text}</p>
+              {guide && <table className="dl-ladder"><thead><tr><th>{x.resultCol}</th><th>{x.pointsCol}</th></tr></thead><tbody>
+                {guide.bands.map((band) => {
+                  const points = band[0] === "range" ? band[3] : band[2];
+                  const here = status !== "missing" && mine?.points === points;
+                  const [range] = bandText(band, t).split(": ");
+                  return <tr key={band.join()} className={here ? "is-here" : ""}><td dir="ltr">{range}{here && <em> ← {x.youMark}: {mine.value}</em>}</td><td>{points}</td></tr>;
+                })}
+              </tbody></table>}
               {status === "missing" && <p className="dl-x-goal">{def.key === "fico" ? x.noFico : x.noData}</p>}
               <p className="dl-next">{x.whatToDo} {advice.metrics[def.key]?.[2]}</p>
             </div>

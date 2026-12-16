@@ -8,6 +8,7 @@ import {
   linkStatus,
   listDriverLinks,
 } from "../../../lib/driverLinks/server";
+import { normaliseSite } from "../../../lib/driverLinks/scorecard";
 
 export const runtime = "nodejs";
 
@@ -60,13 +61,15 @@ export async function POST(request) {
     const organizationId = String(body.organization_id || "");
     const { user, driver } = await authoriseManager(request, organizationId, String(body.driver_id || ""));
     const admin = getSupabaseAdmin();
+    const site = normaliseSite(body.site);
     if (body.renew) await deleteDriverLinks(admin, organizationId, driver.id);
     else {
       const existing = (await listDriverLinks(admin, organizationId, [driver.id])).get(driver.id);
-      if (existing && !isLinkExpired(existing)) return json({ link: linkStatus(existing) });
+      // Same station and still valid: keep it. A link for another station is replaced.
+      if (existing && !isLinkExpired(existing) && normaliseSite(existing.filters?.site) === site) return json({ link: linkStatus(existing) });
       if (existing) await deleteDriverLinks(admin, organizationId, driver.id);
     }
-    const row = await createDriverLink(admin, { organizationId, driver, userId: user.id });
+    const row = await createDriverLink(admin, { organizationId, driver, userId: user.id, site });
     return json({ link: linkStatus(row) }, 201);
   } catch (error) {
     return fail(error);

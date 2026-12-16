@@ -181,3 +181,41 @@ test("driver link message is friendly and mentions the 24 hours", async () => {
   assert.match(text, /https:\/\/www\.metrixiq\.co\.uk\/d\/abc/);
   assert.match(text, /24 hours/);
 });
+
+test("a stub row at another station never replaces the real scorecard", () => {
+  const driver = { id: "d1", site: null };
+  const rows = [
+    { driver_id: "d1", site: "DZM1", week_label: "W48", period_end: "2026-11-29", delivered: 1, psb: 0, created_at: "2026-12-02" },
+    { driver_id: "d1", site: "DLS4", week_label: "W48", period_end: "2026-11-29", delivered: 0, dcr: 99.8, mentor_score: 847, dsc_dpmo: 0, pod: 99.9, cc: 99.5, cdf_dpmo: 0, ce_dpmo: 0, lor: 0, psb: 0, created_at: "2026-12-01" },
+  ];
+  const [week] = weeklyRowsForDriver(driver, rows);
+  assert.equal(week.site, "DLS4");
+});
+
+test("a link made from a station shows that station's scorecard", () => {
+  const rows = [
+    { driver_id: "d1", site: "DZM1", week_label: "W50", period_end: "2026-12-13", delivered: 770, dcr: 97.84, mentor_score: null, dsc_dpmo: 1299, pod: 99.8, cc: 98.1, cdf_dpmo: 9091, ce_dpmo: 0, lor: 0, psb: 0, scorecard_score: 44.58 },
+    { driver_id: "d1", site: "DLS4", week_label: "W50", period_end: "2026-12-13", delivered: 122, dcr: 100, mentor_score: 840, dsc_dpmo: 0, pod: 100, cc: 100, cdf_dpmo: 0, ce_dpmo: 0, lor: 0, psb: 0, scorecard_score: 90 },
+  ];
+  assert.equal(buildDriverLinkScorecard({ id: "d1", site: null }, rows).latest.site, "DZM1");
+  assert.equal(buildDriverLinkScorecard({ id: "d1", site: "DLS4" }, rows).latest.site, "DLS4");
+  assert.equal(buildDriverLinkScorecard({ id: "d1", site: "DZM1" }, rows).latest.site, "DZM1");
+});
+
+test("every next step reaches exactly the points it promises", async () => {
+  const { rootCauseForRow } = await import("../lib/intelligence/rootCause.js");
+  const base = { mentor_score: 830, dcr: 99.5, dsc_dpmo: 600, lor: 0, pod: 99.5, cc: 99.5, ce_dpmo: 0, cdf_dpmo: 3000, psb: 0, delivered: 500 };
+  const samples = {
+    mentor_score: [700, 779, 790, 805, 815, 830], dcr: [95, 98.7, 98.9, 99.3], dsc_dpmo: [2000, 1100, 900, 800, 700, 600],
+    pod: [90, 97.5, 98.7, 99.2], cc: [70, 95.5, 97, 99.2], cdf_dpmo: [13445, 9000, 6000, 3000], ce_dpmo: [5, 1], lor: [2], psb: [3],
+  };
+  for (const [field, values] of Object.entries(samples)) {
+    const key = field === "mentor_score" ? "fico" : field;
+    for (const value of values) {
+      const before = rootCauseForRow({ ...base, [field]: value }).components.find((c) => c.key === key);
+      if (!before.nextTarget) continue;
+      const after = rootCauseForRow({ ...base, [field]: before.nextTarget.target }).components.find((c) => c.key === key);
+      assert.equal(after.points, before.points + before.nextTarget.gain, `${key} ${value} → ${before.nextTarget.target}`);
+    }
+  }
+});
