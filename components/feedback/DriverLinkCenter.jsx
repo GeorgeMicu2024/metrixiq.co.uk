@@ -10,6 +10,7 @@ import { compareDriverScorecardRank } from "../../lib/scorecards/driverRanking";
 import { calculateDriverScorecard } from "../../lib/scorecards/driverScoreFormula";
 import { collectFeedbackPeriods, scorecardTier } from "../../lib/scorecards/driverFeedback";
 import { LoadingPanel, ErrorPanel, EmptyPanel, useLoad } from "../scorecards/ScorecardPrimitives";
+import { copyText } from "../../lib/clipboard";
 import { createDriverLink, createDriverLinks, driverLinkMessage, fetchDriverLinkStatuses } from "../../lib/driverLinks/client";
 
 // Link Center: personal scorecard links for every driver of a station's
@@ -19,7 +20,7 @@ import { createDriverLink, createDriverLinks, driverLinkMessage, fetchDriverLink
 const idOf = (row) => String(row?.driver_id || row?.drivers?.id || "").trim();
 const nameOf = (row) => String(row?.drivers?.full_name || row?.drivers?.trid || "Unknown driver").trim();
 const shownScore = (value) => value == null ? "—" : Number(value).toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
-const TABS = [["week", "Week"], ["trend", "Trend"], ["explained", "Explained"], ["ce", "CE"]];
+const TABS = [["week", "Week"], ["trend", "Trend"], ["explained", "Explained"]];
 
 function duration(seconds) {
   const s = Math.round(Number(seconds) || 0);
@@ -45,17 +46,6 @@ export function linkState(status, site) {
   return detail ? { key: "read", label: "Read it" } : { key: "opened", label: "Opened briefly" };
 }
 
-async function copyText(value) {
-  try { await navigator.clipboard.writeText(value); return true; } catch {
-    const field = document.createElement("textarea");
-    field.value = value; field.style.position = "fixed"; field.style.opacity = "0";
-    document.body.appendChild(field); field.select();
-    const ok = document.execCommand("copy");
-    document.body.removeChild(field);
-    return ok;
-  }
-}
-
 export default function DriverLinkCenter({ organizationId, siteFilter = "all", allowedSites = [], refreshKey = 0 }) {
   const [periodKey, setPeriodKey] = useState("");
   const [filter, setFilter] = useState("all");
@@ -65,6 +55,7 @@ export default function DriverLinkCenter({ organizationId, siteFilter = "all", a
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState("");
 
   const load = useLoad(async () => {
     const supabase = getSupabaseBrowserClient();
@@ -154,10 +145,13 @@ export default function DriverLinkCenter({ organizationId, siteFilter = "all", a
     }
   }
 
+  // The button itself says it worked: on a phone the notice at the top is off screen.
   async function copyOne(row) {
     const url = urlFor(row);
     if (!url) return;
-    setNotice((await copyText(driverLinkMessage(nameOf(row), url))) ? "Message for " + nameOf(row) + " copied." : "Copy is blocked. Use the WhatsApp button.");
+    const ok = await copyText(driverLinkMessage(nameOf(row), url));
+    setCopied(ok ? idOf(row) : "failed:" + idOf(row));
+    window.setTimeout(() => setCopied((current) => (current.endsWith(idOf(row)) ? "" : current)), 2500);
   }
 
   if (load.loading) return <LoadingPanel text="Loading scorecards and links…" />;
@@ -216,7 +210,7 @@ export default function DriverLinkCenter({ organizationId, siteFilter = "all", a
           <span className="dlc-buttons">
             {url ? <>
               <a className="btn primary compact" href={"https://wa.me/?text=" + encodeURIComponent(driverLinkMessage(nameOf(row), url))} target="_blank" rel="noopener noreferrer">WhatsApp</a>
-              <button type="button" className="btn ghost compact" onClick={() => copyOne(row)}>Copy</button>
+              <button type="button" className={"btn ghost compact" + (copied === idOf(row) ? " is-copied" : "")} onClick={() => copyOne(row)}>{copied === idOf(row) ? "Copied ✓" : copied === "failed:" + idOf(row) ? "Use WhatsApp" : "Copy"}</button>
             </> : row.state.key === "other" ? <button type="button" className="btn ghost compact" disabled={Boolean(busy)} onClick={() => replaceOne(row)}>{busy === idOf(row) ? "Creating…" : "Make " + period.site + " link"}</button>
               : <small>{row.state.key === "none" ? "Create links above" : "Create a new link above"}</small>}
           </span>

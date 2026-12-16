@@ -10,21 +10,8 @@ import {
   seenLabel,
   turnOffDriverLink,
 } from "../../lib/driverLinks/client";
+import { copyText } from "../../lib/clipboard";
 
-async function copyText(value) {
-  if (navigator.clipboard?.writeText) {
-    try { await navigator.clipboard.writeText(value); return true; } catch {}
-  }
-  const field = document.createElement("textarea");
-  field.value = value;
-  field.style.position = "fixed";
-  field.style.opacity = "0";
-  document.body.appendChild(field);
-  field.select();
-  const ok = document.execCommand("copy");
-  document.body.removeChild(field);
-  return ok;
-}
 
 // Personal scorecard link for one driver: create it, send it by WhatsApp or
 // SMS, see whether the driver opened it, replace it or turn it off.

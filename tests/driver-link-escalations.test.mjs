@@ -82,13 +82,13 @@ test("CE history and total cover only the latest twelve distinct weekly rows", (
   assert.equal(card.escalations.history.at(-1).key, rows[3].period_end);
 });
 
-test("CE tab is wired into the private link, keeps the language and week, and is in share text", () => {
+test("the CE tab is removed from the private link and the share text", () => {
+  // CE values from some imports were wrong (rows with 0–1 parcels), so the
+  // tab showed escalations drivers never had. CE stays on the Week tab.
   const source = fs.readFileSync("app/d/[token]/page.jsx", "utf8");
-  assert.match(source, /query\.v === "ce"/);
-  assert.match(source, /\["ce", "CE", showEscalations\]/);
-  assert.match(source, /<EscalationsView/);
-  assert.match(source, /linkTo\(\{ week: entry\.key, view: "ce", lang \}\)/);
-  assert.match(driverLinkMessage("Test Driver", "/d/test"), /CE tab/);
+  assert.doesNotMatch(source, /\["ce", "CE"/);
+  assert.doesNotMatch(source, /<EscalationsView/);
+  assert.doesNotMatch(driverLinkMessage("Test Driver", "/d/test"), /CE tab/);
   for (const [lang] of LANGUAGES) {
     const copy = escalationLabels(lang);
     assert.ok(copy.total && copy.reportedWeeks && copy.note, lang);
