@@ -201,3 +201,21 @@ test("a link made from a station shows that station's scorecard", () => {
   assert.equal(buildDriverLinkScorecard({ id: "d1", site: "DLS4" }, rows).latest.site, "DLS4");
   assert.equal(buildDriverLinkScorecard({ id: "d1", site: "DZM1" }, rows).latest.site, "DZM1");
 });
+
+test("every next step reaches exactly the points it promises", async () => {
+  const { rootCauseForRow } = await import("../lib/intelligence/rootCause.js");
+  const base = { mentor_score: 830, dcr: 99.5, dsc_dpmo: 600, lor: 0, pod: 99.5, cc: 99.5, ce_dpmo: 0, cdf_dpmo: 3000, psb: 0, delivered: 500 };
+  const samples = {
+    mentor_score: [700, 779, 790, 805, 815, 830], dcr: [95, 98.7, 98.9, 99.3], dsc_dpmo: [2000, 1100, 900, 800, 700, 600],
+    pod: [90, 97.5, 98.7, 99.2], cc: [70, 95.5, 97, 99.2], cdf_dpmo: [13445, 9000, 6000, 3000], ce_dpmo: [5, 1], lor: [2], psb: [3],
+  };
+  for (const [field, values] of Object.entries(samples)) {
+    const key = field === "mentor_score" ? "fico" : field;
+    for (const value of values) {
+      const before = rootCauseForRow({ ...base, [field]: value }).components.find((c) => c.key === key);
+      if (!before.nextTarget) continue;
+      const after = rootCauseForRow({ ...base, [field]: before.nextTarget.target }).components.find((c) => c.key === key);
+      assert.equal(after.points, before.points + before.nextTarget.gain, `${key} ${value} → ${before.nextTarget.target}`);
+    }
+  }
+});
