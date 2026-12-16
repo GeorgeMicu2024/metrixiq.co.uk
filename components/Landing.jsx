@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { RESOURCE_ARTICLES } from "../lib/seo/resources";
 import Link from "next/link";
 import Brand from "./Brand";
 import CookieSettingsButton from "./CookieSettingsButton";
@@ -140,6 +141,15 @@ function CustomSolutionsSection() {
   </section>;
 }
 
+const HOME_GUIDES = [
+  "amazon-dsp-scorecard-explained",
+  "reduce-cdf-dpmo-amazon-dsp",
+  "reduce-dsc-dnr-concessions-amazon-dsp",
+  "ementor-fico-score-coaching",
+  "amazon-dsp-weekly-performance-routine",
+  "import-amazon-reports-overview",
+];
+
 export default function Landing(){
  const plans=PLAN_CATALOG;
  const planPrice=(plan)=>formatPlanPrice(plan,"month");
@@ -230,6 +240,8 @@ export default function Landing(){
   <section className="mk-qa-resources" aria-label="Operations resources">
     <div><span>OPERATIONS RESOURCES</span><h2>Practical guidance for delivery teams.</h2><p>Explore scorecard, compliance and operational reporting guides.</p></div>
     <Link prefetch={false} href="/resources">Browse resources →</Link>
+    {/* Direct links to the Amazon DSP guides, so search engines reach them from the most-visited page. */}
+    <ul className="mk-guide-links">{HOME_GUIDES.map((slug) => RESOURCE_ARTICLES[slug]).filter(Boolean).map((article) => <li key={article.slug}><Link prefetch={false} href={article.path}>{article.seoTitle || article.title}</Link></li>)}</ul>
   </section>
   <section id="faq" className="mk-faq mk-faq-compact">
     <div className="mk-feature-intro compact"><span>FAQ</span><h2>Questions DSP owners ask.</h2></div>
