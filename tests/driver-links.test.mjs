@@ -52,7 +52,7 @@ test("driver with no home site gets the station where they delivered most parcel
     week("2026-12-13", { mentor_score: null, dcr: 100, dsc_dpmo: 0, pod: 100, cc: 100, cdf_dpmo: 24590, delivered: 122 }, { site: "DLS4", created_at: "2026-12-11T12:49:10Z" }),
   ]);
   assert.equal(card.metrics.find((m) => m.key === "dcr").value, "97.84%");
-  assert.equal(card.metrics.find((m) => m.key === "cdf_dpmo").value, "9091");
+  assert.equal(card.metrics.find((m) => m.key === "cdf_dpmo").value, "9,091");
 });
 
 test("the driver's own site still wins over a busier station", () => {
@@ -128,6 +128,8 @@ test("metric formatting", () => {
   assert.equal(formatDriverMetric(99.5, "percent"), "99.50%");
   assert.equal(formatDriverMetric(null, "dpmo"), "—");
   assert.equal(formatDriverMetric(812.4, "score"), "812");
+  assert.equal(formatDriverMetric(9091, "dpmo"), "9,091");
+  assert.equal(formatDriverMetric(764, "dpmo"), "764");
 });
 
 test("driver link pages are private and wired into the app", () => {
