@@ -29,7 +29,8 @@ test("homepage and About page define MetrixIQ as fleet and driver performance so
   const landing = read("components/Landing.jsx");
   const about = read("app/about/page.jsx");
 
-  assert.ok(home.includes('title: "DSP Scorecard Software for UK Delivery Partners"'));
+  // "Amazon DSP" keeps the title clear of advertising DSPs (demand-side platforms).
+  assert.ok(home.includes('title: "Amazon DSP Scorecard Software for UK Delivery Partners"'));
   // The homepage FAQ text (shared with the FAQPage data) lives in lib/seo/homeFaqs.js.
   assert.ok(home.includes("HOME_FAQS"));
   assert.ok(read("lib/seo/homeFaqs.js").includes("MetrixIQ is fleet and driver performance software for delivery operations."));

@@ -13,7 +13,7 @@ export async function generateMetadata({ params }) {
   if (!article) return {};
 
   return buildPageMetadata({
-    title: article.title,
+    title: article.seoTitle || article.title,
     description: article.description,
     path: article.path,
   });

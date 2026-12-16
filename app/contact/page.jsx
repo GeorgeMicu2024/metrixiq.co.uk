@@ -7,7 +7,7 @@ import { DEMO_BOOKING_URL } from "../../lib/config/marketing";
 import { buildPageMetadata, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_E164, PUBLIC_CONTACT_EMAIL, PUBLIC_LINKEDIN_URL, organizationSchema, SITE_URL } from "../../lib/seo/site";
 
 export const metadata = buildPageMetadata({
-  title: "Contact MetrixIQ",
+  title: "Contact Us",
   description: "Contact MetrixIQ about fleet and driver performance software, scorecards, compliance monitoring, coaching or product access.",
   path: "/contact",
 });

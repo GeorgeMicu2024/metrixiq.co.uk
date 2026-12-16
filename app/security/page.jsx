@@ -2,7 +2,7 @@ import PublicPageShell from "../../components/PublicPageShell";
 import { buildPageMetadata } from "../../lib/seo/site";
 
 export const metadata = buildPageMetadata({
-  title: "Security",
+  title: "Security and Data Protection",
   description: "How MetrixIQ protects workspaces, roles and operational data, and where it is stored: UK-hosted database and London application servers.",
   path: "/security",
 });
