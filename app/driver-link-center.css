@@ -35,3 +35,4 @@
   .dlc-rank{grid-area:rank}.dlc-name{grid-area:name}.dlc-score{grid-area:score;text-align:end}.dlc-state{grid-area:state}.dlc-views{grid-area:views}.dlc-time{grid-area:time;text-align:end}.dlc-buttons{grid-area:buttons;justify-content:flex-start}
 }
 @media (max-width:560px){.dlc-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.dlc-period select{min-width:0;width:100%}.dlc-period{width:100%}}
+.dlc-buttons .btn.is-copied{background:#e6f4ec;color:#0f5c3b;border-color:#9fd3b7}
