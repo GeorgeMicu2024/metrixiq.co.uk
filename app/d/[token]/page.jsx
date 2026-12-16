@@ -180,6 +180,7 @@ function ExplainedView({ scorecard, t, lang, when }) {
             <p className="dl-x-values"><span>{x.yourValue}: <b dir="ltr">{m.value}</b></span>{def?.target && <span>{x.target}: <b dir="ltr">{def.target}</b></span>}</p>
             {def && <p><b>{x.whatItIs}</b> {def.text}</p>}
             <p className="dl-next">{x.whatToDo} {advice.metrics[m.key]?.[2]}</p>
+            {m.next && <p className="dl-x-goal"><b>{x.nextGoal}</b> <span dir="ltr">{m.next.target}{m.next.gain > 0 ? ` (+${m.next.gain} ${t.pts})` : ""}</span></p>}
           </li>;
         })}</ol>
       </> : <p className="dl-summary">{x.allGood}</p>}
@@ -189,22 +190,26 @@ function ExplainedView({ scorecard, t, lang, when }) {
     <section className="dl-card">
       <h2>{x.allMetrics}</h2>
       <p className="dl-trend-note">{x.intro}</p>
-      {x.groups.map((group) => <div key={group.title} className="dl-x-group">
+      {/* Only the nine metrics of the driver's own score; company-level
+          metrics (VSA, CAS, capacity…) do not concern the driver. */}
+      <p className="dl-trend-note">{x.tapToOpen}</p>
+      {x.groups.map((group) => ({ ...group, metrics: group.metrics.filter((def) => def.onCard) })).filter((group) => group.metrics.length).map((group) => <div key={group.title} className="dl-x-group">
         <h3>{group.title}</h3>
-        {group.note && <p className="dl-trend-note">{group.note}</p>}
         <ul className="dl-x-list">{group.metrics.map((def) => {
-          const mine = def.onCard ? byKey[def.key] : null;
-          return <li key={def.key} className={mine ? "is-" + mine.status : "is-company"}>
-            <div className="dl-x-head">
-              <b>{def.name}</b>
-              <span className={"dl-x-badge" + (def.onCard ? " mine" : "")}>{def.onCard ? x.onCard : x.company}</span>
+          const mine = byKey[def.key];
+          const status = mine?.status || "missing";
+          return <li key={def.key} className={"is-" + status}><details>
+            <summary>
+              <div className="dl-x-head"><b>{def.name}</b><strong dir="ltr">{mine?.value ?? "—"}</strong></div>
+              <small className="dl-x-status">{x.statusText[status]}{mine?.maxPoints ? ` · ${mine.points}/${mine.maxPoints} ${t.pts}` : ""} <span className="dl-more" aria-hidden="true">ⓘ</span></small>
+            </summary>
+            <div className="dl-x-body">
+              {def.target && <p className="dl-x-values"><span>{x.target}: <b dir="ltr">{def.target}</b></span></p>}
+              <p>{def.text}</p>
+              {status === "missing" && <p className="dl-x-goal">{def.key === "fico" ? x.noFico : x.noData}</p>}
+              <p className="dl-next">{x.whatToDo} {advice.metrics[def.key]?.[2]}</p>
             </div>
-            <p className="dl-x-values">
-              {mine && <span>{x.yourValue}: <b dir="ltr">{mine.value}</b></span>}
-              {def.target && <span>{x.target}: <b dir="ltr">{def.target}</b></span>}
-            </p>
-            <p>{def.text}</p>
-          </li>;
+          </details></li>;
         })}</ul>
       </div>)}
     </section>
