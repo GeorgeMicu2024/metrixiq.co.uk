@@ -78,7 +78,7 @@ export default function DriverLinkPanel({ organizationId, driverId, driverName, 
       <div className="driver-link-actions">
         <a className="btn primary compact" href={"https://wa.me/?text=" + encodeURIComponent(message)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
         <a className="btn ghost compact" href={"sms:?&body=" + encodeURIComponent(message)}>SMS</a>
-        <button type="button" className="btn ghost compact" onClick={async () => setNotice((await copyText(message)) ? "Message with link copied." : "Copy is blocked. Select the link and copy it.")}>Copy message</button>
+        <button type="button" className="btn ghost compact" onClick={async () => setNotice((await copyText(url)) ? "Link copied." : "Copy is blocked. Select the link and copy it.")}>Copy link</button>
         {onInsert && <button type="button" className="btn ghost compact" onClick={() => onInsert(url)}>Add to message</button>}
       </div>
       <div className="driver-link-actions secondary">
