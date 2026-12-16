@@ -149,7 +149,8 @@ export default function DriverLinkCenter({ organizationId, siteFilter = "all", a
   async function copyOne(row) {
     const url = urlFor(row);
     if (!url) return;
-    const ok = await copyText(driverLinkMessage(nameOf(row), url));
+    // Copy gives the link alone; the WhatsApp button sends the full message.
+    const ok = await copyText(url);
     setCopied(ok ? idOf(row) : "failed:" + idOf(row));
     window.setTimeout(() => setCopied((current) => (current.endsWith(idOf(row)) ? "" : current)), 2500);
   }
@@ -210,7 +211,7 @@ export default function DriverLinkCenter({ organizationId, siteFilter = "all", a
           <span className="dlc-buttons">
             {url ? <>
               <a className="btn primary compact" href={"https://wa.me/?text=" + encodeURIComponent(driverLinkMessage(nameOf(row), url))} target="_blank" rel="noopener noreferrer">WhatsApp</a>
-              <button type="button" className={"btn ghost compact" + (copied === idOf(row) ? " is-copied" : "")} onClick={() => copyOne(row)}>{copied === idOf(row) ? "Copied ✓" : copied === "failed:" + idOf(row) ? "Use WhatsApp" : "Copy"}</button>
+              <button type="button" className={"btn ghost compact" + (copied === idOf(row) ? " is-copied" : "")} onClick={() => copyOne(row)}>{copied === idOf(row) ? "Link copied ✓" : copied === "failed:" + idOf(row) ? "Use WhatsApp" : "Copy link"}</button>
             </> : row.state.key === "other" ? <button type="button" className="btn ghost compact" disabled={Boolean(busy)} onClick={() => replaceOne(row)}>{busy === idOf(row) ? "Creating…" : "Make " + period.site + " link"}</button>
               : <small>{row.state.key === "none" ? "Create links above" : "Create a new link above"}</small>}
           </span>
