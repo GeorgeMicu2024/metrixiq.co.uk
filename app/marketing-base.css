@@ -451,3 +451,4 @@
 .mk-actions{flex-wrap:wrap}
 .mk-actions .mk-how-link{flex-basis:100%;padding:4px 0}
 }
+.mk-qa-resources{flex-wrap:wrap}.mk-guide-links{flex-basis:100%;list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 18px}.mk-guide-links a{font-size:14px;font-weight:650;text-decoration:underline;text-underline-offset:3px}@media(max-width:760px){.mk-guide-links{grid-template-columns:1fr}}

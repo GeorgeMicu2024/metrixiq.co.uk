@@ -7,7 +7,10 @@ import { RESOURCE_LIST } from "../lib/seo/resources";
 import { USE_CASE_LIST } from "../lib/seo/useCasePages";
 
 export default function SolutionLandingPage({ page }) {
-  const resources = RESOURCE_LIST.filter((article) => article.relatedSolution === page.path).slice(0, 2);
+  // Newest guides first, so the Amazon DSP guides are linked from every solution page.
+  const resources = RESOURCE_LIST.filter((article) => article.relatedSolution === page.path)
+    .sort((a, b) => String(b.isoDate || "").localeCompare(String(a.isoDate || "")))
+    .slice(0, 4);
   const useCases = USE_CASE_LIST.filter((item) => item.relatedSolution === page.path).slice(0, 2);
 
   return (
