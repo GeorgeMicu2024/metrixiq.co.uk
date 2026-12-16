@@ -134,3 +134,8 @@
 }
 
 .feedback-list-notice{margin:0;padding:7px 12px;background:#f0f8f7;border-bottom:1px solid #dce7ee;color:#285e5d;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+/* The visually hidden "Copy" labels are position:absolute. Without a positioned
+   ancestor inside the scrolling driver list they escaped it and stretched the
+   page far below its content (a long blank area at the bottom on phones). */
+.feedback-list{position:relative}
+.feedback-quick-copy{position:relative}
