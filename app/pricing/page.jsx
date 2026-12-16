@@ -8,7 +8,7 @@ import { MONEY_BACK_DAYS } from "../../lib/config/marketing";
 import { buildPageMetadata, SITE_NAME, SITE_URL } from "../../lib/seo/site";
 
 export const metadata = buildPageMetadata({
-  title: "Pricing",
+  title: "Pricing for Amazon DSP Scorecard Software",
   description:
     "Compare MetrixIQ fleet performance software plans for delivery operations, from free core visibility to full multi-site operational intelligence.",
   path: "/pricing",

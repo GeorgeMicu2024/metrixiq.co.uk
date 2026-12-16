@@ -7,7 +7,7 @@ import { buildPageMetadata, SITE_URL } from "../lib/seo/site";
 import { HOME_FAQS } from "../lib/seo/homeFaqs";
 
 export const metadata = buildPageMetadata({
-  title: "DSP Scorecard Software for UK Delivery Partners",
+  title: "Amazon DSP Scorecard Software for UK Delivery Partners",
   description:
     "Driver scorecard, compliance and coaching software for UK Amazon DSPs. Import scorecard, CDF, POD and eMentor reports and see who needs coaching.",
   path: "/",
