@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { METRIC_GUIDE, bandText } from "../../../lib/driverLinks/guide";
 import { LOWER_IS_BETTER, METRIC_TARGETS, linePoints, pathFor, weekNumber, weekRange } from "../../../lib/driverLinks/chart";
 import { DICTIONARIES, LANGUAGES, RTL_LANGUAGES, pickLanguage } from "../../../lib/driverLinks/i18n";
+import { CARD_KEYS, EXPLAINED_LANGUAGES, TAB_EXPLAINED, cardDefinition, explainedFor } from "../../../lib/driverLinks/explained";
 
 export const dynamic = "force-dynamic";
 
@@ -54,10 +55,11 @@ export default async function DriverLinkPage({ params, searchParams }) {
   const query = (await searchParams) || {};
   const week = typeof query.w === "string" ? query.w.slice(0, 40) : "";
   const showTrend = query.v === "trend";
+  const showExplained = query.v === "explained";
   const lang = pickLanguage(typeof query.lang === "string" ? query.lang : "", (await headers()).get("accept-language") || "");
   const t = DICTIONARIES[lang];
   const name = (key) => t.metrics[key]?.[0] || key;
-  const here = { week, view: showTrend ? "trend" : "", lang };
+  const here = { week, view: showTrend ? "trend" : showExplained ? "explained" : "", lang };
   const weekTitle = (label) => { const n = weekNumber(label); return n ? t.weekNo(n) : label; };
   const weekFull = (label, start, end) => [weekTitle(label), weekRange(start, end, lang)].filter(Boolean).join(" · ");
   let page = null;
@@ -91,12 +93,19 @@ export default async function DriverLinkPage({ params, searchParams }) {
       <p>{scorecard.weekLabel ? t.scorecardFor(weekFull(scorecard.weekLabel, scorecard.periodStart, scorecard.periodEnd), scorecard.isLatest) : t.noScorecard}</p>
     </header>
 
-    {scorecard.trendTable?.weeks?.length > 1 && <nav className="dl-tabs" aria-label={t.tabTrend}>
-      <a href={linkTo({ week, lang })} aria-current={showTrend ? undefined : "page"}>{t.tabWeek}</a>
-      <a href={linkTo({ week, view: "trend", lang })} aria-current={showTrend ? "page" : undefined}>{t.tabTrend}</a>
-    </nav>}
+    {scorecard.weekLabel && (() => {
+      const hasTrend = scorecard.trendTable?.weeks?.length > 1;
+      const tabs = [
+        ["", t.tabWeek, !showTrend && !showExplained],
+        ...(hasTrend ? [["trend", t.tabTrend, showTrend]] : []),
+        ["explained", TAB_EXPLAINED[lang] || TAB_EXPLAINED.en, showExplained],
+      ];
+      return <nav className="dl-tabs" aria-label={t.tabWeek} style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
+        {tabs.map(([view, label, active]) => <a key={view || "week"} href={linkTo({ week, view, lang })} aria-current={active ? "page" : undefined}>{label}</a>)}
+      </nav>;
+    })()}
 
-    {showTrend && scorecard.trendTable?.weeks?.length > 1 ? <TrendView table={scorecard.trendTable} t={t} name={name} lang={lang} /> : <>
+    {showExplained && scorecard.weekLabel ? <ExplainedView scorecard={scorecard} t={t} lang={lang} when={weekFull(scorecard.weekLabel, scorecard.periodStart, scorecard.periodEnd)} /> : showTrend && scorecard.trendTable?.weeks?.length > 1 ? <TrendView table={scorecard.trendTable} t={t} name={name} lang={lang} /> : <>
     {scorecard.weekOptions?.length > 1 && <nav className="dl-card dl-weeks" aria-label={t.chooseWeek}>
       <h2>{t.chooseWeek}</h2>
       <div className="dl-week-list">{scorecard.weekOptions.map((option) => <a key={option.key} href={linkTo({ week: option.key, lang })} aria-current={option.key === scorecard.selectedKey ? "page" : undefined} className={"tier-" + (TIER_CLASS[option.tier] || "none")}>
@@ -144,6 +153,62 @@ export default async function DriverLinkPage({ params, searchParams }) {
     </>}
     </>}
   </Shell>;
+}
+
+// "Explained" tab: what went wrong this week in plain words, what to do about
+// it, then every scorecard metric as Amazon defines it, with the driver's own
+// value next to the nine metrics that make up their score.
+function ExplainedView({ scorecard, t, lang, when }) {
+  const x = explainedFor(lang);
+  // Advice comes from the same language as the rest of the tab.
+  const advice = EXPLAINED_LANGUAGES.includes(lang) ? t : DICTIONARIES.en;
+  const byKey = Object.fromEntries(scorecard.metrics.map((m) => [m.key, m]));
+  const losses = scorecard.metrics.filter((m) => m.lost > 0).sort((a, b) => b.lost - a.lost);
+  const good = CARD_KEYS.map((k) => byKey[k]).filter((m) => m?.status === "good");
+  const label = (key) => cardDefinition(x, key)?.name || advice.metrics[key]?.[0] || key;
+  return <>
+    {x.englishOnly && <p className="dl-trend-note">{x.englishOnly}</p>}
+    <section className="dl-card dl-explain">
+      <h2>{x.focusTitle}</h2>
+      <p className="dl-trend-note">{when}</p>
+      {losses.length ? <>
+        <p className="dl-summary">{x.focusIntro}</p>
+        <ol className="dl-explain-list">{losses.map((m) => {
+          const def = cardDefinition(x, m.key);
+          return <li key={m.key} className={"is-" + m.status}>
+            <div className="dl-explain-top"><b>{label(m.key)}</b><em>{x.lost(m.lost)}</em></div>
+            <p className="dl-x-values"><span>{x.yourValue}: <b dir="ltr">{m.value}</b></span>{def?.target && <span>{x.target}: <b dir="ltr">{def.target}</b></span>}</p>
+            {def && <p><b>{x.whatItIs}</b> {def.text}</p>}
+            <p className="dl-next">{x.whatToDo} {advice.metrics[m.key]?.[2]}</p>
+          </li>;
+        })}</ol>
+      </> : <p className="dl-summary">{x.allGood}</p>}
+      {losses.length > 0 && good.length > 0 && <p className="dl-ok"><b>{x.doingWell}.</b> {x.doingWellIntro} {good.map((m) => label(m.key)).join(", ")}.</p>}
+    </section>
+
+    <section className="dl-card">
+      <h2>{x.allMetrics}</h2>
+      <p className="dl-trend-note">{x.intro}</p>
+      {x.groups.map((group) => <div key={group.title} className="dl-x-group">
+        <h3>{group.title}</h3>
+        {group.note && <p className="dl-trend-note">{group.note}</p>}
+        <ul className="dl-x-list">{group.metrics.map((def) => {
+          const mine = def.onCard ? byKey[def.key] : null;
+          return <li key={def.key} className={mine ? "is-" + mine.status : "is-company"}>
+            <div className="dl-x-head">
+              <b>{def.name}</b>
+              <span className={"dl-x-badge" + (def.onCard ? " mine" : "")}>{def.onCard ? x.onCard : x.company}</span>
+            </div>
+            <p className="dl-x-values">
+              {mine && <span>{x.yourValue}: <b dir="ltr">{mine.value}</b></span>}
+              {def.target && <span>{x.target}: <b dir="ltr">{def.target}</b></span>}
+            </p>
+            <p>{def.text}</p>
+          </li>;
+        })}</ul>
+      </div>)}
+    </section>
+  </>;
 }
 
 const TIER_BANDS = [[0, 50, "poor", "Poor"], [50, 70, "fair", "Fair"], [70, 85, "great", "Great"], [85, 100, "top", "Fantastic"]];
