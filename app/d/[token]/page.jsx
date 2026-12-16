@@ -189,18 +189,16 @@ function ExplainedView({ scorecard, t, lang, when }) {
     <section className="dl-card">
       <h2>{x.allMetrics}</h2>
       <p className="dl-trend-note">{x.intro}</p>
-      {x.groups.map((group) => <div key={group.title} className="dl-x-group">
+      {/* Only the nine metrics of the driver's own score; company-level
+          metrics (VSA, CAS, capacity…) do not concern the driver. */}
+      {x.groups.map((group) => ({ ...group, metrics: group.metrics.filter((def) => def.onCard) })).filter((group) => group.metrics.length).map((group) => <div key={group.title} className="dl-x-group">
         <h3>{group.title}</h3>
-        {group.note && <p className="dl-trend-note">{group.note}</p>}
         <ul className="dl-x-list">{group.metrics.map((def) => {
-          const mine = def.onCard ? byKey[def.key] : null;
-          return <li key={def.key} className={mine ? "is-" + mine.status : "is-company"}>
-            <div className="dl-x-head">
-              <b>{def.name}</b>
-              <span className={"dl-x-badge" + (def.onCard ? " mine" : "")}>{def.onCard ? x.onCard : x.company}</span>
-            </div>
+          const mine = byKey[def.key];
+          return <li key={def.key} className={"is-" + (mine?.status || "missing")}>
+            <div className="dl-x-head"><b>{def.name}</b></div>
             <p className="dl-x-values">
-              {mine && <span>{x.yourValue}: <b dir="ltr">{mine.value}</b></span>}
+              <span>{x.yourValue}: <b dir="ltr">{mine?.value ?? "—"}</b></span>
               {def.target && <span>{x.target}: <b dir="ltr">{def.target}</b></span>}
             </p>
             <p>{def.text}</p>
