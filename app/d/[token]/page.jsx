@@ -88,7 +88,7 @@ export default async function DriverLinkPage({ params, searchParams }) {
     : t.summaryLost(summary.score, summary.losses.reduce((sum, m) => sum + m.lost, 0), summary.losses.length, summary.losses.slice(0, 2).map((m) => `${name(m.key)} (-${m.lost})`).join(", "));
 
   return <Shell t={t} lang={lang} here={here}>
-    <SeenBeacon token={token} />
+    <SeenBeacon token={token} view={showTrend ? "trend" : showExplained ? "explained" : showEscalations ? "ce" : "week"} />
     <header className="dl-head">
       <span className="dl-kicker">{company || t.yourTeam}{driver.site ? " · " + driver.site : ""}</span>
       <h1>{driver.name}</h1>

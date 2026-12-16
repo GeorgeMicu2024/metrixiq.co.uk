@@ -48,6 +48,7 @@ function ModuleLoading() { return <div className="panel" role="status" style={{ 
 
 const CdfView = dynamic(() => import("./customer-feedback/CdfView"), { loading: ModuleLoading });
 const DriverFeedbackView = dynamic(() => import("./feedback/DriverFeedbackView"), { loading: ModuleLoading });
+const DriverLinkCenter = dynamic(() => import("./feedback/DriverLinkCenter"), { loading: ModuleLoading });
 const DriverDirectoryView = dynamic(() => import("./drivers/DriverDirectoryView"), { loading: ModuleLoading });
 const DriverMasterView = dynamic(() => import("./drivers/DriverMasterView"), { loading: ModuleLoading });
 const IadcView = dynamic(() => import("./operations/IadcView"), { loading: ModuleLoading });
@@ -808,6 +809,7 @@ export default function DashboardClient() {
     case "driver-master": view = <DriverMasterView organizationId={workspace?.organization?.id} sites={sites} legacyDrivers={dbDrivers} canManage={platformAdmin || ["owner","admin","manager"].includes(String(session?.role || "").toLowerCase())} onOpenDriver={openDriver} />; break;
     case "drivers": view = <DriverDirectoryView drivers={drivers} onOpen={openDriver} query="" />; break;
     case "performance": view = <DriverFeedbackView organizationId={workspace?.organization?.id} siteFilter={siteFilter} allowedSites={allowedSiteScope} refreshKey={operationalRefreshKey} />; break;
+    case "driver-links": view = <DriverLinkCenter organizationId={workspace?.organization?.id} siteFilter={siteFilter} allowedSites={allowedSiteScope} refreshKey={operationalRefreshKey} />; break;
     case "iadc": view = <IadcView organizationId={workspace?.organization?.id} onOpenDriver={openDriver} onImport={() => navigate("imports")} onImported={imported} siteFilter={siteFilter} metric="iadc" initialComplianceTab="iadc" refreshKey={operationalRefreshKey} />; break;
     case "dcr-yesterday": view = siteFilter !== "all" ? <Dls4PodYesterday organizationId={workspace?.organization?.id} site={siteFilter} metric="dcr" /> : <div className="panel">Select a site to view DCR Yesterday.</div>; break;
     case "dls4-pod-yesterday": view = siteFilter !== "all" ? <Dls4PodYesterday organizationId={workspace?.organization?.id} site={siteFilter} /> : <div className="panel">Select a site to view POD Yesterday.</div>; break;

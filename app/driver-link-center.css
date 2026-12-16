@@ -1,0 +1,37 @@
+/* Link Center: personal scorecard links per station, and who opened them. */
+.dlc{display:grid;gap:14px;color:#10233e}
+.dlc-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;background:#fff;border:1px solid #e3e9ef;border-radius:16px;padding:16px 18px}
+.dlc-head h1{margin:0;font-size:22px}.dlc-head p{margin:4px 0 0;color:#52657a;font-size:14px}
+.dlc-period{display:grid;gap:4px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#52657a}
+.dlc-period select{min-width:200px;padding:9px 10px;border-radius:10px;border:1px solid #cfd9e3;font-size:14px;font-weight:600;color:#10233e;background:#fff}
+.dlc-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.dlc-tiles div{background:#fff;border:1px solid #e3e9ef;border-radius:14px;padding:12px 14px;display:grid;gap:2px;border-top:4px solid #cfd9e3}
+.dlc-tiles small{font-size:12px;font-weight:700;color:#52657a;text-transform:uppercase;letter-spacing:.04em}
+.dlc-tiles b{font-size:28px;line-height:1.1}.dlc-tiles span{font-size:12px;color:#52657a}
+.dlc-tiles .is-opened{border-top-color:#0b6aa8}.dlc-tiles .is-read{border-top-color:#0f7a4f}.dlc-tiles .is-unopened{border-top-color:#d97706}
+.dlc-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.dlc-actions small{color:#52657a}
+.dlc-notice,.dlc-error{margin:0;padding:10px 12px;border-radius:10px;font-size:14px}.dlc-notice{background:#e6f4ec;color:#0f5c3b}.dlc-error{background:#fbe3e0;color:#8f1d14}
+.dlc-filters{display:flex;flex-wrap:wrap;gap:8px}
+.dlc-filters button{border:1px solid #cfd9e3;background:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;color:#10233e;cursor:pointer}
+.dlc-filters button b{margin-left:4px;color:#52657a}.dlc-filters button[aria-pressed="true"]{background:#10233e;color:#fff;border-color:#10233e}.dlc-filters button[aria-pressed="true"] b{color:#cfe3f5}
+.dlc-table{background:#fff;border:1px solid #e3e9ef;border-radius:16px;overflow:hidden}
+.dlc-row{display:grid;grid-template-columns:44px minmax(150px,1.4fr) 80px minmax(150px,1.1fr) minmax(170px,1.2fr) 70px 170px;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid #eef2f6;border-left:4px solid transparent}
+.dlc-row-head{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#52657a;background:#f6f8fa}
+.dlc-row.is-read{border-left-color:#0f7a4f}.dlc-row.is-opened{border-left-color:#0b6aa8}.dlc-row.is-unopened{border-left-color:#d97706}.dlc-row.is-none,.dlc-row.is-expired,.dlc-row.is-other{border-left-color:#cfd9e3}
+.dlc-rank{color:#52657a;font-weight:700}.dlc-name,.dlc-state,.dlc-score{display:grid;gap:2px;min-width:0}
+.dlc-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dlc-name small,.dlc-state small,.dlc-score small{font-size:12px;color:#52657a}
+.dlc-score b{font-size:16px}.dlc-score.poor b{color:#b42318}.dlc-score.fair b{color:#b45309}.dlc-score.great b{color:#0f7a4f}.dlc-score.fantastic b,.dlc-score.fantastic-plus b{color:#0b6aa8}
+.dlc-pill{justify-self:start;font-style:normal;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;background:#eef2f6;color:#52657a}
+.dlc-pill.is-read{background:#d9f0e4;color:#0f7a4f}.dlc-pill.is-opened{background:#dcebf7;color:#0b6aa8}.dlc-pill.is-unopened{background:#fdefd9;color:#b45309}
+.dlc-views{display:flex;flex-wrap:wrap;gap:4px}.dlc-views i{font-style:normal;font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;background:#f3f6f9;color:#a3b1bf}
+.dlc-views i.is-on{background:#10233e;color:#fff}
+.dlc-time{font-weight:700;font-variant-numeric:tabular-nums}
+.dlc-buttons{display:flex;gap:6px;justify-content:flex-end}.dlc-buttons small{color:#a3b1bf;font-size:12px}
+.dlc-empty{padding:18px;color:#52657a;margin:0}.dlc-foot{font-size:12px;color:#52657a;margin:0}
+@media (max-width:1100px){
+  .dlc-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .dlc-row-head{display:none}
+  .dlc-row{grid-template-columns:34px 1fr auto;grid-template-areas:"rank name score" "state state state" "views views time" "buttons buttons buttons";row-gap:8px}
+  .dlc-rank{grid-area:rank}.dlc-name{grid-area:name}.dlc-score{grid-area:score;text-align:end}.dlc-state{grid-area:state}.dlc-views{grid-area:views}.dlc-time{grid-area:time;text-align:end}.dlc-buttons{grid-area:buttons;justify-content:flex-start}
+}
+@media (max-width:560px){.dlc-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.dlc-period select{min-width:0;width:100%}.dlc-period{width:100%}}
