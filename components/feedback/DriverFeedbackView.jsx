@@ -354,6 +354,7 @@ export default function DriverFeedbackView({
                     organizationId={organizationId}
                     driverId={selectedRow.driver_id}
                     driverName={driverName(selectedRow)}
+                    site={period.site && period.site !== "UNASSIGNED" ? period.site : ""}
                     weekLabel={period.weekLabel + " " + (period.year || "")}
                     onChange={(id, link) => setLinkStatuses((current) => {
                       const next = { ...current };
