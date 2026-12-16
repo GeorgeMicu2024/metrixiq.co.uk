@@ -122,7 +122,9 @@ export default function DriverFeedbackView({
     let alive = true;
     setArchive({ organizationId, rows: null, loading: true, error: "" });
     const timer = window.setTimeout(() => {
-      fetchWeeklyScorecardRows(getSupabaseBrowserClient(), organizationId)
+      // The last 6 weeks are enough for feedback; the whole archive (every
+      // week since the first import) took 10+ seconds to load.
+      fetchWeeklyScorecardRows(getSupabaseBrowserClient(), organizationId, { since: new Date(Date.now() - 42 * 86400000).toISOString().slice(0, 10) })
         .then((result) => {
           if (!alive) return;
           setArchive({

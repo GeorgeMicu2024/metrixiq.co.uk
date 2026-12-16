@@ -4,9 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import Brand from "./Brand";
-import { BillingProView } from "./billing/BillingProView";
-import TeamAccessHub from "./team/TeamAccessHub";
-import { PlatformAdminView } from "./admin/PlatformAdminView";
 import { PlatformRegistrationAlerts } from "./admin/PlatformRegistrationAlerts";
 import { touchPlatformPresence } from "../lib/data/platformMonitor";
 import { perfNow, recordAppTiming, flushAppTimings, clearAppTimings } from "../lib/data/appPerformance";
@@ -36,16 +33,21 @@ import "../app/metrixiq-v3-workspaces.css";
 import NotificationsCenterV2 from "./notifications/NotificationsCenterV2";
 import ManagerChat from "./chat/ManagerChat";
 import ChatHeaderButton from "./chat/ChatHeaderButton";
-import NotificationsPageV2 from "./notifications/NotificationsPageV2";
-import ActionCenterV2 from "./automation/ActionCenterV2";
-import SiteOperationsCenter from "./sites/SiteOperationsCenter";
-import MobileManagerMode from "./mobile/MobileManagerMode";
-import AccountSettingsView from "./account/AccountSettingsView";
 import { fetchOrganizationHierarchy, upsertOrganizationSiteProfile } from "../lib/data/enterpriseV7";
 import { activateWorkspaceMode, createBillingCheckout } from "../lib/data/billing";
 
 function ModuleLoading() { return <div className="panel" role="status" style={{ padding: 24 }}>Loading module…</div>; }
 
+// Loaded only when opened: these pages are large (Site Operations pulls in
+// the Excel library), so they no longer slow down every page of the app.
+const BillingProView = dynamic(() => import("./billing/BillingProView").then((m) => m.BillingProView), { loading: ModuleLoading });
+const TeamAccessHub = dynamic(() => import("./team/TeamAccessHub"), { loading: ModuleLoading });
+const PlatformAdminView = dynamic(() => import("./admin/PlatformAdminView").then((m) => m.PlatformAdminView), { loading: ModuleLoading });
+const NotificationsPageV2 = dynamic(() => import("./notifications/NotificationsPageV2"), { loading: ModuleLoading });
+const ActionCenterV2 = dynamic(() => import("./automation/ActionCenterV2"), { loading: ModuleLoading });
+const SiteOperationsCenter = dynamic(() => import("./sites/SiteOperationsCenter"), { loading: ModuleLoading });
+const MobileManagerMode = dynamic(() => import("./mobile/MobileManagerMode"), { loading: ModuleLoading });
+const AccountSettingsView = dynamic(() => import("./account/AccountSettingsView"), { loading: ModuleLoading });
 const CdfView = dynamic(() => import("./customer-feedback/CdfView"), { loading: ModuleLoading });
 const DriverFeedbackView = dynamic(() => import("./feedback/DriverFeedbackView"), { loading: ModuleLoading });
 const DriverLinkCenter = dynamic(() => import("./feedback/DriverLinkCenter"), { loading: ModuleLoading });
