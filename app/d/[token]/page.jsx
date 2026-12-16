@@ -2,6 +2,7 @@ import "../driver-link.css";
 import { loadDriverLinkPage } from "../../../lib/driverLinks/server";
 import SeenBeacon from "./SeenBeacon";
 import { headers } from "next/headers";
+import { escalationLabels } from "../../../lib/driverLinks/escalations";
 import { METRIC_GUIDE, bandText } from "../../../lib/driverLinks/guide";
 import { LOWER_IS_BETTER, METRIC_TARGETS, linePoints, pathFor, weekNumber, weekRange } from "../../../lib/driverLinks/chart";
 import { DICTIONARIES, LANGUAGES, RTL_LANGUAGES, pickLanguage } from "../../../lib/driverLinks/i18n";
@@ -56,10 +57,11 @@ export default async function DriverLinkPage({ params, searchParams }) {
   const week = typeof query.w === "string" ? query.w.slice(0, 40) : "";
   const showTrend = query.v === "trend";
   const showExplained = query.v === "explained";
+  const showEscalations = query.v === "ce";
   const lang = pickLanguage(typeof query.lang === "string" ? query.lang : "", (await headers()).get("accept-language") || "");
   const t = DICTIONARIES[lang];
   const name = (key) => t.metrics[key]?.[0] || key;
-  const here = { week, view: showTrend ? "trend" : showExplained ? "explained" : "", lang };
+  const here = { week, view: showTrend ? "trend" : showExplained ? "explained" : showEscalations ? "ce" : "", lang };
   const weekTitle = (label) => { const n = weekNumber(label); return n ? t.weekNo(n) : label; };
   const weekFull = (label, start, end) => [weekTitle(label), weekRange(start, end, lang)].filter(Boolean).join(" · ");
   let page = null;
@@ -96,16 +98,17 @@ export default async function DriverLinkPage({ params, searchParams }) {
     {scorecard.weekLabel && (() => {
       const hasTrend = scorecard.trendTable?.weeks?.length > 1;
       const tabs = [
-        ["", t.tabWeek, !showTrend && !showExplained],
+        ["", t.tabWeek, !showTrend && !showExplained && !showEscalations],
         ...(hasTrend ? [["trend", t.tabTrend, showTrend]] : []),
+        ["ce", "CE", showEscalations],
         ["explained", TAB_EXPLAINED[lang] || TAB_EXPLAINED.en, showExplained],
       ];
-      return <nav className="dl-tabs" aria-label={t.tabWeek} style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
+      return <nav className="dl-tabs" aria-label={t.tabWeek} style={{ "--dl-tab-count": tabs.length }}>
         {tabs.map(([view, label, active]) => <a key={view || "week"} href={linkTo({ week, view, lang })} aria-current={active ? "page" : undefined}>{label}</a>)}
       </nav>;
     })()}
 
-    {showExplained && scorecard.weekLabel ? <ExplainedView scorecard={scorecard} t={t} lang={lang} when={weekFull(scorecard.weekLabel, scorecard.periodStart, scorecard.periodEnd)} /> : showTrend && scorecard.trendTable?.weeks?.length > 1 ? <TrendView table={scorecard.trendTable} t={t} name={name} lang={lang} /> : <>
+    {showEscalations && scorecard.weekLabel ? <EscalationsView scorecard={scorecard} t={t} lang={lang} weekFull={weekFull} /> : showExplained && scorecard.weekLabel ? <ExplainedView scorecard={scorecard} t={t} lang={lang} when={weekFull(scorecard.weekLabel, scorecard.periodStart, scorecard.periodEnd)} /> : showTrend && scorecard.trendTable?.weeks?.length > 1 ? <TrendView table={scorecard.trendTable} t={t} name={name} lang={lang} /> : <>
     {scorecard.weekOptions?.length > 1 && <nav className="dl-card dl-weeks" aria-label={t.chooseWeek}>
       <h2>{t.chooseWeek}</h2>
       <div className="dl-week-list">{scorecard.weekOptions.map((option) => <a key={option.key} href={linkTo({ week: option.key, lang })} aria-current={option.key === scorecard.selectedKey ? "page" : undefined} className={"tier-" + (TIER_CLASS[option.tier] || "none")}>
@@ -142,6 +145,44 @@ export default async function DriverLinkPage({ params, searchParams }) {
     </>}
     </>}
   </Shell>;
+}
+
+// A separate, private view of the CE values already imported with the scorecard.
+// Missing values stay missing; in particular, they must never look like zero.
+function EscalationsView({ scorecard, t, lang, weekFull }) {
+  const { selected, history, reportedWeeks, total } = scorecard.escalations;
+  const x = escalationLabels(lang);
+  const format = (value) => value == null ? "—" : new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(value);
+  const tone = (value) => value == null ? "missing" : value > 0 ? "bad" : "good";
+  return <>
+    <section className="dl-card dl-ce">
+      <h2>{t.metrics.ce_dpmo[0]}</h2>
+      <div className="dl-ce-summary">
+        <div className={"dl-ce-stat is-" + tone(selected.value)}>
+          <small>{weekFull(selected.label, selected.periodStart, selected.periodEnd)}</small>
+          <strong dir="ltr">{format(selected.value)}</strong>
+          {selected.value == null && <small>{t.noData}</small>}
+        </div>
+        <div className={"dl-ce-stat is-" + tone(total)}>
+          <small>{x.total}</small>
+          <strong dir="ltr">{format(total)}</strong>
+          <small>{x.reportedWeeks}: <b dir="ltr">{reportedWeeks}/{history.length}</b></small>
+        </div>
+      </div>
+      <p className="dl-trend-note">{x.note}</p>
+    </section>
+    <section className="dl-card">
+      <h2>{t.metricByWeek}</h2>
+      <ul className="dl-ce-history">
+        {history.map((entry) => <li key={entry.key}>
+          <a href={linkTo({ week: entry.key, view: "ce", lang })} aria-current={entry.key === selected.key ? "page" : undefined}>
+            <span>{weekFull(entry.label, entry.periodStart, entry.periodEnd)}</span>
+            <b className={"dl-ce-value is-" + tone(entry.value)} dir={entry.value == null ? undefined : "ltr"}>{entry.value == null ? t.noData : format(entry.value)}</b>
+          </a>
+        </li>)}
+      </ul>
+    </section>
+  </>;
 }
 
 // "Explained" tab: the guide, not the result. How the score and tiers work

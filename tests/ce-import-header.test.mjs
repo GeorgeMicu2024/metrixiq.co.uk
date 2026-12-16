@@ -16,7 +16,7 @@ test("scorecard with concessions but no CE column does not invent CE", () => {
 });
 
 test("explicit CE columns remain supported, including zero", () => {
-  for (const header of ["CE", "CE DPMO", "Customer Escalations", "Customer Escalation DPMO"]) {
+  for (const header of ["CE", "CE DPMO", "Customer Escalations", "Customer Escalation DPMO", "Customer Escalations (CE)", "Customer Escalations DPMO", "CE Count"]) {
     const matrix = [["Transporter ID","Driver Name","Total Score","Concessions",header],[trid,"Test Driver",90,3,0]];
     assert.equal(parseScorecardMatrix(matrix,file,"Scorecard").records[0].metrics.ce_dpmo,0);
     assert.equal(parseGenericMatrix(matrix,"Week49-Scorecard.xlsx","Scorecard").records[0].metrics.ce_dpmo,0);
