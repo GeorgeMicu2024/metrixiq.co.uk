@@ -39,6 +39,30 @@ test("weekly rows skip daily rows and other sites, keep the most complete row pe
   assert.equal(rows[1].dcr, 99.95);
 });
 
+test("driver with no home site gets the station where they delivered most parcels that week", () => {
+  const rows = weeklyRowsForDriver({ id: "d1", site: null }, [
+    week("2026-12-13", { dcr: 97.84, dsc_dpmo: 1299, cdf_dpmo: 9091, cc: 98.1, delivered: 770 }, { site: "DZM1", created_at: "2026-12-08T17:40:50Z" }),
+    week("2026-12-13", { dcr: 100, dsc_dpmo: 0, cdf_dpmo: 24590, cc: 100, delivered: 122 }, { site: "DLS4", created_at: "2026-12-11T12:49:10Z" }),
+  ]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].site, "DZM1");
+  assert.equal(rows[0].dcr, 97.84);
+  const card = buildDriverLinkScorecard({ id: "d1", site: null }, [
+    week("2026-12-13", { mentor_score: null, dcr: 97.84, dsc_dpmo: 1299, pod: 99.8, cc: 98.1, cdf_dpmo: 9091, delivered: 770 }, { site: "DZM1", created_at: "2026-12-08T17:40:50Z" }),
+    week("2026-12-13", { mentor_score: null, dcr: 100, dsc_dpmo: 0, pod: 100, cc: 100, cdf_dpmo: 24590, delivered: 122 }, { site: "DLS4", created_at: "2026-12-11T12:49:10Z" }),
+  ]);
+  assert.equal(card.metrics.find((m) => m.key === "dcr").value, "97.84%");
+  assert.equal(card.metrics.find((m) => m.key === "cdf_dpmo").value, "9091");
+});
+
+test("the driver's own site still wins over a busier station", () => {
+  const rows = weeklyRowsForDriver({ id: "d1", site: "DLS2" }, [
+    week("2026-12-13", { delivered: 900 }, { site: null }),
+    week("2026-12-13", { delivered: 100 }, { site: "DLS2" }),
+  ]);
+  assert.equal(rows[0].site, "DLS2");
+});
+
 test("driver scorecard shows score, metrics, losses and trend", () => {
   const card = buildDriverLinkScorecard(driver, [
     week("2026-11-22"),
