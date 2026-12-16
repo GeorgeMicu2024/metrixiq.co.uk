@@ -92,3 +92,22 @@
 .dl-ladder th{text-align:start;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#52657a;padding:6px 8px;border-bottom:1px solid #e3e9ef}
 .dl-ladder td{padding:6px 8px;border-bottom:1px solid #f0f3f6}.dl-ladder td:last-child,.dl-ladder th:last-child{text-align:end;font-weight:700;width:60px}
 .dl-ladder tr.is-here td{background:#0b1f33;color:#fff}.dl-ladder tr.is-here em{font-style:normal;font-weight:700;color:#ffd166}
+
+/* Driver CE tab: scorecard values, not inferred complaint counts. */
+.dl-tabs{grid-template-columns:repeat(var(--dl-tab-count,2),minmax(0,1fr))}
+.dl-tabs a{display:flex;align-items:center;justify-content:center;min-width:0;overflow-wrap:anywhere;padding:9px 5px}
+@media(max-width:420px){.dl-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dl-ce-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dl-ce-stat{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:14px;border-radius:12px;background:#f3f7fa}
+.dl-ce-stat small{font-size:12px;line-height:1.4;color:#52657a;overflow-wrap:anywhere}
+.dl-ce-stat strong{font-size:36px;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.dl-ce-stat.is-good{background:#edf8f2;color:#0f7a4f}
+.dl-ce-stat.is-bad{background:#fdf0ef;color:#b42318}
+.dl-ce-stat.is-missing{color:#52657a}
+.dl-ce-history{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.dl-ce-history a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-radius:10px;background:#f3f7fa;color:#0b1f33;text-decoration:none;font-size:14px}
+.dl-ce-history a[aria-current=page]{outline:2px solid #0b6aa8;outline-offset:-2px;background:#e8f2fa}
+.dl-ce-value{min-width:40px;text-align:center;border-radius:8px;padding:5px 9px;font-variant-numeric:tabular-nums}
+.dl-ce-value.is-good{color:#0f7a4f;background:#e2f3e9}
+.dl-ce-value.is-bad{color:#b42318;background:#fbe3e0}
+.dl-ce-value.is-missing{color:#52657a;font-weight:500;font-size:12px}
