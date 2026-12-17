@@ -97,7 +97,7 @@
 .mk-network-strip{display:grid!important;align-items:center!important;border-top:1px solid rgba(255,255,255,.06)!important;border-bottom:1px solid rgba(255,255,255,.06)!important;color:#fff!important}
 .mk-network-strip>div:first-child{min-width:205px;display:flex!important;flex-direction:column!important;gap:4px!important}
 .mk-network-strip>div:first-child>span{font-weight:900!important;letter-spacing:.17em!important;color:#95a8b7!important}
-.mk-network-strip>div:first-child>small{color:#637788!important}
+.mk-network-strip>div:first-child>small{color:#8fa1b2!important}
 .mk-network-logos{display:grid!important;overflow:visible!important}
 .carrier-logo{min-width:0!important;display:flex!important;align-items:center!important;justify-content:center!important;color:#fff!important}
 .carrier-amazon>b{font-size:18px!important}
@@ -194,7 +194,7 @@
 .mk-live-brand>span{width:20px;height:20px;display:grid;place-items:center;border:1px solid rgba(75,194,231,.55);border-radius:6px;color:#6dd7dc;font-size:8px}
 .mk-live-nav{display:flex;align-items:center;gap:6px;min-height:22px;padding:0 6px;border-radius:5px;font-size:6.5px}
 .mk-live-nav.on{background:#17446c;color:#fff}
-.mk-live-preview>aside>small{display:block;margin:10px 6px 4px;color:#61778c;font-size:5px;font-weight:900;letter-spacing:.12em}
+.mk-live-preview>aside>small{display:block;margin:10px 6px 4px;color:#8ea3b6;font-size:5px;font-weight:900;letter-spacing:.12em}
 .mk-live-preview>section{min-width:0;background:#f8fafc}
 .mk-live-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border-bottom:1px solid #e7edf2}
 .mk-live-site{display:flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border:1px solid #dbe7ef;border-radius:9px;color:#486174;font-size:7px}
@@ -202,7 +202,7 @@
 .mk-live-top-actions{display:flex;align-items:center;gap:6px;color:#526b80;font-size:6px}
 .mk-live-top-actions>span,.mk-live-top-actions>i,.mk-live-top-actions>b{min-height:25px;display:flex;align-items:center;padding:0 8px;border:1px solid #e0e8ee;border-radius:9px;background:#fff;font-style:normal}
 .mk-live-heading{display:flex;justify-content:space-between;align-items:flex-start;background:linear-gradient(180deg,#0b2138,#0b2138 72%,#f8fafc 72%);color:#fff}
-.mk-live-heading h3{margin:0;letter-spacing:-.03em}
+.mk-live-heading .mk-lh3{margin:0;letter-spacing:-.03em}
 .mk-live-heading p{margin:2px 0 0;color:#c2cfdb;font-size:6.5px}
 .mk-live-heading>span{text-align:right}
 .mk-live-heading>span small{display:block;color:#7992a8;font-size:5px;letter-spacing:.12em}
@@ -222,10 +222,10 @@
 .mk-live-kpis .red em{color:#ff8e91}
 .mk-live-grid{display:grid;grid-template-columns:.8fr 1.2fr}
 .mk-live-grid>article{border:1px solid #dfe7ed;border-radius:9px;background:#fff;overflow:hidden}
-.mk-live-grid h4{margin:0;font-size:8px;color:#1a3246}
+.mk-live-grid .mk-lh4{margin:0;font-size:8px;color:#1a3246}
 .mk-live-priorities{padding:9px}
-.mk-live-priorities>h4{padding-bottom:7px;border-bottom:1px solid #edf1f4}
-.mk-live-priorities>h4 b{display:inline-grid;place-items:center;width:14px;height:14px;margin-left:4px;border-radius:4px;background:#eb5960;color:#fff;font-size:6px}
+.mk-live-priorities>.mk-lh4{padding-bottom:7px;border-bottom:1px solid #edf1f4}
+.mk-live-priorities>.mk-lh4 b{display:inline-grid;place-items:center;width:14px;height:14px;margin-left:4px;border-radius:4px;background:#eb5960;color:#fff;font-size:6px}
 .mk-live-priorities>div{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:6px;border-bottom:1px solid #edf1f4}
 .mk-live-priorities>div:last-child{border-bottom:0}
 .mk-live-priorities>div>i{width:20px;height:20px;display:grid;place-items:center;border-radius:5px;color:#fff;font-style:normal;font-size:8px}
@@ -234,7 +234,7 @@
 .mk-live-priorities i.blue{background:#4d7ef5}
 .mk-live-priorities span{display:flex;flex-direction:column}
 .mk-live-priorities span b{font-size:6px;color:#21394d}
-.mk-live-priorities span small{font-size:5px;color:#8996a1}
+.mk-live-priorities span small{font-size:5px;color:#6a7682}
 .mk-live-priorities>div>em{font-style:normal;color:#7a93a9}
 .mk-live-sites{padding:9px}
 .mk-live-sites-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:7px}
@@ -247,7 +247,7 @@
 .mk-live-table-row>b{padding:4px 6px;border:1px solid #b8d9f4;border-radius:6px;color:#244e6c;font-size:6px;background:#f2f9ff}
 .mk-live-table-row>span{padding:5px 3px;text-align:center;border-radius:5px;background:#e6f5e9;color:#2f7040;font-size:6px;font-weight:850}
 .mk-live-table-row span.bad{background:#f9e4e3;color:#ad4441}
-.mk-live-table-row>span i{margin-left:3px;padding:2px 4px;border-radius:999px;background:#54a45c;color:#fff;font-size:4px;font-style:normal}
+.mk-live-table-row>span i{margin-left:3px;padding:2px 4px;border-radius:999px;background:#3d7f44;color:#fff;font-size:4px;font-style:normal}
 .mk-network-strip{background:#07182a!important}
 .mk-network-logos{gap:0!important}
 .carrier-logo{border:0!important;border-right:1px solid rgba(132,169,202,.24)!important;border-radius:0!important;background:transparent!important}
@@ -395,7 +395,7 @@
 .mk-hero-product-preview .mk-live-preview{min-height:348px!important;height:348px!important;grid-template-columns:108px 1fr!important;border-radius:14px!important;transform:none!important}
 .mk-live-topbar{min-height:37px!important;padding:5px 9px!important}
 .mk-live-heading{padding:8px 10px 5px!important}
-.mk-live-heading h3{font-size:15px!important}
+.mk-live-heading .mk-lh3{font-size:15px!important}
 .mk-live-kpis{gap:5px!important;padding:0 8px 6px!important}
 .mk-live-kpis article{min-height:49px!important;padding:6px!important}
 .mk-live-grid{gap:6px!important;padding:6px 8px 8px!important}
@@ -452,3 +452,7 @@
 .mk-actions .mk-how-link{flex-basis:100%;padding:4px 0}
 }
 .mk-qa-resources{flex-wrap:wrap}.mk-guide-links{flex-basis:100%;list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 18px}.mk-guide-links a{font-size:14px;font-weight:650;text-decoration:underline;text-underline-offset:3px}@media(max-width:760px){.mk-guide-links{grid-template-columns:1fr}}
+
+/* Preview headings are styled text, not page headings (accessibility tree). */
+.mk-lh3,.mk-lh4{display:block;font-weight:700}.mk-lh3{font-size:1.17em;color:inherit}
+.mk-network-strip>div:first-child>small{color:#9fb0c0!important}

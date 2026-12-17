@@ -1,4 +1,4 @@
-.mx-offers{--o-ink:#0f2433;--o-head:#0f2433;--o-acc:#21806d;--o-card:#fff;--o-line:#dfe8ee;--o-mut:#51697a;--o-soft:#f4f8fa;--o-row:#f7f9fb;--o-btn:#eef3f6;--o-ours:#e7f5ef;--o-save:#1d7a5f;--o-note:#7b8f9c;margin:40px auto;max-width:1120px;padding:28px;color:var(--o-ink);background:#fff;border-radius:22px;box-sizing:border-box}
+.mx-offers{--o-ink:#0f2433;--o-head:#0f2433;--o-acc:#1b7362;--o-card:#fff;--o-line:#dfe8ee;--o-mut:#51697a;--o-soft:#f4f8fa;--o-row:#f7f9fb;--o-btn:#eef3f6;--o-ours:#e7f5ef;--o-save:#1d7a5f;--o-note:#5f707c;margin:40px auto;max-width:1120px;padding:28px;color:var(--o-ink);background:#fff;border-radius:22px;box-sizing:border-box}
 .mx-offers *{box-sizing:border-box}
 .mx-offers-head{text-align:center;margin-bottom:18px}
 .mx-offers-head span{font-size:12px;letter-spacing:.08em;font-weight:800;color:var(--o-acc)}

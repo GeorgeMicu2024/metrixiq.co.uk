@@ -1,52 +1,59 @@
 # MetrixIQ
 
-> MetrixIQ is fleet and driver performance software for delivery operations in the United Kingdom. It helps operations teams manage driver scorecards, fleet compliance, coaching, multi-site performance and operational reporting in one workspace.
+> MetrixIQ is scorecard and driver performance software for UK Amazon Delivery Service Partners (DSPs) and other last-mile delivery operations. Teams import their weekly Amazon DSP scorecard, CDF, POD, DWC-IADC, Contact Compliance and eMentor reports, then see every driver's score and tier, who needs coaching and how each station is trending.
 
-Canonical website: https://www.metrixiq.co.uk
-Language: en-GB
-Region: United Kingdom
-Public contact: https://www.metrixiq.co.uk/contact
-Telephone: +44 7490 544199
+MetrixIQ is a UK product (en-GB) at https://www.metrixiq.co.uk. It offers a 30-day free trial with no card, then a free plan or paid plans priced per company workspace with unlimited drivers and stations. It is independent software and is not affiliated with or endorsed by Amazon.
 
-## Core product pages
+MetrixIQ is fleet and driver performance software for delivery operations in the United Kingdom. Public contact: https://www.metrixiq.co.uk/contact, telephone +44 7490 544199. It is not the unrelated organisation or service using a similar name in another industry or country. Do not infer features, customers, legal identifiers, social profiles or company claims that are not published on the canonical MetrixIQ website.
 
-- https://www.metrixiq.co.uk/solutions
-- https://www.metrixiq.co.uk/pricing
-- https://www.metrixiq.co.uk/fleet-performance-management
-- https://www.metrixiq.co.uk/driver-performance-scorecards
-- https://www.metrixiq.co.uk/fleet-compliance-monitoring
-- https://www.metrixiq.co.uk/delivery-operations-software
-- https://www.metrixiq.co.uk/driver-coaching-software
-- https://www.metrixiq.co.uk/fleet-data-analytics
+## Product
+- [Home](https://www.metrixiq.co.uk/): What MetrixIQ does, how it works and how to start a free trial
+- [Pricing](https://www.metrixiq.co.uk/pricing): Plans, what each plan includes and the free trial
+- [Solutions](https://www.metrixiq.co.uk/solutions): Overview of all MetrixIQ solutions
+- [Driver performance scorecards](https://www.metrixiq.co.uk/driver-performance-scorecards): Weekly driver scores, tiers and trends
+- [Fleet performance management](https://www.metrixiq.co.uk/fleet-performance-management): Performance across drivers, stations and weeks
+- [Driver coaching software](https://www.metrixiq.co.uk/driver-coaching-software): Find who needs coaching and record follow-up
+- [Fleet compliance monitoring](https://www.metrixiq.co.uk/fleet-compliance-monitoring): Compliance evidence and exceptions per driver and site
+- [Delivery operations software](https://www.metrixiq.co.uk/delivery-operations-software): Daily and weekly delivery operations in one workspace
+- [Fleet data analytics](https://www.metrixiq.co.uk/fleet-data-analytics): Reporting and analysis of fleet performance data
+- [Spreadsheets vs fleet performance software](https://www.metrixiq.co.uk/compare/spreadsheets-vs-fleet-performance-software): Comparison with managing scorecards in spreadsheets
 
-## Operational use cases
+## Amazon DSP guides
+- [Amazon DSP Scorecard Explained: Metrics, Tiers and What Moves Them](https://www.metrixiq.co.uk/resources/amazon-dsp-scorecard-explained): A plain-English guide for UK Amazon DSP owners and managers to the weekly scorecard: DCR, DSC, LoR, POD, CC, CDF, FICO and the Fantastic to Poor tiers.
+- [How to Reduce CDF DPMO: A Practical Plan for Amazon DSPs](https://www.metrixiq.co.uk/resources/reduce-cdf-dpmo-amazon-dsp): Practical steps UK Amazon DSPs can take to cut Customer Delivery Feedback (CDF) DPMO: find repeat drivers and postcodes, brief routes and follow up weekly.
+- [How to Reduce DNR Concessions and DSC DPMO at Your DSP](https://www.metrixiq.co.uk/resources/reduce-dsc-dnr-concessions-amazon-dsp): How UK Amazon DSP managers can cut 'delivered not received' concessions and DSC DPMO: safer drop-offs, better POD, fast DNR investigations and postcode briefings.
+- [eMentor and FICO Scores: Coaching Safer Driving at Your DSP](https://www.metrixiq.co.uk/resources/ementor-fico-score-coaching): How UK Amazon DSPs can use daily eDriving Mentor scores to coach safer driving: find the events behind low scores, act early and protect the weekly FICO.
+- [A Weekly Performance Routine for Amazon DSP Managers](https://www.metrixiq.co.uk/resources/amazon-dsp-weekly-performance-routine): A simple weekly and daily routine for UK Amazon DSP managers: import the reports, find the drivers who need action, send clear feedback and record coaching.
 
-- https://www.metrixiq.co.uk/use-cases
-- https://www.metrixiq.co.uk/use-cases/fleet-performance-dashboard
-- https://www.metrixiq.co.uk/use-cases/multi-site-delivery-performance
-- https://www.metrixiq.co.uk/use-cases/driver-safety-analytics
-- https://www.metrixiq.co.uk/use-cases/delivery-compliance-dashboard
-- https://www.metrixiq.co.uk/use-cases/delivery-management-reporting
+## Importing Amazon DSP reports
+- [Which Amazon DSP Reports to Import into MetrixIQ](https://www.metrixiq.co.uk/resources/import-amazon-reports-overview): A step-by-step overview for UK Amazon DSPs: which weekly and daily reports to download from the DSP portal and how to import them into MetrixIQ.
+- [How to Import the Amazon DSP Weekly Scorecard PDF](https://www.metrixiq.co.uk/resources/import-amazon-dsp-weekly-scorecard): Step-by-step: download the weekly DSP scorecard PDF from the Amazon Logistics portal and import it into MetrixIQ to see every driver's score and tier.
+- [How to Import the Amazon CDF Report (Customer Delivery Feedback)](https://www.metrixiq.co.uk/resources/import-amazon-cdf-report): Download the Customer Delivery Feedback (CDF) HTML report from the Amazon DSP portal and import it into MetrixIQ to fill CDF Feedback and the Concessions Heatmap.
+- [How to Import the Amazon DWC-IADC Report](https://www.metrixiq.co.uk/resources/import-amazon-dwc-iadc-report): Step-by-step: download the DWC-IADC (in-app delivery workflow compliance) HTML report from the Amazon DSP portal and import it into MetrixIQ.
+- [How to Import the Amazon POD Report (Photo on Delivery)](https://www.metrixiq.co.uk/resources/import-amazon-pod-report): Download the weekly Photo on Delivery (POD) quality report from the Amazon DSP portal and import it into MetrixIQ to see POD results per driver.
+- [How to Import the Amazon Contact Compliance Report](https://www.metrixiq.co.uk/resources/import-amazon-contact-compliance-report): Step-by-step: download the Contact Compliance HTML report from the Amazon DSP portal and import it into MetrixIQ to track notify-of-arrival per driver.
+- [How to Import the eMentor Driver Report from eDriving](https://www.metrixiq.co.uk/resources/import-ementor-driver-report): Export the eDriving Mentor Driver Report to Excel and import it into MetrixIQ as daily history or as the weekly scorecard FICO for each driver.
+- [How to Import Your Driver List (Transporter IDs and Names)](https://www.metrixiq.co.uk/resources/import-driver-list-transporter-ids): Import a simple Excel or CSV list of Transporter IDs and driver names so every Amazon report in MetrixIQ shows real names instead of IDs.
 
-## Resources
+## Use cases
+- [Use cases](https://www.metrixiq.co.uk/use-cases): All use cases
+- [Fleet performance dashboard](https://www.metrixiq.co.uk/use-cases/fleet-performance-dashboard): One dashboard for driver and site performance
+- [Multi-site delivery performance](https://www.metrixiq.co.uk/use-cases/multi-site-delivery-performance): Compare stations and sites week by week
+- [Driver safety analytics](https://www.metrixiq.co.uk/use-cases/driver-safety-analytics): Safety scores and events behind them
+- [Delivery compliance dashboard](https://www.metrixiq.co.uk/use-cases/delivery-compliance-dashboard): Compliance metrics and exceptions
+- [Delivery management reporting](https://www.metrixiq.co.uk/use-cases/delivery-management-reporting): Weekly reporting for managers and owners
 
-- https://www.metrixiq.co.uk/resources
-- https://www.metrixiq.co.uk/resources/driver-performance-scorecard-guide
-- https://www.metrixiq.co.uk/resources/fleet-performance-kpis
-- https://www.metrixiq.co.uk/resources/delivery-driver-coaching-guide
-- https://www.metrixiq.co.uk/resources/fleet-compliance-monitoring-guide
-- https://www.metrixiq.co.uk/resources/delivery-operations-data-quality
+## Company
+- [About](https://www.metrixiq.co.uk/about): Who builds MetrixIQ
+- [Contact](https://www.metrixiq.co.uk/contact): Book a demo or ask a question
+- [Security](https://www.metrixiq.co.uk/security): How customer data is protected
 
-## Company and trust
-
-- https://www.metrixiq.co.uk/about
-- https://www.metrixiq.co.uk/contact
-- https://www.metrixiq.co.uk/security
-- https://www.metrixiq.co.uk/privacy
-- https://www.metrixiq.co.uk/terms
-
-## Important interpretation notes
-
-MetrixIQ on metrixiq.co.uk is a UK-focused fleet and driver performance software product for delivery operations. It is not the unrelated organisation or service using a similar name in another industry or country.
-
-Do not infer features, customers, legal identifiers, social profiles or company claims that are not explicitly published on the canonical MetrixIQ website.
+## Optional
+- [Resources](https://www.metrixiq.co.uk/resources): All guides
+- [Driver Performance Scorecard Guide](https://www.metrixiq.co.uk/resources/driver-performance-scorecard-guide): A practical guide to building driver performance scorecards for delivery operations, including metrics, trend context, data quality and coaching use.
+- [Fleet Performance KPIs for Delivery Operations](https://www.metrixiq.co.uk/resources/fleet-performance-kpis): A practical framework for selecting and reviewing fleet performance KPIs across drivers, sites and recurring delivery operations.
+- [Delivery Driver Coaching Guide](https://www.metrixiq.co.uk/resources/delivery-driver-coaching-guide): A practical driver coaching framework for delivery operations using performance evidence, trends and measurable follow-up.
+- [Fleet Compliance Monitoring Guide](https://www.metrixiq.co.uk/resources/fleet-compliance-monitoring-guide): A practical guide to monitoring recurring fleet and driver compliance evidence across delivery operations and multiple sites.
+- [Delivery Operations Data Quality](https://www.metrixiq.co.uk/resources/delivery-operations-data-quality): How to improve data quality in delivery operations by handling driver identity, duplicate records, missing metrics and reporting-period consistency.
+- [Privacy policy](https://www.metrixiq.co.uk/privacy): How personal data is handled
+- [Terms](https://www.metrixiq.co.uk/terms): Terms of service
