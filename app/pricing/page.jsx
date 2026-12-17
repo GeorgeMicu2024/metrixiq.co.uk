@@ -122,7 +122,7 @@ export default function PricingPage() {
         <section className="pricing-notes" id="whats-included">
           <h2>What each plan includes</h2>
           <p>Every plan has unlimited drivers and stations. The price is per company workspace, not per driver.</p>
-          <div className="comparison-table-wrap">
+          <div className="comparison-table-wrap" role="region" aria-label="What each plan includes" tabIndex={0}>
             <table className="comparison-table plan-includes-table">
               <thead>
                 <tr>
@@ -148,7 +148,7 @@ export default function PricingPage() {
 
         <section className="pricing-notes">
           <h2>Plan comparison</h2>
-          <div className="comparison-table-wrap">
+          <div className="comparison-table-wrap" role="region" aria-label="Plan comparison" tabIndex={0}>
             <table className="comparison-table">
               <thead>
                 <tr>

@@ -27,7 +27,7 @@ export default function ComparisonPage() {
       >
         <section>
           <h2>Workflow comparison</h2>
-          <div className="comparison-table-wrap">
+          <div className="comparison-table-wrap" role="region" aria-label="Comparison table" tabIndex={0}>
             <table className="comparison-table">
               <thead>
                 <tr>

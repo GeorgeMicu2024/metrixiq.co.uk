@@ -72,7 +72,7 @@ function HeroDashboardPreview(){
     ["DDN1","83.38","Great","99.06%","867","39"],
     ["DEH1","71.90","Great","97.47%","261","0"],
   ];
-  return <div className="mk-live-preview">
+  return <div className="mk-live-preview" role="img" aria-label="Preview of the MetrixIQ dashboard: weekly driver scores, coaching priorities and site performance">
     <aside>
       <div className="mk-live-brand"><span>W</span><b>MetrixIQ</b></div>
       <div className="mk-live-nav on">⌂ <span>Home</span></div>
@@ -86,17 +86,17 @@ function HeroDashboardPreview(){
         <div className="mk-live-top-actions"><span>▣ Week 42</span><i>✉</i><i>♧</i><b>Workspace Admin⌄</b></div>
       </header>
       <div className="mk-live-heading">
-        <div><h3>Good morning, Team</h3><p>Here’s today’s overview for all sites</p></div>
+        <div><b className="mk-lh3">Good morning, Team</b><p>Here’s today’s overview for all sites</p></div>
         <span><small>LIVE DASHBOARD</small><b>All Sites</b></span>
       </div>
       <div className="mk-live-kpis">{metrics.map(([icon,label,value,detail,tone])=><article className={tone} key={label}><i>{icon}</i><div><small>{label}</small><strong>{value}</strong><em>{detail}</em></div></article>)}</div>
       <div className="mk-live-grid">
         <article className="mk-live-priorities">
-          <h4>Today’s Priorities <b>4</b></h4>
+          <b className="mk-lh4">Today’s Priorities <b>4</b></b>
           {priorities.map(([icon,title,detail,tone])=><div key={title}><i className={tone}>{icon}</i><span><b>{title}</b><small>{detail}</small></span><em>›</em></div>)}
         </article>
         <article className="mk-live-sites">
-          <div className="mk-live-sites-head"><h4>Site Performance</h4><span>View Details</span></div>
+          <div className="mk-live-sites-head"><b className="mk-lh4">Site Performance</b><span>View Details</span></div>
           <div className="mk-live-table-head"><b>Site</b><b>Overall Score</b><b>DCR</b><b>DSC DPMO</b><b>LoR</b></div>
           {sites.map((row)=><div className="mk-live-table-row" key={row[0]}><b>{row[0]}</b><span>{row[1]} <i>{row[2]}</i></span><span className={row[3].startsWith("97")?"bad":""}>{row[3]}</span><span>{row[4]}</span><span>{row[5]}</span></div>)}
         </article>
@@ -160,7 +160,7 @@ export default function Landing(){
  const videoUrl=videoEmbedUrl();
  const videoFile=videoFileUrl();
  return <main className="marketing mk-home">
-  <header className="mk-header"><Link prefetch={false} href="/"><Brand inverse/></Link><nav><a href="#features">Features</a><Link prefetch={false} href="/solutions">Solutions</Link><Link prefetch={false} href="/pricing">Pricing</Link><Link prefetch={false} href="/resources">Resources</Link><Link prefetch={false} href="/about">About</Link><TrackedLink href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_header" }}>Book a demo</TrackedLink></nav><div><LandingAuthTrigger mode="signin" fallbackHref="/login" ctaLocation="homepage_header">Sign in</LandingAuthTrigger><LandingAuthTrigger className="mk-get" mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_header">Start 30-Day Free Trial <b>→</b></LandingAuthTrigger></div></header>
+  <header className="mk-header"><Link prefetch={false} href="/"><Brand inverse/></Link><nav aria-label="Main"><a href="#features">Features</a><Link prefetch={false} href="/solutions">Solutions</Link><Link prefetch={false} href="/pricing">Pricing</Link><Link prefetch={false} href="/resources">Resources</Link><Link prefetch={false} href="/about">About</Link><TrackedLink href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_header" }}>Book a demo</TrackedLink></nav><div><LandingAuthTrigger mode="signin" fallbackHref="/login" ctaLocation="homepage_header">Sign in</LandingAuthTrigger><LandingAuthTrigger className="mk-get" mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_header">Start 30-Day Free Trial <b>→</b></LandingAuthTrigger></div></header>
 
   <section className="mk-hero">
     <Image
@@ -186,12 +186,12 @@ export default function Landing(){
         <span><i>✓</i><b>Then stay on Free or pick a plan</b></span>
       </div>
     </div>
-    <div className="mk-hero-product-preview" aria-label="MetrixIQ product preview"><HeroDashboardPreview/></div>
+    <div className="mk-hero-product-preview"><HeroDashboardPreview/></div>
   </section>
 
   <section className="mk-network-strip" aria-label="Delivery network examples">
     <div><span>DELIVERY NETWORK WORKFLOWS</span><small>Examples only — no affiliation implied.</small></div>
-    <div className="mk-network-logos">{carriers.map(([key,name])=><CarrierLogo kind={key} name={name} key={key}/>)}</div>
+    <div className="mk-network-logos" role="region" aria-label="Delivery network logos" tabIndex={0}>{carriers.map(([key,name])=><CarrierLogo kind={key} name={name} key={key}/>)}</div>
     <div className="mk-network-callout"><span>Works across<br/>all your delivery partners</span><i>▱▱</i></div>
   </section>
 
@@ -254,7 +254,7 @@ export default function Landing(){
     <Link prefetch={false} href="/"><Brand inverse/></Link>
     <p>Fleet and driver performance intelligence for modern delivery operations.</p>
     <small className="mk-legal-line">{companyLegalLine()}</small>
-    <nav><Link prefetch={false} href="/use-cases">Use cases</Link><Link prefetch={false} href="/resources">Resources</Link><Link prefetch={false} href="/about">About</Link><Link prefetch={false} href="/contact">Contact</Link>{PUBLIC_CONTACT_EMAIL ? <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`}>Email</a> : null}{PUBLIC_LINKEDIN_URL ? <a href={PUBLIC_LINKEDIN_URL} rel="me noopener noreferrer" target="_blank">LinkedIn</a> : null}<Link prefetch={false} href="/security">Security</Link><Link prefetch={false} href="/privacy">Privacy</Link><Link prefetch={false} href="/terms">Terms</Link><CookieSettingsButton /></nav>
+    <nav aria-label="Footer"><Link prefetch={false} href="/use-cases">Use cases</Link><Link prefetch={false} href="/resources">Resources</Link><Link prefetch={false} href="/about">About</Link><Link prefetch={false} href="/contact">Contact</Link>{PUBLIC_CONTACT_EMAIL ? <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`}>Email</a> : null}{PUBLIC_LINKEDIN_URL ? <a href={PUBLIC_LINKEDIN_URL} rel="me noopener noreferrer" target="_blank">LinkedIn</a> : null}<Link prefetch={false} href="/security">Security</Link><Link prefetch={false} href="/privacy">Privacy</Link><Link prefetch={false} href="/terms">Terms</Link><CookieSettingsButton /></nav>
   </footer>
   <LandingAuthModal/>
  </main>
