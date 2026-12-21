@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import styles from "./WeeklyCoach.module.css";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import { fetchDriverScorecardStartupData } from "../../lib/data/scorecardData";
@@ -26,6 +26,23 @@ async function callCoach(method, body) {
 
 const FigureWarning = ({ figures }) => figures?.length
   ? <p className={styles.warning}>Check these figures before you use the text: {figures.join(", ")}</p> : null;
+
+// Grows with the text, so a draft is never cut off on a phone.
+function DraftMessage({ value, onChange }) {
+  const field = useRef(null);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = field.current;
+      if (!el) return;
+      el.style.height = "auto";
+      el.style.height = el.scrollHeight + el.offsetHeight - el.clientHeight + "px";
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [value]);
+  return <label>Draft message<textarea ref={field} rows={4} value={value} onChange={(event) => onChange(event.target.value)} /></label>;
+}
 
 export default function WeeklyCoach({ organizationId, siteFilter = "all" }) {
   const [configured, setConfigured] = useState(null);
@@ -63,7 +80,7 @@ export default function WeeklyCoach({ organizationId, siteFilter = "all" }) {
 
   const periods = useMemo(() => collectFeedbackPeriods(rows || [], siteFilter), [rows, siteFilter]);
   const period = periods.find((item) => item.key === periodKey) || periods[0] || null;
-  const input = useMemo(() => period ? buildWeeklyCoachInput(period, previousWeekPeriod(periods, period)) : null, [period, periods]);
+  const input = useMemo(() => period ? buildWeeklyCoachInput(period, previousWeekPeriod(periods, period), rows || []) : null, [period, periods, rows]);
 
   // Results belong to one station and week; never show them under another.
   useEffect(() => { run.current += 1; setResult(null); setBusy(false); setCopied(""); }, [period?.key]);
@@ -112,13 +129,16 @@ export default function WeeklyCoach({ organizationId, siteFilter = "all" }) {
     {error && <p className={styles.error} role="alert">{error}</p>}
 
     {result && <div className={styles.result} role="region" aria-label="Weekly coaching drafts">
-      <div className={styles.summary}><h3>Your team this week</h3><p>{result.summary}</p><FigureWarning figures={result.checkFigures} /></div>
+      <div className={styles.summary}><h3>Your team in {period.weekLabel}</h3><p>{result.summary}</p><FigureWarning figures={result.checkFigures} /></div>
       {result.drivers.map((item) => <article key={item.ref} className={styles.driver}>
         <h3>{item.name} <span>{item.score} · {item.tier}</span></h3>
         <p>{item.reason}</p>
-        <label>Draft message
-          <textarea rows={6} value={item.message} onChange={(event) => edit(item.ref, event.target.value)} />
-        </label>
+        {(item.parcels || item.otherStations.length > 0) && <p className={styles.context}>
+          {item.parcels ? item.parcels.toLocaleString("en-GB") + " parcels at " + period.site : ""}
+          {item.parcels && item.otherStations.length ? " · " : ""}
+          {item.otherStations.length ? "Also has " + period.weekLabel + " data at " + item.otherStations.join(", ") : ""}
+        </p>}
+        <DraftMessage value={item.message} onChange={(message) => edit(item.ref, message)} />
         <FigureWarning figures={item.checkFigures} />
         <div className={styles.buttons}>
           <button type="button" className="btn ghost compact" onClick={() => copy(item)}>{copied === item.ref ? "Copied ✓" : copied === "failed:" + item.ref ? "Select the text to copy" : "Copy"}</button>
