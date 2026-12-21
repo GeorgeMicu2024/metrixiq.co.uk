@@ -61,7 +61,7 @@ async function createMany(request, body) {
   const organizationId = String(body.organization_id || "");
   const ids = [...new Set((body.driver_ids || []).map(String))].filter(isUuid).slice(0, 250);
   if (!ids.length) throw new DriverLinkError("No drivers chosen.", 400);
-  const { user, client, platformAdmin } = await authoriseManager(request, organizationId);
+  const { user, client, platformAdmin } = await authoriseManager(request, organizationId, null, { manage: true });
   const admin = getSupabaseAdmin();
   // Row-level security keeps drivers from sites this member cannot open.
   const { data: drivers, error } = await (platformAdmin ? admin : client).from("drivers")
@@ -91,7 +91,7 @@ export async function POST(request) {
     const body = await request.json().catch(() => ({}));
     if (Array.isArray(body.driver_ids)) return await createMany(request, body);
     const organizationId = String(body.organization_id || "");
-    const { user, driver } = await authoriseManager(request, organizationId, String(body.driver_id || ""));
+    const { user, driver } = await authoriseManager(request, organizationId, String(body.driver_id || ""), { manage: true });
     const admin = getSupabaseAdmin();
     const site = normaliseSite(body.site);
     if (body.renew) await deleteDriverLinks(admin, organizationId, driver.id);
@@ -113,7 +113,7 @@ export async function DELETE(request) {
   try {
     const params = new URL(request.url).searchParams;
     const organizationId = params.get("organization_id") || "";
-    const { driver } = await authoriseManager(request, organizationId, params.get("driver_id") || "");
+    const { driver } = await authoriseManager(request, organizationId, params.get("driver_id") || "", { manage: true });
     await deleteDriverLinks(getSupabaseAdmin(), organizationId, driver.id);
     return json({ link: { active: false } });
   } catch (error) {
