@@ -6,8 +6,8 @@ import { parseMentorMatrix, parseMentorTripMatrix } from "../lib/analyzer/spread
 test("eMentor Shift Report keeps Trip = 0 drivers as No Trip Recorder evidence", () => {
   const matrix = [
     ["First Name","Last Name","Begin Route Time","End Route Time","Total Driver Miles","Trip","Station"],
-    ["Marian","Tancos","6:18 am","","N/A",0,"DLS2"],
-    ["Ionut","Ciuclaru","6:26 am","11:58 am",44.24,1,"DLS2"],
+    ["Sample","Recorder","6:18 am","","N/A",0,"DLS2"],
+    ["Sample","Tripone","6:26 am","11:58 am",44.24,1,"DLS2"],
   ];
 
   const parsed = parseMentorTripMatrix(matrix, "Shift_Report_2026-09-27.xlsx", "Shift Report (VRM)");
@@ -15,7 +15,7 @@ test("eMentor Shift Report keeps Trip = 0 drivers as No Trip Recorder evidence",
   assert.equal(parsed.reportType, "mentor_trip");
   assert.equal(parsed.records.length, 2);
 
-  const noTrip = parsed.records.find((row) => row.name === "Marian Tancos");
+  const noTrip = parsed.records.find((row) => row.name === "Sample Recorder");
   assert.equal(noTrip.details.mentor.totalTrips, 0);
   assert.equal(noTrip.details.mentor.tripStatus, "NO_TRIP_REGISTERED");
   assert.equal(noTrip.details.mentor.tripStatusReason, "Trip started but not ended");
@@ -55,8 +55,8 @@ test("Daily eMentor No Trip Recorder is eMentor-only and never depends on Daily 
 test("eMentor Shift Report real VRM layout cannot be hijacked by later data rows", () => {
   const matrix = [
     ["First Name","Last Name","Vehicle Identifier","Begin Route Time","End Route Time","Total Driver Hours","Total Driver Miles","Trip","Short Trip","Device","Is Supported?"],
-    ["Olisah","Edekobi","VN001","1:40 pm","6:36 pm","N/A","N/A",0,false,"Alps - S24 Ultra - Alps","No"],
-    ["Ionut","Croitoru","VN002","6:25 am","5:10 pm","10:45","148.2",1,false,"Alps - S24 Ultra - Alps","Yes"],
+    ["Sample","Tripless","VN001","1:40 pm","6:36 pm","N/A","N/A",0,false,"Alps - S24 Ultra - Alps","No"],
+    ["Sample","Triptwo","VN002","6:25 am","5:10 pm","10:45","148.2",1,false,"Alps - S24 Ultra - Alps","Yes"],
     // This mirrors the short-name/data pattern that previously fuzzy-matched
     // as a stronger header candidate than the actual first row.
     ["D","S","VF1FL000561150754","10:01 am","9:50 pm","N/A","N/A",0,false,"Alps - S24 Ultra - Alps","No"],
@@ -67,7 +67,7 @@ test("eMentor Shift Report real VRM layout cannot be hijacked by later data rows
   assert.equal(parsed.reportType, "mentor_trip");
   assert.equal(parsed.records.length, 2);
 
-  const noTrip = parsed.records.find((row) => row.name === "Olisah Edekobi");
+  const noTrip = parsed.records.find((row) => row.name === "Sample Tripless");
   assert.equal(noTrip.details.mentor.totalTrips, 0);
   assert.equal(noTrip.details.mentor.beginRouteTime, "1:40 pm");
   assert.equal(noTrip.details.mentor.endRouteTime, "6:36 pm");

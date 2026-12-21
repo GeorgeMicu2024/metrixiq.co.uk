@@ -21,11 +21,11 @@ test("UK daily scheduling handles Greenwich winter and summer daylight changes",
 test("Only bounded reviewed aggregate priorities appear in automated cache", () => {
   const actual = safeDailyPriorities(Array.from({ length: 15 }, (_, i) => ({
     id: `review_${i}`, title: "A".repeat(300), severity: "high", evidence: "B".repeat(500), next: "C".repeat(500),
-    tracking: "UK5043217812", name: "PRIVATE PERSON",
+    tracking: "UK5000000001", name: "PRIVATE PERSON",
   })));
   assert.equal(actual.length, 4);
   assert(actual.every(item => item.title.length <= 130 && item.evidence.length <= 240));
-  assert(!JSON.stringify(actual).includes("UK5043217812"));
+  assert(!JSON.stringify(actual).includes("UK5000000001"));
 });
 
 test("Scheduled endpoint never exposes service operations without CRON_SECRET", async () => {

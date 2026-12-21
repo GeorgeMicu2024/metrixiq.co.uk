@@ -22,8 +22,8 @@ test("AI memory only includes relevant approved notes, never all notes", () => {
 });
 
 test("AI memory omits personal identifiers before semantic retrieval", () => {
-  assert(!retrievalQuery("parcel UK5043217812 and a@b.co.uk").includes("UK5043217812"));
-  assert(!retrievalQuery("parcel UK5043217812 and a@b.co.uk").includes("a@b.co.uk"));
+  assert(!retrievalQuery("parcel UK5000000001 and a@b.co.uk").includes("UK5000000001"));
+  assert(!retrievalQuery("parcel UK5000000001 and a@b.co.uk").includes("a@b.co.uk"));
   const dirty = [{ id: "z", site: null, lesson: "Driver phone +447700900123 needs action" }];
   assert.equal(approvedChatMemory(dirty, "driver phone").matches.length, 0);
 });

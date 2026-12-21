@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { approvedFormatContext, isFormatQuestion } from "../lib/ai-lab/approved-format-context.mjs";
 
 const wave = { id: "1", name: "Private Driver John Smith.xlsx",
-  signature: "route number|driver name|UK5043217812|staging lane|load time",
+  signature: "route number|driver name|UK5000000001|staging lane|load time",
   columns: { route: 0, driver: 1, staging: 3, loading: 4 } };
 const route = { id: "2", name: "Some Other Private File.xlsx",
   signature: "route|transporter id|driver name",
@@ -15,7 +15,7 @@ test("approved Wave Plan context uses only safe header aliases and positions", (
   assert.equal(result.formats[0].fields.staging.columnNumber, 4);
   assert.equal(result.formats[0].fields.loading.header, "load time");
   assert(!result.context.includes("John Smith"));
-  assert(!result.context.includes("UK5043217812"));
+  assert(!result.context.includes("UK5000000001"));
   assert(!result.context.includes("Private Driver"));
   assert.match(result.context, /station.*not recorded/);
 });

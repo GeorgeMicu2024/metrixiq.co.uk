@@ -43,11 +43,11 @@ test("Connected briefing blocks cross-site comparison and never includes raw ide
   assert.throws(() => buildConnectedBriefing({ site: "../DZM1", period: "W44" }));
   assert(!/driverId|transporterId|customerName|trackingNumber/.test(briefing.context));
   const contaminated = { ...current,
-    customerFeedback: { categories: [{ category: "Driver John Smith UK5043217812", records: 10 }] },
-    rawRows: [{ driverName: "John Smith", trackingNumber: "UK5043217812" }] };
+    customerFeedback: { categories: [{ category: "Driver John Smith UK5000000001", records: 10 }] },
+    rawRows: [{ driverName: "John Smith", trackingNumber: "UK5000000001" }] };
   const safe = buildConnectedBriefing(contaminated, previous);
   assert(!safe.context.includes("John Smith"));
-  assert(!safe.context.includes("UK5043217812"));
+  assert(!safe.context.includes("UK5000000001"));
   assert(safe.warnings.some(item => /do not identify a year/.test(item)));
 });
 
