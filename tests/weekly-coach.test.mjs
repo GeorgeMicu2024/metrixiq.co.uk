@@ -65,7 +65,7 @@ test("the server keeps only known numeric fields", () => {
 test("facts show figures the way the scorecard does", () => {
   const issues = readableFacts(input().payload).priorityDrivers.flatMap((d) => d.issues);
   const pod = issues.find((i) => i.metric === "Photo on delivery");
-  assert.equal(pod.thisWeek, "96.00%");
+  assert.equal(pod.value, "96.00%");
   assert.equal(pod.nextTarget, "97.00%");
 });
 
@@ -77,6 +77,42 @@ test("previous score comes from the week before at the same station", () => {
   const { payload } = buildWeeklyCoachInput(period, before);
   assert.ok(payload.priorities[0].previousScore > payload.priorities[0].score);
   assert.equal(payload.priorities[1].previousScore, null);
+});
+
+test("the biggest drop and strengths give the manager something to say", () => {
+  const before = { ...period, weekLabel: "W49", rows: [row(2, { mentor_score: 850, dcr: 98 })] };
+  const { payload } = buildWeeklyCoachInput(period, before);
+  assert.deepEqual(payload.priorities[0].biggestDrop, { metric: "fico", before: 850, now: 770, pointsLost: 17 });
+  assert.equal(payload.priorities[1].biggestDrop, null);
+  assert.ok(payload.priorities.every((d) => d.strengths.length === 2));
+  assert.deepEqual(cleanCoachPayload(payload), payload);
+  const fact = readableFacts(payload).priorityDrivers[0];
+  assert.equal(fact.biggestDrop.weekBefore, "850");
+  for (const change of [(p) => { p.biggestDrop = { metric: "name" }; }, (p) => { p.strengths = [{ metric: "fico", value: "Sam" }]; }, (p) => { delete p.strengths; }]) {
+    const bad = structuredClone(payload); change(bad.priorities[0]);
+    assert.equal(cleanCoachPayload(bad), null);
+  }
+});
+
+test("parcels and other stations are shown to the manager but never sent", () => {
+  const rows = [row(2, { delivered: 122, site: "TST9", period_end: "2026-12-13" }), row(2, { site: "OLD1", period_end: "2025-12-14" }), row(3, { site: "TST8" })];
+  const withParcels = { ...period, rows: [row(2, { mentor_score: 770, delivered: 640 })] };
+  const { payload, drivers } = buildWeeklyCoachInput(withParcels, null, rows);
+  assert.equal(drivers[0].parcels, 640);
+  assert.deepEqual(drivers[0].otherStations, ["TST9"]);
+  assert.doesNotMatch(JSON.stringify(payload), /TST9|640|parcels|otherStations/);
+});
+
+test("a past scorecard is never called this week", () => {
+  const { payload } = input();
+  const reply = goodReply(payload);
+  const body = JSON.parse(reply.content[1].text);
+  body.summary = "This week 7 drivers were scored. This week's focus is clear.";
+  body.drivers[0].message = "Hi {name}, thanks for your work this week.";
+  reply.content[1].text = JSON.stringify(body);
+  const result = readClaudeReply(reply, payload);
+  assert.equal(result.summary, "In week 50, 7 drivers were scored. Week 50's focus is clear.");
+  assert.equal(result.drivers[0].message, "Hi {name}, thanks for your work in week 50.");
 });
 
 test("only complete replies for the right drivers are accepted, and names return in the browser", () => {

@@ -15,7 +15,8 @@
 .summary{background:#f4fbf8}
 .summary h3,.driver h3{margin:0;font-size:16px}
 .summary p,.driver p{margin:0;font-size:15px;line-height:1.5}
+.driver .context{color:#52657a;font-size:13px}
 .driver h3 span{color:#52657a;font-size:14px;font-weight:600}
 .driver label{display:grid;gap:6px;font-size:13px;font-weight:700;color:#52657a}
-.driver textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cfd9e3;border-radius:10px;color:#10233e;background:#fff;font:inherit;font-size:16px;font-weight:400;line-height:1.5;resize:vertical}
+.driver textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cfd9e3;border-radius:10px;color:#10233e;background:#fff;font:inherit;font-size:16px;font-weight:400;line-height:1.5;resize:none;overflow:hidden}
 @media (max-width:560px){.period{width:100%}.period select{width:100%}}
