@@ -151,7 +151,7 @@ for (const [engine,type,width,height] of [["chromium",chromium,390,900],["chromi
     // The synthetic workspace has no DLS2/DLS4/DZM1 station and is not DCSL, so the
     // station-only Daily Dispatch (DCSL wave plan) page is hidden for it.
     // MAIN pages stay visible; everything else is under "More", grouped by topic.
-    const expected=["Home","Driver Scorecards","Driver Feedback","Site Scorecards","CHECK LOR","NDNR","CHECK eMentor","Driver Coaching","Drivers","Import Center"];
+    const expected=["Home","Driver Scorecards","Driver Feedback","Link Center","Site Scorecards","CHECK LOR","NDNR","CHECK eMentor","Driver Coaching","Drivers","Import Center"];
     assert.deepEqual(await labels(),expected);
     assert.equal(await sidebar.getByText("Plans & Billing",{exact:true}).count(),0,"More pages start hidden");
     const more=sidebar.getByRole("button",{name:"Show more pages"});
