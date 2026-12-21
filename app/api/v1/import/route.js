@@ -1,6 +1,6 @@
 import { analyseFiles } from "../../../../lib/analyzer";
 import { persistAnalysisWithClient } from "../../../../lib/persistence";
-import { authenticatePublicApi, apiError, recordApiResult } from "../../../../lib/integrations/serverV9";
+import { authenticatePublicApi, apiError, bestEffortRpc, recordApiResult } from "../../../../lib/integrations/serverV9";
 
 export const runtime = "nodejs";
 
@@ -78,17 +78,17 @@ export async function POST(request) {
       files,
     });
 
-    await admin.rpc("sync_driver_directory", {
+    await bestEffortRpc(admin, "sync_driver_directory", {
       p_organization_id: auth.organization_id,
-    }).catch(() => null);
+    });
 
-    await admin.rpc("run_automation_engine", {
+    await bestEffortRpc(admin, "run_automation_engine", {
       p_organization_id: auth.organization_id,
       p_force: false,
       p_source: "api_import_completed",
-    }).catch(() => null);
+    });
 
-    await admin.rpc("emit_webhook_event", {
+    await bestEffortRpc(admin, "emit_webhook_event", {
       p_organization_id: auth.organization_id,
       p_event_type: "import.completed",
       p_event_key: "api:" + Date.now(),
@@ -100,7 +100,7 @@ export async function POST(request) {
         driver_count: analysis.driverCount,
         saved,
       },
-    }).catch(() => null);
+    });
 
     const body = {
       ok: true,
