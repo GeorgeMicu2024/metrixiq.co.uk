@@ -85,6 +85,7 @@ const RouteProfitability = dynamic(() => import("./finance/RouteProfitability"),
 const EnterpriseSettings = dynamic(() => import("./enterprise/EnterpriseSettings"), { loading: ModuleLoading });
 const IntegrationHub = dynamic(() => import("./platform/IntegrationHub"), { loading: ModuleLoading });
 
+const WeeklyCoach = dynamic(() => import("./ai-coach/WeeklyCoach"), { loading: ModuleLoading });
 const AiLabView = dynamic(() => import("./ai-lab/AiLabView"), { loading: () => <div className="panel" style={{ padding: 24 }}>Opening AI Lab…</div> });
 
 function validSiteCode(value) {
@@ -831,7 +832,7 @@ export default function DashboardClient() {
     case "automation": view = <AutomationCenter organizationId={workspace?.organization?.id} sites={sites} drivers={drivers} canManage={platformAdmin || permissions?.manage_automations} canApprove={platformAdmin || permissions?.approve_workflows} onOpenDriver={openDriver} onNavigate={navigate} />; break;
     case "coaching": view = <CoachingV3 organizationId={workspace?.organization?.id} siteFilter={siteFilter} drivers={drivers} onOpenDriver={openDriver} canManage={platformAdmin || permissions?.manage_coaching} />; break;
     case "notifications": view = <NotificationsPageV2 organizationId={workspace?.organization?.id} siteFilter={siteFilter} canManage={platformAdmin || permissions?.manage_coaching} onOpenDriver={openDriver} onOpenCoaching={() => navigate("coaching")} onOpenImports={() => navigate("imports")} onOpenDataQuality={() => navigate("data-quality")} onNavigate={navigate} />; break;
-    case "ai-lab": view = platformAdmin ? <AiLabView /> : <div className="panel" style={{ padding: 24 }}>AI Lab is restricted to Super Admin.</div>; break;
+    case "ai-lab": view = platformAdmin ? <><WeeklyCoach organizationId={workspace?.organization?.id} siteFilter={siteFilter} /><AiLabView /></> : <div className="panel" style={{ padding: 24 }}>AI Lab is restricted to Super Admin.</div>; break;
     case "intelligence": view = <ExecutiveAnalystV2 key={workspace?.organization?.id||"no-workspace"} organizationId={workspace?.organization?.id} siteFilter={siteFilter} onOpenDriver={openDriver} onNavigate={navigate} allowExternalAi={platformAdmin} />; break;
     case "simulator": view = <WhatIfSimulator organizationId={workspace?.organization?.id} siteFilter={siteFilter} initialDriverId={selectedDriver?.dbId || ""} onOpenDriver={openDriver} />; break;
     case "imports": view = <ImportCenterV2 key={workspace?.organization?.id} canReviewConcessions={Boolean(platformAdmin || permissions?.manage_incidents)} organizationId={workspace?.organization?.id} sites={sites} allowedSiteScope={allowedSiteScope} siteFilter={siteFilter} onImported={imported} analysis={analysis} canManage={platformAdmin || permissions?.manage_imports} initialMentorMode={importIntent?.mentorMode} initialMentorDate={importIntent?.mentorDate} initialMentorWeek={importIntent?.mentorWeek} scorecardOnly={!platformAdmin && String(access?.effective_plan || "free").toLowerCase() === "free"} onUpgrade={canAccessNav("billing", access, platformAdmin, session?.role, permissions) ? () => navigate("billing") : null} />; break;
