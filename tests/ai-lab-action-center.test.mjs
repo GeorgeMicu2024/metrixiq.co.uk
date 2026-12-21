@@ -53,7 +53,7 @@ test("Action Center does not mistake missing metrics for zeros or claim all is w
 
 test("Only allowlisted descriptive data enters compact, parseable AI context", () => {
   const compromised = { ...latest,
-    rawRows: [{ driverName: "PRIVATE DRIVER", trackingNumber: "UK5043217812" }],
+    rawRows: [{ driverName: "PRIVATE DRIVER", trackingNumber: "UK5000000001" }],
     metricSummaries: latest.metricSummaries.map(metric => ({ ...metric, privateCustomer: "SECRET CUSTOMER" })),
   };
   const original = structuredClone(compromised);
@@ -61,7 +61,7 @@ test("Only allowlisted descriptive data enters compact, parseable AI context", (
   const context = JSON.parse(result.context);
   assert.equal(context.station, "DZM1");
   assert(result.context.length <= 6000);
-  assert(!/PRIVATE DRIVER|UK5043217812|SECRET CUSTOMER/.test(result.context));
+  assert(!/PRIVATE DRIVER|UK5000000001|SECRET CUSTOMER/.test(result.context));
   assert(!/driverId|transporterId|customerName|trackingNumber/.test(result.context));
   assert.match(context.limitations, /not.*official/i);
   assert.deepEqual(compromised, original);

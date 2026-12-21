@@ -47,7 +47,7 @@ test("Driver Scorecards matches all 14 independently verified MyDCSL W43 scores"
   // [name, FICO, DCR%, POD%, CC%, CDF DPMO, verified MyDCSL score].
   const snapshots = [
     [
-        "Aronita Voka",
+        "Sample Driver One",
         850,
         100,
         100,
@@ -56,7 +56,7 @@ test("Driver Scorecards matches all 14 independently verified MyDCSL W43 scores"
         100
     ],
     [
-        "Liam Harry Manning",
+        "Sample Driver Two",
         828,
         100,
         100,
@@ -65,7 +65,7 @@ test("Driver Scorecards matches all 14 independently verified MyDCSL W43 scores"
         98
     ],
     [
-        "Vasile Catalin Condurache",
+        "Sample Driver Three",
         832,
         100,
         100,
@@ -74,7 +74,7 @@ test("Driver Scorecards matches all 14 independently verified MyDCSL W43 scores"
         98
     ],
     [
-        "Vlad Aurel Padure",
+        "Sample Driver Four",
         837,
         99.57,
         100,
@@ -92,7 +92,7 @@ test("Driver Scorecards matches all 14 independently verified MyDCSL W43 scores"
         93
     ],
     [
-        "Chigozie Samuel Okafor",
+        "Sample Driver Six",
         814,
         99.73,
         99.47,
@@ -101,7 +101,7 @@ test("Driver Scorecards matches all 14 independently verified MyDCSL W43 scores"
         87
     ],
     [
-        "Gordon Cairnes",
+        "Sample Driver Seven",
         null,
         100,
         96.77,
@@ -110,7 +110,7 @@ test("Driver Scorecards matches all 14 independently verified MyDCSL W43 scores"
         85.33
     ],
     [
-        "Subhaan Nadeem",
+        "Sample Driver Eight",
         751,
         100,
         100,
@@ -119,7 +119,7 @@ test("Driver Scorecards matches all 14 independently verified MyDCSL W43 scores"
         83
     ],
     [
-        "Sonia Valentina Balaban",
+        "Sample Driver Nine",
         815,
         98.67,
         100,
@@ -128,7 +128,7 @@ test("Driver Scorecards matches all 14 independently verified MyDCSL W43 scores"
         81
     ],
     [
-        "Emanuel Daniel Hotin",
+        "Sample Driver Ten",
         841,
         99.18,
         98.91,
@@ -137,7 +137,7 @@ test("Driver Scorecards matches all 14 independently verified MyDCSL W43 scores"
         80
     ],
     [
-        "CRISTI MADALIN PADURE",
+        "SAMPLE DRIVER ELEVEN",
         763,
         100,
         100,
@@ -146,7 +146,7 @@ test("Driver Scorecards matches all 14 independently verified MyDCSL W43 scores"
         73
     ],
     [
-        "Dalton James Halliday",
+        "Sample Driver Twelve",
         null,
         97.5,
         97.7,
@@ -155,7 +155,7 @@ test("Driver Scorecards matches all 14 independently verified MyDCSL W43 scores"
         70.67
     ],
     [
-        "Adam James Watson",
+        "Sample Driver Thirteen",
         772,
         99.46,
         98.33,
@@ -164,7 +164,7 @@ test("Driver Scorecards matches all 14 independently verified MyDCSL W43 scores"
         70
     ],
     [
-        "Benjamin Lionel Pepler",
+        "Sample Driver Fourteen",
         780,
         98.08,
         100,
@@ -188,13 +188,13 @@ test("Driver Scorecards matches all 14 independently verified MyDCSL W43 scores"
     assert.equal(calculateDriverScorecard(row).value, expected, name);
   }
 
-  const gordon = calculateDriverScorecard({
+  const partial = calculateDriverScorecard({
     mentor_score: null, dcr: 100, dsc_dpmo: 0, lor: 0,
     pod: 96.77, cc: null, ce_dpmo: 0, cdf_dpmo: 3185, psb: 0,
   });
-  assert.equal(gordon.awarded, 64);
-  assert.equal(gordon.maximum, 75);
-  assert.equal(gordon.coverage, 9);
+  assert.equal(partial.awarded, 64);
+  assert.equal(partial.maximum, 75);
+  assert.equal(partial.coverage, 9);
 });
 
 test("Explicit N/A metrics normalize correctly without inflating sparse imports", () => {
@@ -445,16 +445,16 @@ test("Driver Scorecards complete PDF is isolated from dashboard and includes all
 
 test("Driver ranking breaks equal total scores by verified FICO, without changing totals", () => {
   const sample = [
-    { displayScore: 98, mentor_score: 825, drivers: { full_name: "Tibi Gangal", trid: "A1HAE5PVBICEXX" } },
-    { displayScore: 97.83, mentor_score: 825, drivers: { full_name: "Nicolae Badarau" } },
-    { displayScore: 98, mentor_score: 847, drivers: { full_name: "Eugen Borto", trid: "A1SSU3R959AIDW" } },
-    { displayScore: 100, mentor_score: 850, drivers: { full_name: "Aronita Voka" } },
-    { displayScore: 98, mentor_score: 836, drivers: { full_name: "Septimiu Gabriel Ionescu" } },
+    { displayScore: 98, mentor_score: 825, drivers: { full_name: "Sample Driver Fifteen", trid: "A1TESTDRIVER15" } },
+    { displayScore: 97.83, mentor_score: 825, drivers: { full_name: "Sample Driver Sixteen" } },
+    { displayScore: 98, mentor_score: 847, drivers: { full_name: "Sample Driver Seventeen", trid: "A1TESTDRIVER17" } },
+    { displayScore: 100, mentor_score: 850, drivers: { full_name: "Sample Driver One" } },
+    { displayScore: 98, mentor_score: 836, drivers: { full_name: "Sample Driver Eighteen" } },
   ];
   const ordered = [...sample].sort(compareDriverScorecardRank);
   assert.deepEqual(ordered.map((row) => row.drivers.full_name), [
-    "Aronita Voka", "Eugen Borto", "Septimiu Gabriel Ionescu",
-    "Tibi Gangal", "Nicolae Badarau",
+    "Sample Driver One", "Sample Driver Seventeen", "Sample Driver Eighteen",
+    "Sample Driver Fifteen", "Sample Driver Sixteen",
   ]);
   assert.deepEqual(sample.map((row) => row.displayScore), [98, 97.83, 98, 100, 98]);
 });
@@ -462,12 +462,12 @@ test("Driver ranking breaks equal total scores by verified FICO, without changin
 test("Driver rank ties are deterministic and missing FICO ranks after known FICO", () => {
   const records = [
     { displayScore: 98, mentor_score: null, drivers: { full_name: "Zed" } },
-    { displayScore: 98, mentor_score: 825, drivers: { full_name: "Tibi" } },
+    { displayScore: 98, mentor_score: 825, drivers: { full_name: "Beta" } },
     { displayScore: 98, mentor_score: 825, drivers: { full_name: "Alan" } },
     { displayScore: null, mentor_score: 850, drivers: { full_name: "Missing Score" } },
   ];
   assert.deepEqual(records.sort(compareDriverScorecardRank).map((row) => row.drivers.full_name), [
-    "Alan", "Tibi", "Zed", "Missing Score",
+    "Alan", "Beta", "Zed", "Missing Score",
   ]);
   const view = read("components/scorecards/DriverScorecardsV22.jsx");
   assert.match(view, /import \{ compareDriverScorecardRank(?:,\s*\w+)* \} from/);

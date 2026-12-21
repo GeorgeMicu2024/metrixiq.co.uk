@@ -70,14 +70,14 @@ test("A volatile or flat series never receives a fabricated high-confidence warn
 
 test("AI context includes only allowlisted aggregates, never driver or parcel data", () => {
   const privateReport = history();
-  privateReport.driverSignals = [{ driverName: "PRIVATE PERSON", driverId: "SECRET DRIVER ID", tracking: "UK5043217812" }];
+  privateReport.driverSignals = [{ driverName: "PRIVATE PERSON", driverId: "SECRET DRIVER ID", tracking: "UK5000000001" }];
   privateReport.series[0].secretCustomer = "SECRET CUSTOMER";
   const before = structuredClone(privateReport);
   const result = buildPredictiveInsights(privateReport);
   const parsed = JSON.parse(result.context);
   assert.equal(parsed.site, "DZM1");
   assert(result.context.length <= 6000);
-  assert(!/PRIVATE PERSON|SECRET DRIVER ID|UK5043217812|SECRET CUSTOMER/.test(result.context));
+  assert(!/PRIVATE PERSON|SECRET DRIVER ID|UK5000000001|SECRET CUSTOMER/.test(result.context));
   assert.match(parsed.prohibitedInterpretation, /Not trained machine learning/);
   assert.deepEqual(privateReport, before);
 });

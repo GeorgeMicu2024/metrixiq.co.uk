@@ -45,7 +45,7 @@ test("missing reports never mean zero faults and truncated sources warn", () => 
 
 test("only explicitly approved general learning notes pass validation", () => {
   assert.equal(sanitizeLearningNote(" Use Wave Plan staging separately. "), "Use Wave Plan staging separately.");
-  assert.throws(() => sanitizeLearningNote("UK5043217812 is missing"));
+  assert.throws(() => sanitizeLearningNote("UK5000000001 is missing"));
   assert.throws(() => sanitizeLearningNote("Send email to driver@example.com"));
   assert.throws(() => sanitizeLearningNote("No"));
 });

@@ -8,7 +8,7 @@ const approved = [
   { id: "w", name: "Wave Sheet", signature: "route|wave|staging lane|load time",
     columns: { route: 0, wave: 1, staging: 2, loading: 3 } },
 ];
-const doc = (headers) => ({ matrix: [headers, ["CA_A123", "Driver Private", "UK5043217812", "11:30"]], headerRow: 0, mapping: {} });
+const doc = (headers) => ({ matrix: [headers, ["CA_A123", "Driver Private", "UK5000000001", "11:30"]], headerRow: 0, mapping: {} });
 
 test("unchanged approved layout produces no drift and no source-row leakage", () => {
   const result = detectFormatDrift({ route: doc(["Route", "Driver Name", "TRID"]), wave: doc(["Route", "Wave", "Staging Lane", "Load Time"]) }, approved);

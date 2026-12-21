@@ -7,13 +7,13 @@ import { buildMorningBriefing } from "../lib/ai-lab/morning-briefing.mjs";
 const card = { year: 2026, week: 44, overall_score: 80.49, standing: "Great", site_rank: 1,
   metrics: { lor: { value: 154, standing: "Poor" }, psb: { value: 11.32, standing: "Fair" },
     dcr: { value: 99.28, standing: "Fantastic" }, iadc: { value: 76, standing: "Great" } },
-  privateNotes: "PRIVATE CUSTOMER UK5043217812" };
+  privateNotes: "PRIVATE CUSTOMER UK5000000001" };
 const rows = Array.from({ length: 6 }, (_, i) => ({ driver_id: "driver-" + i, source_import_id: "import-a",
   period_end: "2026-11-01", iadc: 74 + i, pod: 99, dcr: 99, lor: 0 }));
 function build(input = {}) {
   return buildConnected360({ site: "DZM1", year: 2026, week: 44, card, metricRows: rows,
     feedbackRows: [{ id: "private-event" }], concessionRows: [{ dnr: 2 }],
-    lorCases: [{ verdict: "confirmed-loss", tracking_id: "UK5043217812" }, { verdict: "station-check" }],
+    lorCases: [{ verdict: "confirmed-loss", tracking_id: "UK5000000001" }, { verdict: "station-check" }],
     importRows: [{ period_start: "2026-10-26", period_end: "2026-11-01", status: "complete", created_at: "2026-11-02T11:00:00Z", file_name: "SECRET SOURCE" }],
     previousMetricRows: 10, ...input });
 }
@@ -71,7 +71,7 @@ test("Privacy-safe context cannot leak names, tracking IDs, source files or arbi
   const parsed = JSON.parse(context);
   assert.equal(parsed.official.metrics.lor.value, 154);
   assert(context.length <= 6000);
-  assert(!/PRIVATE CUSTOMER|UK5043217812|SECRET SOURCE|driver-0|import-a/.test(context));
+  assert(!/PRIVATE CUSTOMER|UK5000000001|SECRET SOURCE|driver-0|import-a/.test(context));
   assert.match(parsed.limitations.join(" "), /PSB exception approvals are unavailable/);
   assert.deepEqual(snapshot, unchanged);
 });

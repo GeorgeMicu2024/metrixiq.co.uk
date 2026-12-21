@@ -176,8 +176,8 @@ test("driver links expire 24 hours after they are made", async () => {
 
 test("driver link message is friendly and mentions the 24 hours", async () => {
   const { driverLinkMessage } = await import("../lib/driverLinks/message.js");
-  const text = driverLinkMessage("Cristi Madalin Padure", "https://www.metrixiq.co.uk/d/abc");
-  assert.match(text, /^Hi Cristi/);
+  const text = driverLinkMessage("Casey Sample Driver", "https://www.metrixiq.co.uk/d/abc");
+  assert.match(text, /^Hi Casey/);
   assert.match(text, /https:\/\/www\.metrixiq\.co\.uk\/d\/abc/);
   assert.match(text, /24 hours/);
 });
