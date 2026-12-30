@@ -13,7 +13,6 @@ import { PLAN_CATALOG, formatPlanPrice } from "../lib/config/plans";
 import { CONTACT_PHONE_DISPLAY, CONTACT_PHONE_E164, PUBLIC_CONTACT_EMAIL, PUBLIC_LINKEDIN_URL } from "../lib/seo/site";
 import { demoHref, publishedTestimonials, videoEmbedUrl, videoFileUrl } from "../lib/config/marketing";
 import { HOME_FAQS } from "../lib/seo/homeFaqs";
-import { companyLegalLine } from "../lib/config/company";
 
 const benefits=["Scorecards","Compliance","Coaching","Multi-site"];
 const carriers=[
@@ -258,7 +257,7 @@ export default function Landing(){
   <footer className="mk-public-footer">
     <Link prefetch={false} href="/"><Brand inverse/></Link>
     <p>Fleet and driver performance intelligence for modern delivery operations.</p>
-    <small className="mk-legal-line">{companyLegalLine()}</small>
+    <small className="mk-legal-line">MetrixIQ is part of MGIQ.</small>
     <nav aria-label="Footer"><Link prefetch={false} href="/use-cases">Use cases</Link><Link prefetch={false} href="/resources">Resources</Link><Link prefetch={false} href="/about">About</Link><Link prefetch={false} href="/contact">Contact</Link>{PUBLIC_CONTACT_EMAIL ? <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`}>Email</a> : null}{PUBLIC_LINKEDIN_URL ? <a href={PUBLIC_LINKEDIN_URL} rel="me noopener noreferrer" target="_blank">LinkedIn</a> : null}<Link prefetch={false} href="/security">Security</Link><Link prefetch={false} href="/privacy">Privacy</Link><Link prefetch={false} href="/terms">Terms</Link><CookieSettingsButton /></nav>
   </footer>
   <LandingAuthModal/>
