@@ -173,9 +173,18 @@
 @media(max-width:600px){.mk-solution-links-grid{grid-template-columns:1fr}}
 .mk-public-footer .mk-legal-line{grid-column:1/-1;order:9;display:block;color:#8aa0b2;font-size:11px;line-height:1.5}
 
-.mk-family{display:flex;align-items:center;justify-content:space-between;gap:30px;padding:44px 6%;background:#0c2236;color:#fff}
-.mk-family h2{margin:0 0 8px;font-size:24px;letter-spacing:-.02em}
-.mk-family p{margin:0;max-width:680px;color:#b9cbd9;font-size:15px;line-height:1.6}
-.mk-family>a{flex:none;padding:14px 22px;border:1px solid #66e3ce;border-radius:10px;color:#66e3ce;font-size:14px;font-weight:800}
-.mk-legal-line a{text-decoration:underline}
-@media(max-width:760px){.mk-family{display:block;padding:36px 20px}.mk-family>a{display:inline-block;margin-top:20px}}
+/* MGIQ block. Keep the same on metrixiq.co.uk and switchhubiq.co.uk. */
+.mgiq{padding:56px 24px;background:#111733;color:#fff;font-family:"Inter Variable",Inter,system-ui,sans-serif;text-align:left}
+.mgiq *{box-sizing:border-box;font-family:inherit}
+.mgiq .mgiq-in{max-width:1100px;margin:0 auto}
+.mgiq h2{margin:0;font-family:inherit;color:#fff;font-size:30px;font-weight:700;line-height:1.2;letter-spacing:-.02em}
+.mgiq p{margin:10px 0 0;max-width:none;color:#c3c9de;font-size:16px;line-height:1.6}
+.mgiq .mgiq-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}
+.mgiq .mgiq-card{display:flex;flex-direction:column;align-items:flex-start;padding:24px;border:1px solid #323b63;border-radius:16px;background:#1a2145}
+.mgiq .mgiq-name{display:flex;align-items:center;gap:12px}
+.mgiq h3{margin:0;font-family:inherit;color:#fff;font-size:21px;font-weight:700;line-height:1.2;letter-spacing:-.02em}
+.mgiq .mgiq-card p{margin:14px 0 20px}
+.mgiq .mgiq-card>:is(a,span){display:flex;align-items:center;min-height:44px;margin-top:auto;padding:0 18px;border:1px solid #fff;border-radius:10px;background:#fff;color:#111733;font-size:15px;font-weight:700;line-height:1.2;text-decoration:none}
+.mgiq .mgiq-card>a:hover{background:#dfe4f5}
+.mgiq .mgiq-card>.mgiq-here{border-color:#323b63;background:none;color:#c3c9de}
+@media(max-width:760px){.mgiq{padding:44px 20px}.mgiq h2{font-size:26px}.mgiq .mgiq-cards{grid-template-columns:1fr}}

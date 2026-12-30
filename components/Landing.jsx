@@ -2,6 +2,7 @@ import Image from "next/image";
 import { RESOURCE_ARTICLES } from "../lib/seo/resources";
 import Link from "next/link";
 import Brand from "./Brand";
+import Mgiq from "./Mgiq";
 import CookieSettingsButton from "./CookieSettingsButton";
 import TrackedLink from "./TrackedLink";
 import TrackedPhoneLink from "./TrackedPhoneLink";
@@ -12,7 +13,7 @@ import { PLAN_CATALOG, formatPlanPrice } from "../lib/config/plans";
 import { CONTACT_PHONE_DISPLAY, CONTACT_PHONE_E164, PUBLIC_CONTACT_EMAIL, PUBLIC_LINKEDIN_URL } from "../lib/seo/site";
 import { demoHref, publishedTestimonials, videoEmbedUrl, videoFileUrl } from "../lib/config/marketing";
 import { HOME_FAQS } from "../lib/seo/homeFaqs";
-import { FAMILY, companyLegalLine } from "../lib/config/company";
+import { companyLegalLine } from "../lib/config/company";
 
 const benefits=["Scorecards","Compliance","Coaching","Multi-site"];
 const carriers=[
@@ -252,18 +253,12 @@ export default function Landing(){
 
   <section id="get-started" className="mk-closing" data-plan-count={plans.length} data-starting-price={planPrice(plans[0])}><div><span>READY TO SEE IT IN YOUR OPERATION?</span><h2>Bring the data together. Make the next action obvious.</h2></div><div className="mk-closing-actions"><LandingAuthTrigger mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_closing">Start free trial →</LandingAuthTrigger><TrackedLink className="mk-closing-demo" href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_closing" }}>Book a demo</TrackedLink></div></section>
 
-  <section className="mk-family" aria-labelledby="mk-family-title">
-    <div>
-      <h2 id="mk-family-title">Need someone to answer the phone too?</h2>
-      <p>{FAMILY.sister} is our AI receptionist for UK small businesses. It takes the caller&apos;s name, number and request, then emails them to you. We use it on MetrixIQ&apos;s own phone line.</p>
-    </div>
-    <a href={FAMILY.sisterUrl}>Visit {FAMILY.sister} <span aria-hidden="true">→</span></a>
-  </section>
+  <Mgiq here="MetrixIQ"/>
 
   <footer className="mk-public-footer">
     <Link prefetch={false} href="/"><Brand inverse/></Link>
     <p>Fleet and driver performance intelligence for modern delivery operations.</p>
-    <small className="mk-legal-line">{companyLegalLine()} MetrixIQ and <a href={FAMILY.sisterUrl}>{FAMILY.sister}</a> are both part of {FAMILY.name}.</small>
+    <small className="mk-legal-line">{companyLegalLine()}</small>
     <nav aria-label="Footer"><Link prefetch={false} href="/use-cases">Use cases</Link><Link prefetch={false} href="/resources">Resources</Link><Link prefetch={false} href="/about">About</Link><Link prefetch={false} href="/contact">Contact</Link>{PUBLIC_CONTACT_EMAIL ? <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`}>Email</a> : null}{PUBLIC_LINKEDIN_URL ? <a href={PUBLIC_LINKEDIN_URL} rel="me noopener noreferrer" target="_blank">LinkedIn</a> : null}<Link prefetch={false} href="/security">Security</Link><Link prefetch={false} href="/privacy">Privacy</Link><Link prefetch={false} href="/terms">Terms</Link><CookieSettingsButton /></nav>
   </footer>
   <LandingAuthModal/>
