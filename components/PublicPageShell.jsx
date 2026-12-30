@@ -5,7 +5,6 @@ import CookieSettingsButton from "./CookieSettingsButton";
 import PublicBreadcrumbs from "./PublicBreadcrumbs";
 import TrackedLink from "./TrackedLink";
 import { PUBLIC_CONTACT_EMAIL, PUBLIC_LINKEDIN_URL } from "../lib/seo/site";
-import { companyLegalLine } from "../lib/config/company";
 
 export default function PublicPageShell({ eyebrow, title, intro, breadcrumbs = [], children }) {
   return (
@@ -55,7 +54,7 @@ export default function PublicPageShell({ eyebrow, title, intro, breadcrumbs = [
             <Link href="/terms">Terms</Link>
             <CookieSettingsButton />
           </nav>
-          <small className="public-legal-line">{companyLegalLine()}</small>
+          <small className="public-legal-line">MetrixIQ is part of MGIQ.</small>
         </div>
       </footer>
     </main>
