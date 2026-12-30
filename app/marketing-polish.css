@@ -172,3 +172,10 @@
 @media(max-width:900px){.mk-solution-links{padding:76px 22px}.mk-solution-links-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.mk-solution-links-grid{grid-template-columns:1fr}}
 .mk-public-footer .mk-legal-line{grid-column:1/-1;order:9;display:block;color:#8aa0b2;font-size:11px;line-height:1.5}
+
+.mk-family{display:flex;align-items:center;justify-content:space-between;gap:30px;padding:44px 6%;background:#0c2236;color:#fff}
+.mk-family h2{margin:0 0 8px;font-size:24px;letter-spacing:-.02em}
+.mk-family p{margin:0;max-width:680px;color:#b9cbd9;font-size:15px;line-height:1.6}
+.mk-family>a{flex:none;padding:14px 22px;border:1px solid #66e3ce;border-radius:10px;color:#66e3ce;font-size:14px;font-weight:800}
+.mk-legal-line a{text-decoration:underline}
+@media(max-width:760px){.mk-family{display:block;padding:36px 20px}.mk-family>a{display:inline-block;margin-top:20px}}
