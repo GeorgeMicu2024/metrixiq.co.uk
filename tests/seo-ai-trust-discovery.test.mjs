@@ -10,7 +10,7 @@ test("llms.txt defines the canonical MetrixIQ entity without unverified claims",
 
   assert.ok(llms.includes("MetrixIQ is fleet and driver performance software"));
   assert.ok(llms.includes("https://www.metrixiq.co.uk"));
-  assert.ok(llms.includes("+44 7490 544199"));
+  assert.ok(llms.includes("+44 113 519 4317"));
   assert.ok(llms.includes("It is not the unrelated organisation"));
   assert.equal(llms.includes("Company number"), false);
   assert.equal(llms.includes("LinkedIn"), false);
