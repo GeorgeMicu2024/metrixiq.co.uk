@@ -4,11 +4,12 @@ import Link from "next/link";
 import Brand from "./Brand";
 import CookieSettingsButton from "./CookieSettingsButton";
 import TrackedLink from "./TrackedLink";
+import TrackedPhoneLink from "./TrackedPhoneLink";
 import LandingPricing from "./LandingPricing";
 import PricingOffers from "./offers/PricingOffers";
 import LandingAuthModal, { LandingAuthTrigger } from "./LandingAuth";
 import { PLAN_CATALOG, formatPlanPrice } from "../lib/config/plans";
-import { PUBLIC_CONTACT_EMAIL, PUBLIC_LINKEDIN_URL } from "../lib/seo/site";
+import { HOME_PHONE_DISPLAY, HOME_PHONE_E164, PUBLIC_CONTACT_EMAIL, PUBLIC_LINKEDIN_URL } from "../lib/seo/site";
 import { demoHref, publishedTestimonials, videoEmbedUrl, videoFileUrl } from "../lib/config/marketing";
 import { HOME_FAQS } from "../lib/seo/homeFaqs";
 import { companyLegalLine } from "../lib/config/company";
@@ -179,6 +180,7 @@ export default function Landing(){
       <h1>Turn fleet data into <em>clear action.</em></h1>
       <p>Import your weekly DSP scorecard, CDF, POD and eMentor reports. See every driver&apos;s scores, who needs coaching and how each station is trending, without rebuilding spreadsheets every week.</p>
       <div className="mk-actions"><LandingAuthTrigger mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_hero">Start 30-Day Free Trial <b>→</b></LandingAuthTrigger><TrackedLink href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_hero" }}>Book a 15-min demo</TrackedLink><a className="mk-how-link" href="#how-it-works">See how it works</a></div>
+      <TrackedPhoneLink className="mk-hero-phone" phoneE164={HOME_PHONE_E164} location="homepage_hero"><small>Call us</small> <strong>{HOME_PHONE_DISPLAY}</strong></TrackedPhoneLink>
       <a className="mk-custom-hero-link" href="#custom-solutions">Don&apos;t see the feature you need? We can build it for you. <span aria-hidden="true">→</span></a>
       <div className="mk-benefits mk-trial-benefits">
         <span><i>✓</i><b>No card required</b></span>
