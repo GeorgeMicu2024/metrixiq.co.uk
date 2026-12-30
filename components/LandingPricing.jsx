@@ -68,7 +68,7 @@ export default function LandingPricing() {
           );
         })}
       </div>
-      <p className="mk-home-vat-note">All prices are in GBP and include VAT. Unlimited drivers and stations on every plan. <a href="/pricing#whats-included">See what each plan includes</a></p>
+      <p className="mk-home-vat-note">All prices are in GBP. We’re not VAT registered, so no VAT is added. Unlimited drivers and stations on every plan. <a href="/pricing#whats-included">See what each plan includes</a></p>
     </section>
   );
 }
