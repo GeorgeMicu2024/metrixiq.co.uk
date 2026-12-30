@@ -198,7 +198,7 @@ export function BillingProView({ access, organizationId, onAccessChanged, platfo
           );
         })}
       </div>
-      <p className="saas-vat-note">All prices are in GBP and include VAT.</p>
+      <p className="saas-vat-note">All prices are in GBP. We’re not VAT registered, so no VAT is added.</p>
 
       {!platformAdmin && status === "free" && !access?.trial_started_at && (
         <div className="saas-billing-note">

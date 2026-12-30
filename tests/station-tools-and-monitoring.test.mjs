@@ -106,9 +106,13 @@ test("browser pop-ups are replaced by in-page messages", () => {
   assert.ok(fs.readFileSync("components/DashboardClient.jsx", "utf8").includes("<PageNotices />"));
 });
 
-test("prices say VAT is included", () => {
-  assert.ok(fs.readFileSync("components/LandingPricing.jsx", "utf8").includes("include VAT"));
-  assert.ok(fs.readFileSync("app/pricing/page.jsx", "utf8").includes("include VAT"));
-  assert.ok(fs.readFileSync("components/billing/BillingProView.jsx", "utf8").includes("include VAT"));
-  assert.ok(fs.readFileSync("lib/seo/site.js", "utf8").includes("valueAddedTaxIncluded: true"));
+// The owner is not VAT registered (30 December 2026). Change this only once a VAT number exists.
+test("prices say no VAT is added", () => {
+  for (const path of ["components/LandingPricing.jsx", "app/pricing/page.jsx", "components/billing/BillingProView.jsx", "app/terms/page.jsx"]) {
+    const page = fs.readFileSync(path, "utf8");
+    assert.ok(page.includes("not VAT registered, so no VAT is added"));
+    assert.equal(/includ\w* VAT|incl\. VAT/.test(page), false);
+  }
+  assert.equal(fs.readFileSync("lib/seo/homeFaqs.js", "utf8").includes("including VAT"), false);
+  assert.equal(fs.readFileSync("lib/seo/site.js", "utf8").includes("valueAddedTaxIncluded"), false);
 });
