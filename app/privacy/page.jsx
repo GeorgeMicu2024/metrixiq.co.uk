@@ -17,7 +17,7 @@ export default function PrivacyPage() {
       breadcrumbs={[{ label: "Home", href: "/" }, { label: "Privacy" }]}
     >
       <section>
-        <p><b>Last updated:</b> 9 December 2026</p>
+        <p><b>Last updated:</b> 30 December 2026</p>
         <h2>Who we are</h2>
         <p>{companyLegalLine()}</p>
         <h2>Information we process</h2>
