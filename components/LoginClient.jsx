@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Brand from "./Brand";
 import { getSupabaseBrowserClient } from "../lib/supabase/client";
+import { TRIAL_DAYS } from "../lib/config/plans";
 
 export default function LoginClient() {
   const router = useRouter();
@@ -280,7 +281,7 @@ export default function LoginClient() {
           <Link href="/" className="mobile-brand"><Brand /></Link>
           <span className="section-kicker">{register ? (inviteMode ? "JOIN WORKSPACE" : "CREATE WORKSPACE") : "WELCOME BACK"}</span>
           <h2>{register ? (inviteMode ? "Create your invited account" : "Start your MetrixIQ workspace") : "Sign in to MetrixIQ"}</h2>
-          <p className="auth-sub">{register ? (inviteMode ? "Register with the invited email. MetrixIQ will attach you to the existing workspace automatically." : "Create your secure fleet workspace.") : "Use your MetrixIQ account to continue."}</p>
+          <p className="auth-sub">{register ? (inviteMode ? "Register with the invited email. MetrixIQ will attach you to the existing workspace automatically." : `Every feature is free for ${TRIAL_DAYS} days. No card needed.`) : "Use your MetrixIQ account to continue."}</p>
 
           <div className="provider-row provider-row-single">
             <button type="button" disabled={busy} onClick={() => social("google")}>Continue with Google</button>
