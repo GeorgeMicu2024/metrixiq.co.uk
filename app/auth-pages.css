@@ -291,3 +291,7 @@
 .secure-auth-note>span{width:23px;height:23px;flex:0 0 23px;border-radius:50%;background:#e6efff;color:#2563eb;display:grid;place-items:center;font-weight:900}
 .secure-auth-note p{margin:0;line-height:1.5}
 .secure-auth-note b{color:#24384b}
+
+/* Phones: keep the small label under the logo, not beside it. */
+@media(max-width:900px){.auth-form>.mobile-brand{display:flex;width:fit-content}}
+.auth-form>.section-kicker{display:block}

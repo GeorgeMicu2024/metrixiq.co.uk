@@ -165,10 +165,15 @@ test("homepage shows no third-party carrier logos or unproven claims", () => {
   assert.equal(pricing.includes("MOST POPULAR"), false);
 });
 
-test("phones and tablets can reach sign in from the homepage menu", () => {
+test("phones and tablets can reach sign in from every public menu", () => {
   assert.ok(read("components/Landing.jsx").includes("<LandingMobileMenu"));
   assert.match(read("components/LandingMobileMenu.jsx"), /mode="signin" fallbackHref="\/login"/);
   assert.ok(read("app/marketing-polish.css").includes(".mk-mobile-menu{display:block}"));
+
+  const shell = read("components/PublicPageShell.jsx");
+  const menu = shell.slice(shell.indexOf("<MobileMenu"), shell.indexOf("</MobileMenu>"));
+  assert.ok(menu.includes('href="/login">Sign in'));
+  assert.ok(read("app/public-pages.css").includes(".public-mobile-menu{display:block}"));
 });
 
 
