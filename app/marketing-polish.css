@@ -4,9 +4,6 @@
 @media(max-width:1600px){
 .mk-home .mk-trial-benefits span:nth-child(n+3){display:none!important}
 }
-.mk-network-strip>div:first-child>span:before{font-size:11px}
-.mk-network-strip>div:first-child>small{font-size:10px}
-.mk-network-callout{font-size:12px}
 .mk-feature-intro>span,.mk-product-copy>span{font-size:12px}
 .mk-home-pricing{padding:72px 0 64px}
 .mk-home-pricing-head{flex-direction:column;align-items:center;gap:18px;margin:0 auto 28px}
@@ -188,3 +185,25 @@
 .mgiq .mgiq-card>a:hover{background:#dfe4f5}
 .mgiq .mgiq-card>.mgiq-here{border-color:#323b63;background:none;color:#c3c9de}
 @media(max-width:760px){.mgiq{padding:44px 20px}.mgiq h2{font-size:26px}.mgiq .mgiq-cards{grid-template-columns:1fr}}
+
+/* Homepage clarity fixes (Jan 2027). */
+.mk-home .mk-live-heading{background:#0b2138;padding-bottom:9px!important}
+.mk-mobile-menu{display:none;position:relative}
+@media(max-width:1000px){
+.mk-mobile-menu{display:block}
+.mk-mobile-menu summary{display:flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid rgba(255,255,255,.34);border-radius:10px;font-size:14px;cursor:pointer;list-style:none}
+.mk-mobile-menu summary::-webkit-details-marker{display:none}
+.mk-mobile-menu nav{display:flex;flex-direction:column;gap:0!important;position:absolute;right:0;top:calc(100% + 10px);width:230px;padding:8px;border:1px solid rgba(112,160,204,.4);border-radius:14px;background:#0d2135;box-shadow:0 20px 50px rgba(0,0,0,.5);font-size:16px!important}
+.mk-mobile-menu nav a{display:block!important;padding:11px 14px;border-radius:8px;opacity:1}
+.mk-mobile-menu nav a:hover,.mk-mobile-menu nav a:focus-visible{background:#17324d}
+}
+@media(max-width:760px){
+.mk-home .mk-header{gap:10px!important}
+.mk-home .mk-header>div{gap:8px!important}
+.mk-home .mk-header .mk-get{padding:0 14px!important}
+.mk-home .mk-get-days{display:none}
+/* Darken the photo itself: the hero overlay stays off on phones. */
+.mk-home .mk-hero-photo{filter:saturate(.9) brightness(.34)}
+.mk-home .mk-hero-copy>p{color:#e6edf3!important}
+}
+@media(max-width:359px){.mk-home .mk-header .brand-word{font-size:19px!important}.mk-home .mk-header .mk-get{padding:0 10px!important}.mk-mobile-menu summary{padding:0 10px}}

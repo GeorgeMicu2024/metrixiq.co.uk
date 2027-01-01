@@ -8,6 +8,7 @@ import TrackedLink from "./TrackedLink";
 import TrackedPhoneLink from "./TrackedPhoneLink";
 import LandingPricing from "./LandingPricing";
 import PricingOffers from "./offers/PricingOffers";
+import LandingMobileMenu from "./LandingMobileMenu";
 import LandingAuthModal, { LandingAuthTrigger } from "./LandingAuth";
 import { PLAN_CATALOG, formatPlanPrice } from "../lib/config/plans";
 import { CONTACT_PHONE_DISPLAY, CONTACT_PHONE_E164, PUBLIC_CONTACT_EMAIL, PUBLIC_LINKEDIN_URL } from "../lib/seo/site";
@@ -15,17 +16,6 @@ import { demoHref, publishedTestimonials, videoEmbedUrl, videoFileUrl } from "..
 import { HOME_FAQS } from "../lib/seo/homeFaqs";
 
 const benefits=["Scorecards","Compliance","Coaching","Multi-site"];
-const carriers=[
-  ["amazon","Amazon Logistics"],
-  ["prime","Prime"],
-  ["evri","Evri"],
-  ["dpd","DPD"],
-  ["dhl","DHL"],
-  ["ups","UPS"],
-  ["fedex","FedEx"],
-  ["yodel","Yodel"],
-];
-
 const solutionLinks=[
   ["/driver-performance-scorecards","Driver Performance Scorecards","KPIs, trends and coaching context at driver level."],
   ["/fleet-compliance-monitoring","Fleet Compliance Monitoring","Operational exceptions and site trends in one view."],
@@ -45,24 +35,13 @@ const flowSteps=[
 
 const mobileKpis=[["611","Active drivers","blue"],["98.8%","DCR this week","green"],["54","Drivers to coach","red"]];
 
-function CarrierLogo({kind,name}){
-  if(kind==="amazon") return <span className="carrier-logo carrier-amazon" aria-label={name}><b>amazon</b><i>⌣</i><small>logistics</small></span>;
-  if(kind==="prime") return <span className="carrier-logo carrier-prime" aria-label={name}><b>prime</b><i>⌣</i></span>;
-  if(kind==="evri") return <span className="carrier-logo carrier-evri" aria-label={name}><strong>EVRi</strong><small>parcel delivery</small></span>;
-  if(kind==="dpd") return <span className="carrier-logo carrier-dpd" aria-label={name}><i>◇</i><strong>dpd</strong></span>;
-  if(kind==="dhl") return <span className="carrier-logo carrier-dhl" aria-label={name}><i/><strong>DHL</strong></span>;
-  if(kind==="ups") return <span className="carrier-logo carrier-ups" aria-label={name}><i>ups</i></span>;
-  if(kind==="fedex") return <span className="carrier-logo carrier-fedex" aria-label={name}><strong>Fed</strong><b>Ex</b></span>;
-  return <span className="carrier-logo carrier-yodel" aria-label={name}><strong>YODEL</strong></span>;
-}
-
 function HeroDashboardPreview(){
   const metrics=[
     ["♟","Active Drivers","611","Current scope","blue"],
     ["▥","eMentor (Avg)","806","Below target","red"],
     ["◇","IADC","73.8%","Needs attention","green"],
     ["◆","DCR","98.8%","On target","gold"],
-    ["◉","FICO (Avg)","806","Live score","cyan"],
+    ["◉","FICO (Avg)","806","Latest score","cyan"],
   ];
   const priorities=[
     ["↗","Check eMentor drivers below 815","54 drivers below target","red"],
@@ -88,12 +67,12 @@ function HeroDashboardPreview(){
       </header>
       <div className="mk-live-heading">
         <div><b className="mk-lh3">Good morning, Team</b><p>Here’s today’s overview for all sites</p></div>
-        <span><small>LIVE DASHBOARD</small><b>All Sites</b></span>
+        <span><small>SAMPLE DATA</small><b>All Sites</b></span>
       </div>
       <div className="mk-live-kpis">{metrics.map(([icon,label,value,detail,tone])=><article className={tone} key={label}><i>{icon}</i><div><small>{label}</small><strong>{value}</strong><em>{detail}</em></div></article>)}</div>
       <div className="mk-live-grid">
         <article className="mk-live-priorities">
-          <b className="mk-lh4">Today’s Priorities <b>4</b></b>
+          <b className="mk-lh4">Today’s Priorities <b>{priorities.length}</b></b>
           {priorities.map(([icon,title,detail,tone])=><div key={title}><i className={tone}>{icon}</i><span><b>{title}</b><small>{detail}</small></span><em>›</em></div>)}
         </article>
         <article className="mk-live-sites">
@@ -161,7 +140,7 @@ export default function Landing(){
  const videoUrl=videoEmbedUrl();
  const videoFile=videoFileUrl();
  return <main className="marketing mk-home">
-  <header className="mk-header"><Link prefetch={false} href="/"><Brand inverse/></Link><nav aria-label="Main"><a href="#features">Features</a><Link prefetch={false} href="/solutions">Solutions</Link><Link prefetch={false} href="/pricing">Pricing</Link><Link prefetch={false} href="/resources">Resources</Link><Link prefetch={false} href="/about">About</Link><TrackedLink href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_header" }}>Book a demo</TrackedLink></nav><div><LandingAuthTrigger mode="signin" fallbackHref="/login" ctaLocation="homepage_header">Sign in</LandingAuthTrigger><LandingAuthTrigger className="mk-get" mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_header">Start 30-Day Free Trial <b>→</b></LandingAuthTrigger></div></header>
+  <header className="mk-header"><Link prefetch={false} href="/"><Brand inverse/></Link><nav aria-label="Main"><a href="#features">Features</a><Link prefetch={false} href="/solutions">Solutions</Link><Link prefetch={false} href="/pricing">Pricing</Link><Link prefetch={false} href="/resources">Resources</Link><Link prefetch={false} href="/about">About</Link><TrackedLink href={demo} {...demoProps} eventParams={{ cta_label: "Book a demo", cta_location: "homepage_header" }}>Book a demo</TrackedLink></nav><div><LandingAuthTrigger mode="signin" fallbackHref="/login" ctaLocation="homepage_header">Sign in</LandingAuthTrigger><LandingAuthTrigger className="mk-get" mode="register" intent="trial" fallbackHref="/login?mode=register&start=trial" ctaLocation="homepage_header"><span>Start <span className="mk-get-days">30-Day </span>Free Trial</span> <b>→</b></LandingAuthTrigger><LandingMobileMenu demoHref={demo} demoProps={demoProps}/></div></header>
 
   <section className="mk-hero">
     <Image
@@ -174,7 +153,6 @@ export default function Landing(){
       sizes="100vw"
     />
     <div className="mk-hero-bg"/>
-    <div className="mk-hero-amazon-sign" aria-hidden="true"><b>amazon</b><i>⌣</i></div>
     <div className="mk-hero-copy">
       <span>SCORECARD SOFTWARE FOR UK DELIVERY SERVICE PARTNERS (DSPs)</span>
       <h1>Turn fleet data into <em>clear action.</em></h1>
@@ -189,12 +167,6 @@ export default function Landing(){
       </div>
     </div>
     <div className="mk-hero-product-preview"><HeroDashboardPreview/></div>
-  </section>
-
-  <section className="mk-network-strip" aria-label="Delivery network examples">
-    <div><span>DELIVERY NETWORK WORKFLOWS</span><small>Examples only — no affiliation implied.</small></div>
-    <div className="mk-network-logos" role="region" aria-label="Delivery network logos" tabIndex={0}>{carriers.map(([key,name])=><CarrierLogo kind={key} name={name} key={key}/>)}</div>
-    <div className="mk-network-callout"><span>Works across<br/>all your delivery partners</span><i>▱▱</i></div>
   </section>
 
   {testimonials.length?<section className="mk-testimonials" aria-label="What customers say">

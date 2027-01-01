@@ -28,7 +28,6 @@ test("public root no longer ships the full private application stylesheet", () =
     "current.cssTransfer<=16000", "current.cssTransfer<=previous.cssTransfer*.85",
     "current.lcpMs<=1500", "current.lcpMs<=previous.lcpMs*1.05",
   ]) assert.ok(measured.includes(threshold), "Missing measured budget: " + threshold);
-  assert.ok(marketing.includes(".mk-network-strip"));
   assert.ok(marketing.includes(".mk-live-grid"));
 });
 
@@ -147,7 +146,6 @@ test("homepage visual redesign replaces long text walls with operational visuals
   assert.ok(landing.includes("<HeroDashboardPreview/>"));
   assert.ok(landing.includes("mk-live-kpis"));
   assert.ok(landing.includes("mk-live-priorities"));
-  assert.ok(landing.includes("mk-network-strip"));
   assert.ok(landing.includes("mk-flow-grid"));
   assert.ok(landing.includes("mk-qa-resources"));
   assert.ok(landing.includes('href="/resources"'));
@@ -155,34 +153,22 @@ test("homepage visual redesign replaces long text walls with operational visuals
   assert.equal(landing.includes("mk-seo-story"), false);
 });
 
-test("delivery network examples are shown without implying affiliation", () => {
+test("homepage shows no third-party carrier logos or unproven claims", () => {
   const landing = read("components/Landing.jsx");
+  const pricing = read("components/LandingPricing.jsx");
 
-  for (const brand of ["Amazon Logistics", "Evri", "DPD", "DHL", "UPS", "FedEx", "Yodel"]) {
-    assert.ok(landing.includes(brand));
+  for (const text of ["CarrierLogo", "mk-hero-amazon-sign", "all your delivery partners", "LIVE DASHBOARD"]) {
+    assert.equal(landing.includes(text), false, text);
   }
-  assert.equal(landing.includes("Royal Mail"), false);
-  assert.ok(landing.includes("no affiliation implied"));
+  assert.ok(landing.includes("SAMPLE DATA"));
+  assert.ok(landing.includes("{priorities.length}"));
+  assert.equal(pricing.includes("MOST POPULAR"), false);
 });
 
-
-test("carrier strip uses compact brand marks instead of plain text pills", () => {
-  const landing = read("components/Landing.jsx");
-  const marketing = read("app/marketing-base.css");
-
-  assert.ok(landing.includes("function CarrierLogo"));
-  for (const cls of [
-    "carrier-amazon",
-    "carrier-evri",
-    "carrier-dpd",
-    "carrier-dhl",
-    "carrier-ups",
-    "carrier-fedex",
-    "carrier-yodel",
-  ]) {
-    assert.ok(marketing.includes("." + cls));
-  }
-  assert.ok(marketing.includes(".carrier-logo{height:36px"));
+test("phones and tablets can reach sign in from the homepage menu", () => {
+  assert.ok(read("components/Landing.jsx").includes("<LandingMobileMenu"));
+  assert.match(read("components/LandingMobileMenu.jsx"), /mode="signin" fallbackHref="\/login"/);
+  assert.ok(read("app/marketing-polish.css").includes(".mk-mobile-menu{display:block}"));
 });
 
 
