@@ -2,6 +2,7 @@ import "../app/public-pages.css";
 import Link from "next/link";
 import Brand from "./Brand";
 import CookieSettingsButton from "./CookieSettingsButton";
+import MobileMenu from "./MobileMenu";
 import PublicBreadcrumbs from "./PublicBreadcrumbs";
 import TrackedLink from "./TrackedLink";
 import { PUBLIC_CONTACT_EMAIL, PUBLIC_LINKEDIN_URL } from "../lib/seo/site";
@@ -23,6 +24,16 @@ export default function PublicPageShell({ eyebrow, title, intro, breadcrumbs = [
         <div className="public-header-actions">
           <Link href="/login">Sign in</Link>
           <TrackedLink className="primary-btn small" href="/login?mode=register" eventParams={{ cta_label: "Get started", cta_location: "public_header" }}>Get started</TrackedLink>
+          <MobileMenu className="public-mobile-menu">
+            <Link prefetch={false} href="/login">Sign in</Link>
+            <Link prefetch={false} href="/#features">Features</Link>
+            <Link prefetch={false} href="/solutions">Solutions</Link>
+            <Link prefetch={false} href="/use-cases">Use cases</Link>
+            <Link prefetch={false} href="/pricing">Pricing</Link>
+            <Link prefetch={false} href="/resources">Resources</Link>
+            <Link prefetch={false} href="/about">About</Link>
+            <Link prefetch={false} href="/contact">Contact</Link>
+          </MobileMenu>
         </div>
       </header>
 
