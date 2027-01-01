@@ -1,4 +1,6 @@
 // The MGIQ block. Keep this file and its .mgiq styles the same on metrixiq.co.uk and switchhubiq.co.uk.
+import { switchhubiqMark } from "./switchhubiqMark.mjs";
+
 const products = [
   {
     name: "MetrixIQ",
@@ -18,9 +20,7 @@ const products = [
     text: "An AI receptionist for small businesses. It answers MetrixIQ’s own phone line.",
     mark: (
       <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <rect width="40" height="40" rx="11" fill="#6240ed" />
-        <path d="M8 19v3m6-9v14m6-19v24m6-19v14m6-8v3" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" />
-        <circle cx="32" cy="10" r="3.2" fill="#67ffd2" />
+        <image width="40" height="40" href={switchhubiqMark} />
       </svg>
     ),
   },
