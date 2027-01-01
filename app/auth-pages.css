@@ -295,3 +295,6 @@
 /* Phones: keep the small label under the logo, not beside it. */
 @media(max-width:900px){.auth-form>.mobile-brand{display:flex;width:fit-content}}
 .auth-form>.section-kicker{display:block}
+/* Small text on the sign-in page, dark enough to read on a phone outdoors. */
+.auth-form>.section-kicker{color:#245fc9}
+.auth-form .auth-sub,.auth-form .divider,.auth-form .auth-switch,.secure-auth-note p{color:#566675}

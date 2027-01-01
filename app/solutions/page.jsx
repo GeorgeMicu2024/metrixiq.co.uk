@@ -6,7 +6,7 @@ import { buildPageMetadata, SITE_URL } from "../../lib/seo/site";
 import { SOLUTION_PAGE_LIST } from "../../lib/seo/solutionPages";
 
 export const metadata = buildPageMetadata({
-  title: "Fleet & Driver Performance Software Solutions",
+  title: "DSP Scorecard, Coaching and Compliance Software",
   description:
     "Explore MetrixIQ software solutions for driver scorecards, fleet compliance, coaching, delivery operations, analytics and performance management.",
   path: "/solutions",
@@ -31,7 +31,7 @@ export default function SolutionsPage() {
       <StructuredData data={itemListSchema} />
       <PublicPageShell
         eyebrow="SOLUTIONS"
-        title="Operational intelligence for the performance workflows delivery teams manage every week."
+        title="Scorecard, coaching and compliance software for delivery teams."
         intro="Explore MetrixIQ by workflow: driver scorecards, compliance, coaching, fleet analytics, delivery operations and performance management."
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Solutions" }]}
       >

@@ -6,7 +6,7 @@ import { buildPageMetadata } from "../../lib/seo/site";
 import { DSP_ARTICLE_LIST, GENERAL_RESOURCE_LIST, IMPORT_GUIDE_LIST, resourceHubSchema } from "../../lib/seo/resources";
 
 export const metadata = buildPageMetadata({
-  title: "Delivery Operations Performance Resources",
+  title: "Amazon DSP Guides: Scorecard, CDF, DNR and eMentor",
   description:
     "Guides for UK Amazon DSPs: the DSP scorecard explained, cutting CDF and DNR concessions, eMentor coaching, and step-by-step report import guides.",
   path: "/resources",
@@ -18,8 +18,8 @@ export default function ResourcesPage() {
       <StructuredData data={resourceHubSchema()} />
       <PublicPageShell
         eyebrow="RESOURCES"
-        title="Practical guides for better delivery operations."
-        intro="Clear, operational guidance on driver performance, scorecards, compliance, coaching, fleet KPIs and data quality."
+        title="Guides for Amazon DSP managers."
+        intro="What each scorecard metric means, how to improve it, and how to import the reports behind it."
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Resources" }]}
       >
         <section>
