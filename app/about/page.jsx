@@ -28,7 +28,7 @@ export default function AboutPage() {
       <StructuredData data={aboutPageSchema} />
     <PublicPageShell
       eyebrow="ABOUT METRIXIQ"
-      title="Operational intelligence built around the way delivery teams actually work."
+      title="Performance software built around how delivery teams work."
       intro="MetrixIQ is fleet and driver performance software for delivery operations. It brings scorecards, compliance, coaching and operational reporting into one structured workspace so managers can spend less time reconciling files and more time improving results."
       breadcrumbs={[{ label: "Home", href: "/" }, { label: "About" }]}
     >

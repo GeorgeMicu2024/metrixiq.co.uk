@@ -73,7 +73,7 @@ export default function PricingPage() {
       <StructuredData data={[pricingSchema, pricingFaqSchema]} />
       <PublicPageShell
         eyebrow="PRICING"
-        title="Choose the MetrixIQ plan that fits your operation."
+        title="MetrixIQ pricing: scorecard software for DSPs."
         intro="Start with core fleet visibility, then scale into scorecards, operational intelligence, team management and full platform access as your delivery operation grows."
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Pricing" }]}
       >

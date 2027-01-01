@@ -2,9 +2,9 @@ import { PUBLIC_PAGES, SITE_URL } from "../lib/seo/site";
 import { RESOURCE_LIST } from "../lib/seo/resources";
 import { USE_CASE_LIST } from "../lib/seo/useCasePages";
 
-// Date of the last real change to the main public pages (titles 16.12.2026).
+// Date of the last real change to the main public pages (titles and headings 01.01.2027).
 // Guides use their own isoDate. Update this when page content changes.
-const PAGES_UPDATED = "2026-12-16";
+const PAGES_UPDATED = "2027-01-01";
 
 export default function sitemap() {
   const pages = PUBLIC_PAGES.map((page) => ({

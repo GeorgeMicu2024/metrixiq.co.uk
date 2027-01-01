@@ -31,7 +31,7 @@ export default function UseCasesPage() {
       <StructuredData data={useCaseListSchema} />
       <PublicPageShell
         eyebrow="USE CASES"
-        title="Operational workflows MetrixIQ helps delivery teams manage."
+        title="What delivery teams use MetrixIQ for."
         intro="Explore practical use cases across performance dashboards, multi-site management, driver safety, compliance and recurring management reporting."
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Use cases" }]}
       >

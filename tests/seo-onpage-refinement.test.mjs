@@ -15,8 +15,8 @@ test("key hub pages use descriptive commercial titles", () => {
   const resources = read("app/resources/page.jsx");
   const useCases = read("app/use-cases/page.jsx");
 
-  assert.ok(solutions.includes('title: "Fleet & Driver Performance Software Solutions"'));
-  assert.ok(resources.includes('title: "Delivery Operations Performance Resources"'));
+  assert.ok(solutions.includes('title: "DSP Scorecard, Coaching and Compliance Software"'));
+  assert.ok(resources.includes('title: "Amazon DSP Guides: Scorecard, CDF, DNR and eMentor"'));
   assert.ok(useCases.includes('title: "Delivery Operations Software Use Cases"'));
 });
 
