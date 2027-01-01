@@ -41,7 +41,7 @@ export default function LandingPricing() {
             : "/login?mode=register";
           return (
             <article key={plan.key} className={featured ? "featured" : ""}>
-              {featured && <span className="mk-home-popular">MOST POPULAR</span>}
+              {featured && <span className="mk-home-popular">RECOMMENDED</span>}
               <div className="mk-home-plan-title">
                 <i>{icons[plan.key] || "◇"}</i>
                 <div><h3>{plan.name}</h3><p>{plan.description}</p></div>

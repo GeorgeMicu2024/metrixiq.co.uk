@@ -87,7 +87,7 @@ export default function PricingPage() {
             {PLAN_CATALOG.map((plan, index) => (
               <article className={index === 2 ? "pricing-card featured" : "pricing-card"} key={plan.key}>
                 <div>
-                  <span>{index === 2 ? "MOST POPULAR" : "PLAN"}</span>
+                  <span>{index === 2 ? "RECOMMENDED" : "PLAN"}</span>
                   <h3>{plan.name}</h3>
                   <p>{plan.description}</p>
                 </div>

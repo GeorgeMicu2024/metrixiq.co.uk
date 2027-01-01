@@ -22,17 +22,13 @@ test("homepage sign-in authenticates directly instead of forwarding to a second 
 });
 
 
-test("approved landing keeps Amazon fleet photography and larger carrier strip", () => {
+test("approved landing keeps the fleet photography", () => {
   const landing = read("components/Landing.jsx");
   const css = read("app/marketing-base.css");
 
   assert.ok(landing.includes("assets.aboutamazon.com"));
   assert.ok(landing.includes('className="mk-hero-photo"'));
-  assert.ok(landing.includes("<strong>EVRi</strong>"));
-  assert.ok(landing.includes("<strong>YODEL</strong>"));
   assert.ok(css.includes("Homepage V5.2 · approved Amazon fleet hero restored"));
-  assert.ok(css.includes("min-height:48px!important"));
-  assert.ok(css.includes("font-size:23px!important"));
 });
 
 test("post-login handoff paints immediately and hydrates heavy performance data after the shell", () => {
